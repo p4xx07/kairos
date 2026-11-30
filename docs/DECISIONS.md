@@ -157,7 +157,7 @@ Implemented 2026-11-20, widened the same day after the independent review (`.omo
 
 ASN is an optional numeric barcode field used by uploaded scans, including barcode-based page splitting. It is not the normal document code. Sequential topic codes such as `MED-00042` are the visible sticker codes for paper originals. Digital-only documents have no code by default; an advanced action can reserve a sticker code for a document that may be printed later. Reserving does not create a paper copy, and registering one later uses that same code. The paper-copy filter and paper archive must distinguish a reservation from actual paper.
 
-## D14 — Server-neutral product and movable paper (2026-11-24) — In progress
+## D14 — Server-neutral product and movable paper (2026-11-24) — Done (`16154da`)
 
 Ripiano requires a server, but no particular server hardware or storage appliance. General UI and product documentation must use server-neutral language. Hardware-specific deployment instructions remain optional examples; older decisions above record the owner's setup rather than a product requirement.
 

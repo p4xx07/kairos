@@ -372,6 +372,45 @@ def test_nested_tags_can_be_moved_without_cycles_and_parent_filter_finds_childre
 
 
 @pytest.mark.django_db
+def test_nested_tag_path_reuses_groups_and_creates_only_the_leaf_rules():
+    owner = get_user_model().objects.create_user("path-owner", password="secure-password-1")
+    other = get_user_model().objects.create_user("path-other", password="secure-password-2")
+    client = Client()
+    client.force_login(owner)
+    root = client.post("/api/tags", json.dumps({"name": "Home", "color": "#123456"}), content_type="application/json").json()
+    with patch("archive.metadata_views.reclassify_tag_candidates.delay"):
+        response = client.post("/api/tags", json.dumps({
+            "path": " Home / Utilities / Bills ", "keywords": ["electricity"], "color": "#abcdef",
+        }), content_type="application/json")
+    assert response.status_code == 201
+    leaf = response.json()
+    group = Tag.objects.get(owner=owner, name="Utilities")
+    assert str(group.parent_id) == root["id"] and leaf["parent_id"] == str(group.id)
+    assert Tag.objects.get(pk=root["id"]).color == "#123456"
+    assert group.color == "#5d8b66" and Tag.objects.get(pk=leaf["id"]).color == "#abcdef"
+    assert [(str(tag_id), pattern) for tag_id, pattern in ClassificationRule.objects.filter(owner=owner).values_list("tag_id", "pattern")] == [(leaf["id"], "electricity")]
+
+    second = client.post("/api/tags", json.dumps({"path": "home / utilities / Water"}), content_type="application/json")
+    assert second.status_code == 201 and second.json()["parent_id"] == str(group.id)
+    assert Tag.objects.filter(owner=owner).count() == 4
+    assert client.post("/api/tags", json.dumps({"path": "Home / Utilities / Bills"}), content_type="application/json").status_code == 409
+    assert client.post("/api/tags", json.dumps({"path": "Home / New / Water"}), content_type="application/json").status_code == 409
+    assert not Tag.objects.filter(owner=owner, name="New").exists()
+
+    # A globally unique tag name cannot silently move to another branch.
+    conflict = client.post("/api/tags", json.dumps({"path": "Health / Utilities / Report"}), content_type="application/json")
+    assert conflict.status_code == 409
+    assert not Tag.objects.filter(owner=owner, name="Health").exists()
+    for invalid in ("Home//Empty", "/", "/".join(str(i) for i in range(13)), "x" * 101):
+        assert client.post("/api/tags", json.dumps({"path": invalid}), content_type="application/json").status_code == 400
+    assert Tag.objects.filter(owner=owner).count() == 4
+
+    client.force_login(other)
+    own = client.post("/api/tags", json.dumps({"path": "Home / Utilities / Bills"}), content_type="application/json")
+    assert own.status_code == 201 and own.json()["id"] != leaf["id"]
+
+
+@pytest.mark.django_db
 def test_filing_phrases_choose_specific_match_and_preserve_manual_corrections():
     owner = get_user_model().objects.create_user("owner", password="secure-password-1")
     other = get_user_model().objects.create_user("other", password="secure-password-2")

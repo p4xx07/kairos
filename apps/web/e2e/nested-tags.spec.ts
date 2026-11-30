@@ -21,6 +21,7 @@ test("create and reorganize nested tags", async ({ page, isMobile }, testInfo) =
   await page.getByRole("button", { name: "Create tag" }).click();
   await expect(page.getByRole("heading", { name: parentName })).toBeVisible();
   await name.fill(childName);
+  await page.getByText("More tag options", { exact: true }).click();
   await page.getByRole("combobox", { name: "Parent tag" }).selectOption({ label: parentName });
   await page.getByRole("button", { name: "Create tag" }).click();
   const parent = page.locator(".tag-card").filter({ has: page.getByRole("heading", { name: parentName }) });

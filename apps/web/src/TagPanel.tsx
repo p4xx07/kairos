@@ -89,10 +89,11 @@ export default function TagPanel() {
     setError("");
     setNotice("");
     try {
-      await request("/api/tags", {
+      const isPath = name.includes("/");
+      const created = await request<Tag>("/api/tags", {
         method: "POST",
         body: JSON.stringify({
-          name,
+          ...(isPath ? { path: name } : { name }),
           parent_id: parentId || null,
           description,
           barcode_value: barcodeValue,
@@ -109,6 +110,9 @@ export default function TagPanel() {
       setBarcodeValue("");
       setKeywords("");
       await load();
+      const parentPath = parentId ? tagById.get(parentId) : undefined;
+      const path = [...(parentPath ? [tagPath(parentPath)] : []), ...name.split("/").map((part) => part.trim())].join(" / ");
+      setNotice(isPath ? m.pathReady(path) : m.tagReady(created.name));
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : m.createError);
     } finally {
@@ -391,19 +395,11 @@ export default function TagPanel() {
               <input
                 value={name}
                 onChange={(event) => setName(event.target.value)}
-                maxLength={100}
+                maxLength={1200}
                 placeholder={m.namePlaceholder}
                 required
               />
-            </label>
-            <label>
-              {m.under} <small>{m.optional}</small>
-              <select aria-label={m.parentTag} value={parentId} onChange={(event) => setParentId(event.target.value)}>
-                <option value="">{m.topLevel}</option>
-                {sortedTags.map((tag) => (
-                  <option key={tag.id} value={tag.id}>{tagPath(tag)}</option>
-                ))}
-              </select>
+              <small>{m.pathHint}</small>
             </label>
             <label>
               {m.matchingPhrases} <small>{m.matchingPhrasesHint}</small>
@@ -413,28 +409,33 @@ export default function TagPanel() {
                 placeholder={m.keywordsPlaceholder}
               />
             </label>
-            <label>
-              {m.barcodeValue} <small>{m.barcodeValueHint}</small>
-              <input value={barcodeValue} onChange={(event) => setBarcodeValue(event.target.value)} maxLength={100} placeholder={m.barcodeValuePlaceholder} />
-            </label>
-            <label>
-              {m.description} <small>{m.optional}</small>
-              <textarea
-                value={description}
-                onChange={(event) => setDescription(event.target.value)}
-                maxLength={500}
-                rows={3}
-                placeholder={m.descriptionPlaceholder}
-              />
-            </label>
-            <label className="color-label">
-              {m.color}
-              <input
-                type="color"
-                value={color}
-                onChange={(event) => setColor(event.target.value)}
-              />
-            </label>
+            <details className="tag-create-advanced">
+              <summary>{m.moreTagOptions}</summary>
+              <div>
+                <label>
+                  {m.under} <small>{m.optional}</small>
+                  <select aria-label={m.parentTag} value={parentId} onChange={(event) => setParentId(event.target.value)}>
+                    <option value="">{m.topLevel}</option>
+                    {sortedTags.map((tag) => (
+                      <option key={tag.id} value={tag.id}>{tagPath(tag)}</option>
+                    ))}
+                  </select>
+                </label>
+                <label>
+                  {m.barcodeValue} <small>{m.barcodeValueHint}</small>
+                  <input value={barcodeValue} onChange={(event) => setBarcodeValue(event.target.value)} maxLength={100} placeholder={m.barcodeValuePlaceholder} />
+                </label>
+                <label>
+                  {m.description} <small>{m.optional}</small>
+                  <textarea value={description} onChange={(event) => setDescription(event.target.value)}
+                    maxLength={500} rows={3} placeholder={m.descriptionPlaceholder} />
+                </label>
+                <label className="color-label">
+                  {m.color}
+                  <input type="color" value={color} onChange={(event) => setColor(event.target.value)} />
+                </label>
+              </div>
+            </details>
             <Button disabled={busy}>
               {busy ? m.creating : m.createTag}
               <ArrowRight size={17} />
