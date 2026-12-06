@@ -23,6 +23,8 @@ The checked-in [environment example](env.example) collects the values in one pla
 
 Set `RIPIANO_DEBUG=0`. `RIPIANO_PORT` defaults to 8080 and is the **host** port connected to your reverse proxy. Create the three host folders before deployment. The API and workers run as UID 10001: the OCR worker needs media write access, and the maintenance worker needs media and backup write access for snapshots and permanent deletion. The PostgreSQL image must be able to write its own database folder. Test those permissions on the server before adding personal documents.
 
+The API and MCP container healthchecks connect through loopback while sending the public origin's hostname as the `Host` header. Keep `RIPIANO_ALLOWED_HOSTS` limited to the intended hostname; local probe addresses do not need to be added to it.
+
 `RIPIANO_BACKUP_HOUR`, `RIPIANO_BACKUP_MINUTE`, and `RIPIANO_BACKUP_RETENTION` are optional. The schedule is in Europe/Rome. Point your backup tool at `<RIPIANO_BACKUP_PATH>/complete`; Ripiano needs no credentials for an external backup destination. See [backup and restore](../docs/BACKUP_RESTORE.md) before an upgrade.
 
 The converter is the pinned Gotenberg LibreOffice image on a private Compose network. The OCR worker sends `.docx`, `.xlsx`, and `.pptx` files to it; no public port or cloud API is involved. Leave the `converter` service and worker network/URL settings in place when customizing the stack. The API accepts up to 25 MiB by default, and Gotenberg's 27 MB request-body cap leaves room for the multipart envelope. The converter may need extra server memory for large Office files; test representative files before relying on it for personal archives.
