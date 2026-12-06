@@ -1988,6 +1988,26 @@ button:disabled {
   display: grid;
   gap: var(--space-4);
 }
+.tag-create-advanced {
+  border-top: 1px solid var(--color-border);
+  padding-top: var(--space-3);
+}
+.tag-create-advanced summary {
+  color: var(--color-accent-strong);
+  cursor: pointer;
+  font-size: var(--type-small);
+  font-weight: 600;
+}
+.tag-create-advanced summary:focus-visible {
+  outline: 3px solid var(--color-focus-halo);
+  outline-offset: 3px;
+  border-radius: var(--radius-soft);
+}
+.tag-create-advanced > div {
+  display: grid;
+  gap: var(--space-4);
+  padding-top: var(--space-3);
+}
 .tag-create-card label,
 .detail-label {
   display: grid;

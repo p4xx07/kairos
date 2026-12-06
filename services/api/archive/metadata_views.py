@@ -25,6 +25,19 @@ logger = logging.getLogger(__name__)
 COLOR = re.compile(r"#[0-9a-fA-F]{6}\Z")
 
 
+class TagPathConflict(Exception):
+    """A name in a requested tag path already belongs to another branch."""
+
+
+def _tag_path_parts(value):
+    if not isinstance(value, str) or len(value) > 1200:
+        return None
+    parts = [part.strip() for part in value.strip().strip("/").split("/")]
+    if not 1 <= len(parts) <= 12 or any(not part or len(part) > 100 for part in parts):
+        return None
+    return parts
+
+
 def _body(request):
     try:
         value = json.loads(request.body)
@@ -389,7 +402,10 @@ def tags(request):
     body = _body(request)
     if body is None:
         return JsonResponse({"error": "Invalid JSON"}, status=400)
-    name = str(body.get("name", "")).strip()
+    path_parts = _tag_path_parts(body["path"]) if "path" in body else None
+    if "path" in body and (path_parts is None or "name" in body):
+        return JsonResponse({"error": "Use 1 to 12 tag names separated by /"}, status=400)
+    name = path_parts[-1] if path_parts else str(body.get("name", "")).strip()
     color = str(body.get("color", "#5d8b66"))
     description = str(body.get("description", "")).strip()
     try:
@@ -415,9 +431,20 @@ def tags(request):
             # Checked again under the account lock: starter tags may have added the same name in another case.
             if Tag.objects.filter(owner=request.user, name__iexact=name).exists():
                 return JsonResponse({"error": "A tag with that name already exists"}, status=409)
+            if path_parts:
+                for part in path_parts[:-1]:
+                    existing = Tag.objects.filter(owner=request.user, name__iexact=part).order_by("created_at", "id").first()
+                    if existing is not None:
+                        if existing.parent_id != (parent.id if parent else None):
+                            raise TagPathConflict("A tag in this path already belongs to another group")
+                        parent = existing
+                    else:
+                        parent = Tag.objects.create(owner=request.user, name=part, parent=parent)
             tag = Tag.objects.create(owner=request.user, name=name, color=color, description=description, barcode_value=barcode_value, parent=parent)
             for keyword in dict.fromkeys(value.strip() for value in keywords):
                 ClassificationRule.objects.create(owner=request.user, tag=tag, pattern=keyword)
+    except TagPathConflict as exc:
+        return JsonResponse({"error": str(exc)}, status=409)
     except IntegrityError:
         return JsonResponse({"error": "A tag name or barcode is already in use"}, status=409)
     if keywords:

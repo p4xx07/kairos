@@ -1,6 +1,8 @@
 """Reviewed Italian API errors. Unlisted messages remain in English until translated."""
 
 EXACT = {
+    "Use 1 to 12 tag names separated by /": "Usa da 1 a 12 nomi di etichetta separati da /",
+    "A tag in this path already belongs to another group": "Un'etichetta di questo percorso appartiene già a un altro gruppo",
     "Use 1 to 12 location names separated by /": "Usa da 1 a 12 nomi di posizione separati da /",
     "Choose a location or a new path, not both": "Scegli una posizione oppure un nuovo percorso, non entrambi",
     "Choose a name; printed prefixes cannot be changed": "Scegli un nome; i prefissi già stampati non possono essere cambiati",
