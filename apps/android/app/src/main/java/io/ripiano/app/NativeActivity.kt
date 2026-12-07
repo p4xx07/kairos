@@ -72,7 +72,6 @@ import org.json.JSONObject
 import com.google.mlkit.vision.documentscanner.GmsDocumentScannerOptions
 import com.google.mlkit.vision.documentscanner.GmsDocumentScanning
 import com.google.mlkit.vision.documentscanner.GmsDocumentScanningResult
-import java.net.URLEncoder
 import java.util.UUID
 
 /** Native Android test client. Full PWA parity and physical-device validation remain release gates. */
@@ -375,9 +374,7 @@ class NativeActivity : ComponentActivity() {
     }
 
     private fun loadPage(view: String, search: String, cursor: String, generation: Int, append: Boolean) {
-        val query = if (search.isBlank()) "" else "&q=" + URLEncoder.encode(search, "UTF-8")
-        val page = if (cursor.isEmpty()) "" else "&cursor=" + URLEncoder.encode(cursor, "UTF-8")
-        val path = "/api/documents?view=$view$query$page"
+        val path = nativeListPath(view, search, cursor, state.libraryFilters)
         api.async({ api.request(path) }) { result ->
             if (generation != listGeneration) return@async
             state.busy = false
@@ -768,6 +765,9 @@ class NativeActivity : ComponentActivity() {
         state.confirmTrash = false
         state.search = ""
         state.appliedSearch = ""
+        state.libraryFilters = NativeLibraryFilters()
+        state.draftLibraryFilters = NativeLibraryFilters()
+        state.filterError = ""
         state.username = ""
         state.password = ""
         state.code = ""
@@ -822,6 +822,9 @@ private class NativeState {
     var view by mutableStateOf("documents")
     var search by mutableStateOf("")
     var appliedSearch by mutableStateOf("")
+    var libraryFilters by mutableStateOf(NativeLibraryFilters())
+    var draftLibraryFilters by mutableStateOf(NativeLibraryFilters())
+    var filterError by mutableStateOf("")
     var error by mutableStateOf("")
     var notice by mutableStateOf("")
     var offerUnassigned by mutableIntStateOf(0)
@@ -1000,8 +1003,21 @@ private fun NativeApp(
                                     keyboardActions = KeyboardActions(onSearch = { showList(state.view) }))
                                 TextButton({ showList(state.view) }) { Text(stringResource(R.string.search)) }
                             }
+                            if (state.view == "documents") FilterChip(
+                                selected = state.libraryFilters != NativeLibraryFilters(),
+                                onClick = {
+                                    state.draftLibraryFilters = state.libraryFilters
+                                    state.filterError = ""
+                                    state.error = ""
+                                    state.screen = "filters"
+                                },
+                                modifier = Modifier.padding(horizontal = 20.dp),
+                                label = { Text(stringResource(R.string.library_filters)) })
                             if (state.busy) Text(stringResource(R.string.loading), Modifier.padding(24.dp))
-                            else if (state.documents.isEmpty()) Text(stringResource(R.string.no_documents), Modifier.padding(24.dp))
+                            else if (state.documents.isEmpty() && state.error.isBlank()) Text(stringResource(
+                                if (state.appliedSearch.isNotBlank() ||
+                                    (state.view == "documents" && state.libraryFilters != NativeLibraryFilters()))
+                                    R.string.no_matching_documents else R.string.no_documents), Modifier.padding(24.dp))
                             else LazyColumn(Modifier.fillMaxWidth().weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                                 items(state.documents, key = { it.id }) { document ->
                                     val cardModifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp)
@@ -1046,6 +1062,75 @@ private fun NativeApp(
                                 NavigationBarItem(selected = state.view == view, onClick = { showList(view) },
                                     icon = { Icon(painterResource(icon), contentDescription = null) },
                                     label = { Text(stringResource(label)) })
+                            }
+                        }
+                    }
+                    "filters" -> {
+                        BackHandler { state.screen = "list" }
+                        val invalidFilters = stringResource(R.string.library_filters_invalid)
+                        Column(Modifier.fillMaxSize()) {
+                        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(24.dp),
+                            verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                            TextButton({ state.screen = "list" }) { Text(stringResource(R.string.back)) }
+                            Text(stringResource(R.string.library_filters), style = MaterialTheme.typography.headlineMedium,
+                                fontWeight = FontWeight.SemiBold)
+                            Text(stringResource(R.string.library_sort), style = MaterialTheme.typography.titleMedium)
+                            val sortChoices = listOf("" to R.string.library_sort_default,
+                                "newest" to R.string.library_sort_newest,
+                                "oldest" to R.string.library_sort_oldest,
+                                "document_newest" to R.string.library_sort_date_newest,
+                                "document_oldest" to R.string.library_sort_date_oldest,
+                                "title_asc" to R.string.library_sort_title_asc,
+                                "title_desc" to R.string.library_sort_title_desc)
+                            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            sortChoices.forEach { (value, label) ->
+                                FilterChip(selected = state.draftLibraryFilters.sort == value,
+                                    onClick = { state.draftLibraryFilters = state.draftLibraryFilters.copy(sort = value) },
+                                    label = { Text(stringResource(label)) })
+                            }
+                            }
+                            Text(stringResource(R.string.library_sort_selected,
+                                stringResource(sortChoices.first { it.first == state.draftLibraryFilters.sort }.second)),
+                                style = MaterialTheme.typography.bodySmall, color = forest)
+                            Text(stringResource(R.string.library_date_range), style = MaterialTheme.typography.titleMedium)
+                            OutlinedTextField(state.draftLibraryFilters.dateFrom,
+                                { state.draftLibraryFilters = state.draftLibraryFilters.copy(dateFrom = it); state.filterError = "" },
+                                Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.library_date_from)) },
+                                supportingText = { Text(stringResource(R.string.iso_date_hint)) }, singleLine = true)
+                            OutlinedTextField(state.draftLibraryFilters.dateTo,
+                                { state.draftLibraryFilters = state.draftLibraryFilters.copy(dateTo = it); state.filterError = "" },
+                                Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.library_date_to)) },
+                                supportingText = { Text(stringResource(R.string.iso_date_hint)) }, singleLine = true)
+                            Text(stringResource(R.string.library_paper_copy), style = MaterialTheme.typography.titleMedium)
+                            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                listOf("" to R.string.library_copy_any, "paper" to R.string.library_copy_paper,
+                                    "virtual" to R.string.library_copy_digital,
+                                    "missing" to R.string.library_copy_missing).forEach { (value, label) ->
+                                    FilterChip(selected = state.draftLibraryFilters.copyStatus == value,
+                                        onClick = { state.draftLibraryFilters = state.draftLibraryFilters.copy(copyStatus = value) },
+                                        label = { Text(stringResource(label)) })
+                                }
+                            }
+                        }
+                            if (state.filterError.isNotBlank()) Text(state.filterError,
+                                Modifier.padding(horizontal = 24.dp), color = Color(0xFFA34F44))
+                            Row(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 12.dp),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalAlignment = Alignment.CenterVertically) {
+                            TextButton({ state.draftLibraryFilters = NativeLibraryFilters(); state.filterError = "" }) {
+                                Text(stringResource(R.string.clear_filters))
+                            }
+                            Button({
+                                val selected = state.draftLibraryFilters.normalized()
+                                if (!selected.valid()) state.filterError = invalidFilters
+                                else {
+                                    state.libraryFilters = selected
+                                    state.filterError = ""
+                                    showList("documents")
+                                }
+                            }, Modifier.weight(1f)) { Text(stringResource(R.string.apply_filters)) }
                             }
                         }
                     }

@@ -10,6 +10,8 @@
 4. Use **Scan**, **PDFs**, or **Photos** to add documents. You can also share a PDF or images from another Android app to Ripiano. Multiple images become one multipage PDF. Failed uploads remain in app-private storage for retry, partitioned by server and account or token.
 5. Search and page through Library, Inbox, Needs action, Shared, and Trash. Use **Refresh** when an upload or OCR job finishes. Open a document and switch between **Preview**, **Document details**, and **Notes**. Save its original or archive through Android's file picker; edit its title, date, and follow-up in Details when you have edit access. Read paginated document notes or add one when you can edit the document. Owners can choose or create senders, document types, and tags in Details; tap **Save** to attach the selection to the document. They can also move a finished document to Trash, restore it from the Trash list, or retry a failed processing job.
 
+In **Library → Filters**, choose a sort order, document date range, or paper-copy status. Tap **Apply filters** to reload the list; **Load more** keeps the same choices. **Clear filters** resets the draft. These controls currently apply to Library, not the other views. See [Library filter evidence](../../.omo/evidence/android-native-library-filters-2026-12-08.md).
+
 The token and session cookies are encrypted with an Android Keystore key. Signing out clears the credential on the device. Changing server does not transfer pending files to another account. The share inbox asks before assigning files received while signed out.
 
 ## Build and verification

@@ -121,4 +121,20 @@ class NativeDocumentTest {
         assertEquals(50, page.nextOffset)
         assertEquals(null, NativeNotePage.fromJson(JSONObject("""{"notes":[],"next_offset":null}""")).nextOffset)
     }
+
+    @Test fun libraryFiltersKeepCursorBoundToTheSameSearch() {
+        val filters = NativeLibraryFilters("title_asc", "2026-01-01", "2026-12-31", "paper")
+        assertTrue(filters.valid())
+        assertEquals("/api/documents?view=documents&q=power+bill&sort=title_asc&date_from=2026-01-01&date_to=2026-12-31&copy_status=paper&cursor=next%2Fpage",
+            nativeListPath("documents", "power bill", "next/page", filters))
+        assertEquals("/api/documents?view=exceptions&q=power+bill&cursor=next%2Fpage",
+            nativeListPath("exceptions", "power bill", "next/page", filters))
+    }
+
+    @Test fun libraryRejectsInvalidOrReversedDates() {
+        assertFalse(NativeLibraryFilters(dateFrom = "2026-02-30").valid())
+        assertFalse(NativeLibraryFilters(dateFrom = "2026-12-01", dateTo = "2026-01-01").valid())
+        assertTrue(NativeLibraryFilters(dateFrom = " 2026-01-01 ", dateTo = "2026-12-31").valid())
+        assertFalse(NativeLibraryFilters(copyStatus = "unknown").valid())
+    }
 }
