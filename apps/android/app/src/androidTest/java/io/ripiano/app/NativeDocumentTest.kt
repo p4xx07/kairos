@@ -101,4 +101,12 @@ class NativeDocumentTest {
         assertEquals(0, patch.getJSONArray("tags").length())
         assertFalse(patch.has("title"))
     }
+
+    @Test fun newFilingNameTrimsAndRejectsDuplicateOrOversizeChoice() {
+        val existing = listOf(NativeFilingItem("id-1", "Electricity"))
+        assertEquals("Water", newFilingName("  Water  ", existing))
+        assertEquals(null, newFilingName("electricity", existing))
+        assertEquals(null, newFilingName("   ", existing))
+        assertEquals(null, newFilingName("x".repeat(101), existing))
+    }
 }

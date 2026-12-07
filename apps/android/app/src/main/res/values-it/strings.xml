@@ -58,6 +58,8 @@
     <string name="choose_sender">Scegli mittente</string>
     <string name="choose_type">Scegli tipo di documento</string>
     <string name="choose_tags">Scegli etichette</string>
+    <string name="create_filing_named">Crea “%1$s”</string>
+    <string name="filing_create_failed">Impossibile creare l’opzione di archiviazione</string>
     <string name="none">Nessuno</string>
     <string name="done">Fatto</string>
     <string name="follow_up">Da fare</string>

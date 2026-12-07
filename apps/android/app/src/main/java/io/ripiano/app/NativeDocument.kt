@@ -12,6 +12,10 @@ internal data class NativeFilingItem(val id: String, val name: String) {
     }
 }
 
+internal fun newFilingName(raw: String, choices: List<NativeFilingItem>): String? = raw.trim().takeIf { name ->
+    name.length in 1..100 && choices.none { it.name.equals(name, ignoreCase = true) }
+}
+
 /** Small native Library model. The server remains the source of truth for access and edit versions. */
 internal data class NativeDocument(
     val id: String, val title: String, val status: String, val date: String, val snippet: String,

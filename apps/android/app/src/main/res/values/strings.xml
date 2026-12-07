@@ -58,6 +58,8 @@
     <string name="choose_sender">Choose sender</string>
     <string name="choose_type">Choose document type</string>
     <string name="choose_tags">Choose tags</string>
+    <string name="create_filing_named">Create “%1$s”</string>
+    <string name="filing_create_failed">Could not create filing choice</string>
     <string name="none">None</string>
     <string name="done">Done</string>
     <string name="follow_up">Follow-up</string>

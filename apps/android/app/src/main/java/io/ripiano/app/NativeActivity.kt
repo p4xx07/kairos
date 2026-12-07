@@ -133,7 +133,7 @@ class NativeActivity : ComponentActivity() {
         setContent { NativeApp(state, ::connect, ::signIn, ::setup, ::showList, ::loadMore,
             ::showDocument, ::backFromDocument, ::loadPreviewPage, ::saveDocument, ::saveOriginal, ::saveArchive,
             ::trashDocument, ::restoreDocument, ::retryProcessing,
-            ::loadFilingOptions,
+            ::loadFilingOptions, ::createFilingItem,
             ::signOut, ::changeServer, ::bindUnassigned, ::retryShared, ::startScan, ::pickFiles, ::pickPhotos) }
         if (api.origin.isNotEmpty()) refreshSession()
         if (shared.pending("", "").isNotEmpty()) state.notice = getString(R.string.share_queued)
@@ -412,6 +412,8 @@ class NativeActivity : ComponentActivity() {
                 state.filingLoading = false
                 state.filingReady = false
                 state.filingError = ""
+                state.filingCreateError = ""
+                state.filingCreating = false
                 state.filingPicker = ""
                 state.screen = "detail"
                 if (document.access == "owner") loadFilingOptions(document.id)
@@ -439,6 +441,50 @@ class NativeActivity : ComponentActivity() {
                 state.availableTags = tags
                 state.filingReady = true
             }.onFailure { state.filingError = getString(R.string.filing_options_failed) }
+        }
+    }
+
+    private fun createFilingItem(kind: String, rawName: String, chosenTags: Set<String>) {
+        val document = state.document ?: return
+        if (document.access != "owner" || !state.filingReady || state.filingCreating || state.filingPicker != kind) return
+        val choices = when (kind) {
+            "correspondent" -> state.correspondents
+            "type" -> state.documentTypes
+            "tags" -> state.availableTags
+            else -> return
+        }
+        val name = newFilingName(rawName, choices) ?: return
+        val path = when (kind) {
+            "correspondent" -> "/api/correspondents"
+            "type" -> "/api/document-types"
+            else -> "/api/tags"
+        }
+        val generation = documentGeneration
+        val account = accountGeneration
+        state.filingCreating = true
+        state.filingCreateError = ""
+        api.async({ NativeFilingItem.fromJson(api.request(path, "POST", JSONObject().put("name", name))) }) { result ->
+            if (generation != documentGeneration || account != accountGeneration ||
+                state.document?.id != document.id || state.filingPicker != kind) return@async
+            state.filingCreating = false
+            result.onSuccess { item ->
+                when (kind) {
+                    "correspondent" -> {
+                        state.correspondents = (state.correspondents + item).sortedBy { it.name.lowercase() }
+                        state.draftCorrespondentId = item.id
+                    }
+                    "type" -> {
+                        state.documentTypes = (state.documentTypes + item).sortedBy { it.name.lowercase() }
+                        state.draftDocumentTypeId = item.id
+                    }
+                    else -> {
+                        state.availableTags = (state.availableTags + item).sortedBy { it.name.lowercase() }
+                        state.draftTagIds = chosenTags + item.id
+                    }
+                }
+                state.filingPicker = ""
+                state.filingSearch = ""
+            }.onFailure { state.filingCreateError = it.message ?: getString(R.string.filing_create_failed) }
         }
     }
 
@@ -692,6 +738,8 @@ class NativeActivity : ComponentActivity() {
         state.filingLoading = false
         state.filingReady = false
         state.filingError = ""
+        state.filingCreateError = ""
+        state.filingCreating = false
         state.filingPicker = ""
         state.filingSearch = ""
         state.notice = ""
@@ -749,6 +797,8 @@ private class NativeState {
     var filingLoading by mutableStateOf(false)
     var filingReady by mutableStateOf(false)
     var filingError by mutableStateOf("")
+    var filingCreateError by mutableStateOf("")
+    var filingCreating by mutableStateOf(false)
     var filingPicker by mutableStateOf("")
     var filingSearch by mutableStateOf("")
 }
@@ -775,6 +825,7 @@ private fun NativeApp(
     restoreDocument: (NativeDocument) -> Unit,
     retryProcessing: () -> Unit,
     loadFilingOptions: (String) -> Unit,
+    createFilingItem: (String, String, Set<String>) -> Unit,
     signOut: () -> Unit,
     changeServer: () -> Unit,
     bindUnassigned: () -> Unit,
@@ -821,7 +872,7 @@ private fun NativeApp(
                     text = { Text(stringResource(R.string.trash_confirm_help)) },
                     confirmButton = { TextButton(trashDocument) { Text(stringResource(R.string.move_to_trash)) } },
                     dismissButton = { TextButton({ state.confirmTrash = false }) { Text(stringResource(R.string.cancel)) } })
-                if (state.filingPicker.isNotBlank()) FilingPickerDialog(state)
+                if (state.filingPicker.isNotBlank()) FilingPickerDialog(state, createFilingItem)
                 when (state.screen) {
                     "server" -> EntryForm(stringResource(R.string.connect_title), stringResource(R.string.connect_help)) {
                         OutlinedTextField(state.server, { state.server = it }, Modifier.fillMaxWidth(),
@@ -1049,7 +1100,7 @@ private fun NativeApp(
 }
 
 @Composable
-private fun FilingPickerDialog(state: NativeState) {
+private fun FilingPickerDialog(state: NativeState, createFilingItem: (String, String, Set<String>) -> Unit) {
     val kind = state.filingPicker
     var selectedTags by remember { mutableStateOf(state.draftTagIds) }
     val choices = when (kind) {
@@ -1063,42 +1114,51 @@ private fun FilingPickerDialog(state: NativeState) {
         else -> stringResource(R.string.choose_tags)
     }
     val filtered = choices.filter { it.name.contains(state.filingSearch.trim(), ignoreCase = true) }
-    fun close() { state.filingPicker = ""; state.filingSearch = "" }
+    val newName = newFilingName(state.filingSearch, choices)
+    fun close() { state.filingPicker = ""; state.filingSearch = ""; state.filingCreateError = "" }
     fun toggleTag(id: String) {
         selectedTags = if (id in selectedTags) selectedTags - id else selectedTags + id
     }
-    AlertDialog(onDismissRequest = ::close,
+    AlertDialog(onDismissRequest = { if (!state.filingCreating) close() },
         title = { Text(title) },
         text = {
             Column {
-                OutlinedTextField(state.filingSearch, { state.filingSearch = it }, Modifier.fillMaxWidth(),
+                OutlinedTextField(state.filingSearch, { state.filingSearch = it; state.filingCreateError = "" }, Modifier.fillMaxWidth(),
                     label = { Text(stringResource(R.string.search)) }, singleLine = true)
+                if (newName != null) TextButton({ createFilingItem(kind, newName, selectedTags) },
+                    enabled = !state.filingCreating) {
+                    Text(stringResource(R.string.create_filing_named, newName))
+                }
+                if (state.filingCreating) CircularProgressIndicator()
+                if (state.filingCreateError.isNotBlank()) Text(state.filingCreateError, color = Color(0xFFA34F44))
                 LazyColumn(Modifier.fillMaxWidth().heightIn(max = 360.dp)) {
                     if (kind != "tags") item(key = "none") {
                         TextButton({
                             if (kind == "correspondent") state.draftCorrespondentId = ""
                             else state.draftDocumentTypeId = ""
                             close()
-                        }, Modifier.fillMaxWidth()) { Text(stringResource(R.string.none)) }
+                        }, Modifier.fillMaxWidth(), enabled = !state.filingCreating) { Text(stringResource(R.string.none)) }
                     }
                     items(filtered, key = { it.id }) { item ->
-                        if (kind == "tags") Row(Modifier.fillMaxWidth().clickable { toggleTag(item.id) },
+                        if (kind == "tags") Row(Modifier.fillMaxWidth().clickable(enabled = !state.filingCreating) { toggleTag(item.id) },
                             verticalAlignment = Alignment.CenterVertically) {
-                            Checkbox(checked = item.id in selectedTags, onCheckedChange = { toggleTag(item.id) })
+                            Checkbox(checked = item.id in selectedTags, onCheckedChange = { toggleTag(item.id) },
+                                enabled = !state.filingCreating)
                             Text(item.name, Modifier.padding(8.dp))
                         } else TextButton({
                             if (kind == "correspondent") state.draftCorrespondentId = item.id
                             else state.draftDocumentTypeId = item.id
                             close()
-                        }, Modifier.fillMaxWidth()) { Text(item.name) }
+                        }, Modifier.fillMaxWidth(), enabled = !state.filingCreating) { Text(item.name) }
                     }
                 }
             }
         },
-        confirmButton = { TextButton({ if (kind == "tags") state.draftTagIds = selectedTags; close() }) {
+        confirmButton = { TextButton({ if (kind == "tags") state.draftTagIds = selectedTags; close() },
+            enabled = !state.filingCreating) {
             Text(stringResource(R.string.done))
         } },
-        dismissButton = { TextButton(::close) { Text(stringResource(R.string.cancel)) } })
+        dismissButton = { TextButton(::close, enabled = !state.filingCreating) { Text(stringResource(R.string.cancel)) } })
 }
 
 @Composable
