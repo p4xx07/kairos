@@ -109,4 +109,16 @@ class NativeDocumentTest {
         assertEquals(null, newFilingName("   ", existing))
         assertEquals(null, newFilingName("x".repeat(101), existing))
     }
+
+    @Test fun notePageParsesBodyAndNextOffset() {
+        val page = NativeNotePage.fromJson(JSONObject("""{
+            "notes": [{"id":"n1","body":"Call insurer","author":"ada","created_at":"2026-12-07T10:00:00Z"}],
+            "next_offset":50
+        }"""))
+        assertEquals(1, page.notes.size)
+        assertEquals("Call insurer", page.notes.single().body)
+        assertEquals("ada", page.notes.single().author)
+        assertEquals(50, page.nextOffset)
+        assertEquals(null, NativeNotePage.fromJson(JSONObject("""{"notes":[],"next_offset":null}""")).nextOffset)
+    }
 }

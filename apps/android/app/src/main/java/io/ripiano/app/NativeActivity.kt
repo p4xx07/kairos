@@ -133,7 +133,7 @@ class NativeActivity : ComponentActivity() {
         setContent { NativeApp(state, ::connect, ::signIn, ::setup, ::showList, ::loadMore,
             ::showDocument, ::backFromDocument, ::loadPreviewPage, ::saveDocument, ::saveOriginal, ::saveArchive,
             ::trashDocument, ::restoreDocument, ::retryProcessing,
-            ::loadFilingOptions, ::createFilingItem,
+            ::loadFilingOptions, ::createFilingItem, ::loadNotes, ::addNote,
             ::signOut, ::changeServer, ::bindUnassigned, ::retryShared, ::startScan, ::pickFiles, ::pickPhotos) }
         if (api.origin.isNotEmpty()) refreshSession()
         if (shared.pending("", "").isNotEmpty()) state.notice = getString(R.string.share_queued)
@@ -415,8 +415,15 @@ class NativeActivity : ComponentActivity() {
                 state.filingCreateError = ""
                 state.filingCreating = false
                 state.filingPicker = ""
+                state.notes = emptyList()
+                state.notesNextOffset = null
+                state.notesBusy = false
+                state.noteSaving = false
+                state.notesError = ""
+                state.noteDraft = ""
                 state.screen = "detail"
                 if (document.access == "owner") loadFilingOptions(document.id)
+                loadNotes(0)
                 loadPreview(document)
             }.onFailure { state.error = it.message ?: "Could not open document" }
         }
@@ -485,6 +492,42 @@ class NativeActivity : ComponentActivity() {
                 state.filingPicker = ""
                 state.filingSearch = ""
             }.onFailure { state.filingCreateError = it.message ?: getString(R.string.filing_create_failed) }
+        }
+    }
+
+    private fun loadNotes(offset: Int) {
+        val document = state.document ?: return
+        if (state.notesBusy || state.noteSaving || offset < 0 || (offset > 0 && state.notesNextOffset != offset)) return
+        val generation = documentGeneration
+        val account = accountGeneration
+        state.notesBusy = true
+        state.notesError = ""
+        api.async({ NativeNotePage.fromJson(api.request("/api/documents/${document.id}/notes?offset=$offset")) }) { result ->
+            if (generation != documentGeneration || account != accountGeneration || state.document?.id != document.id) return@async
+            state.notesBusy = false
+            result.onSuccess { page ->
+                state.notes = if (offset == 0) page.notes else (state.notes + page.notes).distinctBy { it.id }
+                state.notesNextOffset = page.nextOffset
+            }.onFailure { state.notesError = getString(R.string.notes_load_failed) }
+        }
+    }
+
+    private fun addNote() {
+        val document = state.document ?: return
+        val body = state.noteDraft.trim()
+        if (document.access == "view" || state.noteSaving || state.notesBusy || body.length !in 1..2000) return
+        val generation = documentGeneration
+        val account = accountGeneration
+        state.noteSaving = true
+        state.notesError = ""
+        api.async({ api.request("/api/documents/${document.id}/notes", "POST", JSONObject().put("body", body)) }) { result ->
+            if (generation != documentGeneration || account != accountGeneration || state.document?.id != document.id) return@async
+            state.noteSaving = false
+            result.onSuccess {
+                state.noteDraft = ""
+                state.notice = getString(R.string.note_added)
+                loadNotes(0)
+            }.onFailure { state.notesError = it.message ?: getString(R.string.note_add_failed) }
         }
     }
 
@@ -591,6 +634,8 @@ class NativeActivity : ComponentActivity() {
         clearPendingSave()
         state.confirmTrash = false
         state.document = null
+        state.notes = emptyList()
+        state.noteDraft = ""
         state.screen = "list"
     }
 
@@ -742,6 +787,12 @@ class NativeActivity : ComponentActivity() {
         state.filingCreating = false
         state.filingPicker = ""
         state.filingSearch = ""
+        state.notes = emptyList()
+        state.notesNextOffset = null
+        state.notesBusy = false
+        state.noteSaving = false
+        state.notesError = ""
+        state.noteDraft = ""
         state.notice = ""
         state.error = ""
     }
@@ -801,6 +852,12 @@ private class NativeState {
     var filingCreating by mutableStateOf(false)
     var filingPicker by mutableStateOf("")
     var filingSearch by mutableStateOf("")
+    var notes by mutableStateOf<List<NativeNote>>(emptyList())
+    var notesNextOffset by mutableStateOf<Int?>(null)
+    var notesBusy by mutableStateOf(false)
+    var noteSaving by mutableStateOf(false)
+    var notesError by mutableStateOf("")
+    var noteDraft by mutableStateOf("")
 }
 
 private val paper = Color(0xFFF8F7F2)
@@ -826,6 +883,8 @@ private fun NativeApp(
     retryProcessing: () -> Unit,
     loadFilingOptions: (String) -> Unit,
     createFilingItem: (String, String, Set<String>) -> Unit,
+    loadNotes: (Int) -> Unit,
+    addNote: () -> Unit,
     signOut: () -> Unit,
     changeServer: () -> Unit,
     bindUnassigned: () -> Unit,
@@ -1085,6 +1144,37 @@ private fun NativeApp(
                                         label = { Text(stringResource(R.string.action_note)) }, minLines = 2)
                                     Button(saveDocument, Modifier.fillMaxWidth(), enabled = !state.busy) {
                                         Text(stringResource(R.string.save))
+                                    }
+                                }
+                                HorizontalDivider()
+                                Text(stringResource(R.string.notes), style = MaterialTheme.typography.titleMedium)
+                                if (document.access != "view") {
+                                    OutlinedTextField(state.noteDraft, { if (it.length <= 2000) state.noteDraft = it },
+                                        Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.new_note)) },
+                                        minLines = 2)
+                                    Button(addNote, enabled = !state.noteSaving && !state.notesBusy && state.noteDraft.trim().length in 1..2000) {
+                                        Text(stringResource(R.string.add_note))
+                                    }
+                                }
+                                if (state.notesError.isNotBlank()) {
+                                    Text(state.notesError, color = Color(0xFFA34F44))
+                                    TextButton({ loadNotes(0) }, enabled = !state.notesBusy) { Text(stringResource(R.string.retry)) }
+                                }
+                                if (state.notesBusy) CircularProgressIndicator()
+                                if (!state.notesBusy && state.notes.isEmpty() && state.notesError.isBlank())
+                                    Text(stringResource(R.string.no_notes))
+                                state.notes.forEach { note ->
+                                    Card(Modifier.fillMaxWidth()) {
+                                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                            Text(note.body)
+                                            Text("${note.author} · ${note.createdAt.take(16).replace('T', ' ')}",
+                                                style = MaterialTheme.typography.bodySmall, color = Color(0xFF52685A))
+                                        }
+                                    }
+                                }
+                                state.notesNextOffset?.let { offset ->
+                                    TextButton({ loadNotes(offset) }, enabled = !state.notesBusy) {
+                                        Text(stringResource(R.string.show_older_notes))
                                     }
                                 }
                             }

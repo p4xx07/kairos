@@ -16,6 +16,23 @@ internal fun newFilingName(raw: String, choices: List<NativeFilingItem>): String
     name.length in 1..100 && choices.none { it.name.equals(name, ignoreCase = true) }
 }
 
+internal data class NativeNote(val id: String, val body: String, val author: String, val createdAt: String) {
+    companion object {
+        fun fromJson(json: JSONObject) = NativeNote(json.text("id"), json.text("body"),
+            json.text("author"), json.text("created_at"))
+    }
+}
+
+internal data class NativeNotePage(val notes: List<NativeNote>, val nextOffset: Int?) {
+    companion object {
+        fun fromJson(json: JSONObject): NativeNotePage {
+            val array = json.optJSONArray("notes")
+            val notes = (0 until (array?.length() ?: 0)).mapNotNull { array?.optJSONObject(it)?.let(NativeNote::fromJson) }
+            return NativeNotePage(notes, if (json.isNull("next_offset")) null else json.optInt("next_offset"))
+        }
+    }
+}
+
 /** Small native Library model. The server remains the source of truth for access and edit versions. */
 internal data class NativeDocument(
     val id: String, val title: String, val status: String, val date: String, val snippet: String,

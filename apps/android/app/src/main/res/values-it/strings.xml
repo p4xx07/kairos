@@ -87,6 +87,14 @@
     <string name="document_restored">Documento ripristinato</string>
     <string name="processing_retried">Elaborazione riavviata</string>
     <string name="document_action_failed">Impossibile aggiornare il documento</string>
+    <string name="notes">Note</string>
+    <string name="new_note">Nuova nota</string>
+    <string name="add_note">Aggiungi nota</string>
+    <string name="note_added">Nota aggiunta</string>
+    <string name="note_add_failed">Impossibile aggiungere la nota</string>
+    <string name="notes_load_failed">Impossibile caricare le note</string>
+    <string name="no_notes">Nessuna nota</string>
+    <string name="show_older_notes">Mostra note precedenti</string>
     <string name="share_too_many">Condividi al massimo 20 immagini alla volta</string>
     <string name="share_unsupported">Condividi un PDF o immagini che Android riesce ad aprire</string>
     <string name="share_too_large">Il documento condiviso supera il limite di 25 MB</string>
