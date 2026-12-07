@@ -1,12 +1,24 @@
 package io.ripiano.app
 
 import org.json.JSONObject
+import org.json.JSONArray
+
+internal data class NativeFilingItem(val id: String, val name: String) {
+    companion object {
+        fun fromJson(json: JSONObject) = NativeFilingItem(json.text("id"), json.text("name"))
+        fun list(json: JSONObject, key: String): List<NativeFilingItem> = json.optJSONArray(key)?.let { array ->
+            (0 until array.length()).mapNotNull { array.optJSONObject(it)?.let(::fromJson) }
+        } ?: emptyList()
+    }
+}
 
 /** Small native Library model. The server remains the source of truth for access and edit versions. */
 internal data class NativeDocument(
     val id: String, val title: String, val status: String, val date: String, val snippet: String,
     val access: String, val editVersion: String, val actionStatus: String, val actionDueDate: String,
     val actionNote: String, val archiveAvailable: Boolean, val trashedAt: String = "",
+    val correspondent: NativeFilingItem? = null, val documentType: NativeFilingItem? = null,
+    val tags: List<NativeFilingItem> = emptyList(),
 ) {
     fun patch(draft: NativeDocumentDraft): JSONObject {
         require(access != "view") { "Document is read-only" }
@@ -16,6 +28,14 @@ internal data class NativeDocument(
         if (draft.actionStatus != actionStatus) body.put("action_status", draft.actionStatus)
         if (draft.actionDueDate != actionDueDate) body.put("action_due_date", draft.actionDueDate)
         if (draft.actionNote != actionNote) body.put("action_note", draft.actionNote)
+        if (access == "owner") {
+            if (draft.correspondentId != null && draft.correspondentId != correspondent?.id.orEmpty())
+                body.put("correspondent_id", draft.correspondentId)
+            if (draft.documentTypeId != null && draft.documentTypeId != documentType?.id.orEmpty())
+                body.put("document_type_id", draft.documentTypeId)
+            if (draft.tagIds != null && draft.tagIds != tags.map { it.id }.toSet())
+                body.put("tags", JSONArray(draft.tagIds.sorted()))
+        }
         return body
     }
 
@@ -23,13 +43,17 @@ internal data class NativeDocument(
         fun fromJson(json: JSONObject) = NativeDocument(json.text("id"), json.text("title"),
             json.text("status"), json.text("document_date"), json.text("snippet"),
             json.text("access"), json.text("edit_version"), json.text("action_status"),
-            json.text("action_due_date"), json.text("action_note"), json.optBoolean("archive_available"), json.text("trashed_at"))
+            json.text("action_due_date"), json.text("action_note"), json.optBoolean("archive_available"), json.text("trashed_at"),
+            json.optJSONObject("correspondent")?.let(NativeFilingItem::fromJson),
+            json.optJSONObject("document_type")?.let(NativeFilingItem::fromJson),
+            NativeFilingItem.list(json, "tags"))
     }
 }
 
 internal data class NativeDocumentDraft(
     val title: String, val date: String, val actionStatus: String, val actionDueDate: String,
     val actionNote: String,
+    val correspondentId: String? = null, val documentTypeId: String? = null, val tagIds: Set<String>? = null,
 )
 
 internal data class NativePage(val documents: List<NativeDocument>, val nextCursor: String) {

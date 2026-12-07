@@ -60,4 +60,45 @@ class NativeDocumentTest {
         assertEquals("", active.trashedAt)
         assertTrue(trashed.trashedAt.isNotBlank())
     }
+
+    @Test fun filingPatchSendsChosenIdsWithoutOverwritingOtherFields() {
+        val source = JSONObject().put("id", "document-id").put("title", "Existing")
+            .put("access", "owner").put("edit_version", "v1-token")
+            .put("correspondent", JSONObject().put("id", "sender-1").put("name", "Old sender"))
+            .put("document_type", JSONObject.NULL)
+            .put("tags", JSONArray().put(JSONObject().put("id", "tag-1").put("name", "Keep")))
+        val document = NativeDocument.fromJson(source)
+        val draft = NativeDocumentDraft("Existing", "", "", "", "",
+            correspondentId = "sender-2", documentTypeId = "type-1", tagIds = setOf("tag-1", "tag-2"))
+        val patch = document.patch(draft)
+        assertEquals("sender-2", patch.getString("correspondent_id"))
+        assertEquals("type-1", patch.getString("document_type_id"))
+        assertEquals(setOf("tag-1", "tag-2"), (0 until patch.getJSONArray("tags").length())
+            .map { patch.getJSONArray("tags").getString(it) }.toSet())
+        assertFalse(patch.has("title"))
+    }
+
+    @Test fun sharedEditDoesNotChangeOwnerFiling() {
+        val document = NativeDocument.fromJson(JSONObject().put("id", "document-id")
+            .put("title", "Existing").put("access", "edit").put("edit_version", "v1-token"))
+        val patch = document.patch(NativeDocumentDraft("New title", "", "", "", "",
+            correspondentId = "sender-2", tagIds = setOf("tag-1")))
+        assertEquals("New title", patch.getString("title"))
+        assertFalse(patch.has("correspondent_id"))
+        assertFalse(patch.has("tags"))
+    }
+
+    @Test fun filingCanBeClearedWithoutChangingTitle() {
+        val source = JSONObject().put("id", "document-id").put("title", "Existing")
+            .put("access", "owner").put("edit_version", "v1-token")
+            .put("correspondent", JSONObject().put("id", "sender-1").put("name", "Sender"))
+            .put("document_type", JSONObject().put("id", "type-1").put("name", "Type"))
+            .put("tags", JSONArray().put(JSONObject().put("id", "tag-1").put("name", "Tag")))
+        val patch = NativeDocument.fromJson(source).patch(NativeDocumentDraft("Existing", "", "", "", "",
+            correspondentId = "", documentTypeId = "", tagIds = emptySet()))
+        assertEquals("", patch.getString("correspondent_id"))
+        assertEquals("", patch.getString("document_type_id"))
+        assertEquals(0, patch.getJSONArray("tags").length())
+        assertFalse(patch.has("title"))
+    }
 }

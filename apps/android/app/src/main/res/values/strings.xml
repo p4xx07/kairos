@@ -50,6 +50,16 @@
     <string name="title_required">Enter a document title</string>
     <string name="document_date_label">Document date</string>
     <string name="iso_date_hint">YYYY-MM-DD, or leave empty</string>
+    <string name="filing">Filing</string>
+    <string name="filing_options_failed">Could not load filing choices</string>
+    <string name="sender_value">Sender: %1$s</string>
+    <string name="type_value">Type: %1$s</string>
+    <string name="tags_value">Tags: %1$d selected</string>
+    <string name="choose_sender">Choose sender</string>
+    <string name="choose_type">Choose document type</string>
+    <string name="choose_tags">Choose tags</string>
+    <string name="none">None</string>
+    <string name="done">Done</string>
     <string name="follow_up">Follow-up</string>
     <string name="no_follow_up">None</string>
     <string name="open_action">Open</string>
