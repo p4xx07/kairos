@@ -6,7 +6,7 @@ import org.json.JSONObject
 internal data class NativeDocument(
     val id: String, val title: String, val status: String, val date: String, val snippet: String,
     val access: String, val editVersion: String, val actionStatus: String, val actionDueDate: String,
-    val actionNote: String, val archiveAvailable: Boolean,
+    val actionNote: String, val archiveAvailable: Boolean, val trashedAt: String = "",
 ) {
     fun patch(draft: NativeDocumentDraft): JSONObject {
         require(access != "view") { "Document is read-only" }
@@ -23,7 +23,7 @@ internal data class NativeDocument(
         fun fromJson(json: JSONObject) = NativeDocument(json.text("id"), json.text("title"),
             json.text("status"), json.text("document_date"), json.text("snippet"),
             json.text("access"), json.text("edit_version"), json.text("action_status"),
-            json.text("action_due_date"), json.text("action_note"), json.optBoolean("archive_available"))
+            json.text("action_due_date"), json.text("action_note"), json.optBoolean("archive_available"), json.text("trashed_at"))
     }
 }
 

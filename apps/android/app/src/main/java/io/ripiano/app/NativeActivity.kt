@@ -70,12 +70,14 @@ import com.google.mlkit.vision.documentscanner.GmsDocumentScanningResult
 import java.net.URLEncoder
 import java.util.UUID
 
-/** Native UI migration preview. Not the launcher or a release candidate until the PWA inventory is ported. */
+/** Native Android test client. Full PWA parity and physical-device validation remain release gates. */
 class NativeActivity : ComponentActivity() {
     private val api by lazy { NativeApi(this) }
     private val shared by lazy { SharedImport(this) }
     private val state = NativeState()
     private var listGeneration = 0
+    private var accountGeneration = 0
+    private var documentGeneration = 0
     private var previewGeneration = 0
     private var previewDownload: NativeDownload? = null
     private var saveGeneration = 0
@@ -107,7 +109,9 @@ class NativeActivity : ComponentActivity() {
             return@registerForActivityResult
         }
         state.busy = true
+        val generation = accountGeneration
         api.async({ NativeSave.copyToUri(download, contentResolver, uri) }) { result ->
+            if (generation != accountGeneration) return@async
             state.busy = false
             result.onSuccess { state.notice = getString(R.string.document_downloaded) }
                 .onFailure { state.error = getString(R.string.document_download_failed) }
@@ -125,6 +129,7 @@ class NativeActivity : ComponentActivity() {
         state.screen = if (api.origin.isEmpty()) "server" else "loading"
         setContent { NativeApp(state, ::connect, ::signIn, ::setup, ::showList, ::loadMore,
             ::showDocument, ::backFromDocument, ::loadPreviewPage, ::saveDocument, ::saveOriginal, ::saveArchive,
+            ::trashDocument, ::restoreDocument, ::retryProcessing,
             ::signOut, ::changeServer, ::bindUnassigned, ::retryShared, ::startScan, ::pickFiles, ::pickPhotos) }
         if (api.origin.isNotEmpty()) refreshSession()
         if (shared.pending("", "").isNotEmpty()) state.notice = getString(R.string.share_queued)
@@ -218,21 +223,24 @@ class NativeActivity : ComponentActivity() {
 
     private fun retryShared() {
         if (api.origin.isEmpty() || state.accountName.isEmpty()) return
-        state.pendingCount = shared.pending(api.origin, state.accountName).size
-        if (state.pendingCount == 0) return
+        val origin = api.origin
         val account = state.accountName
+        val generation = accountGeneration
+        state.pendingCount = shared.pending(origin, account).size
+        if (state.pendingCount == 0) return
         api.async({
-            shared.pending(api.origin, account).forEach { file ->
+            shared.pending(origin, account).forEach { file ->
                 api.upload(file)
                 if (!file.delete()) throw IllegalStateException("Could not clear uploaded file")
             }
         }) { result ->
+            if (generation != accountGeneration || api.origin != origin || state.accountName != account) return@async
             result.onSuccess {
-                state.pendingCount = shared.pending(api.origin, account).size
+                state.pendingCount = shared.pending(origin, account).size
                 state.notice = getString(R.string.share_uploaded)
                 if (state.screen == "list") showList(state.view)
             }.onFailure { error ->
-                state.pendingCount = shared.pending(api.origin, account).size
+                state.pendingCount = shared.pending(origin, account).size
                 state.notice = getString(R.string.share_waiting)
                 state.error = if (error is NativeApiException) error.message ?: getString(R.string.share_upload_failed)
                     else getString(R.string.share_upload_failed)
@@ -247,9 +255,12 @@ class NativeActivity : ComponentActivity() {
 
     private fun bindUnassigned() {
         val account = state.accountName
+        val origin = api.origin
+        val generation = accountGeneration
         state.offerUnassigned = 0
-        api.async({ shared.bindToAccount(api.origin, account) }) { result ->
-            result.onSuccess { state.pendingCount = shared.pending(api.origin, account).size; retryShared() }
+        api.async({ shared.bindToAccount(origin, account) }) { result ->
+            if (generation != accountGeneration || api.origin != origin || state.accountName != account) return@async
+            result.onSuccess { state.pendingCount = shared.pending(origin, account).size; retryShared() }
                 .onFailure { state.error = getString(R.string.share_could_not_read) }
         }
     }
@@ -266,6 +277,7 @@ class NativeActivity : ComponentActivity() {
             state.error = getString(R.string.invalid_api_token)
             return
         }
+        invalidateAccountUi()
         api.setOrigin(validated)
         api.clearSession()
         if (accessToken.isNotEmpty()) api.setToken(accessToken)
@@ -275,10 +287,12 @@ class NativeActivity : ComponentActivity() {
     }
 
     private fun refreshSession() {
+        val generation = accountGeneration
         state.busy = true
         state.error = ""
         val usingToken = api.hasToken
         api.async({ shared.assignServer(api.origin); api.request(if (usingToken) "/api/documents?view=documents&limit=1" else "/api/session") }) { result ->
+            if (generation != accountGeneration) return@async
             state.busy = false
             result.onSuccess { session ->
                 state.accountName = if (usingToken) api.tokenAccountKey()
@@ -372,9 +386,13 @@ class NativeActivity : ComponentActivity() {
 
     private fun showDocument(id: String) {
         clearPreview()
+        documentGeneration += 1
+        val generation = documentGeneration
+        val account = accountGeneration
         state.busy = true
         state.error = ""
         api.async({ api.request("/api/documents/$id") }) { result ->
+            if (generation != documentGeneration || account != accountGeneration) return@async
             state.busy = false
             result.onSuccess { response ->
                 val document = NativeDocument.fromJson(response)
@@ -452,11 +470,11 @@ class NativeActivity : ComponentActivity() {
         state.busy = true
         state.error = ""
         api.async({ api.downloadDocument(UUID.fromString(document.id), archive) }) { result ->
-            state.busy = false
             if (generation != saveGeneration || api.origin != origin || state.accountName != account) {
                 result.getOrNull()?.file?.delete()
                 return@async
             }
+            state.busy = false
             result.onSuccess { download ->
                 pendingSave = download
                 saveOrigin = origin
@@ -488,8 +506,11 @@ class NativeActivity : ComponentActivity() {
     }
 
     private fun backFromDocument() {
+        documentGeneration += 1
         clearPreview()
         clearPendingSave()
+        state.confirmTrash = false
+        state.document = null
         state.screen = "list"
     }
 
@@ -509,7 +530,10 @@ class NativeActivity : ComponentActivity() {
         }
         state.busy = true
         state.error = ""
+        val generation = documentGeneration
+        val account = accountGeneration
         api.async({ api.request("/api/documents/${document.id}", "PATCH", body) }) { result ->
+            if (generation != documentGeneration || account != accountGeneration) return@async
             state.busy = false
             result.onSuccess { response ->
                 val updated = NativeDocument.fromJson(response)
@@ -528,30 +552,98 @@ class NativeActivity : ComponentActivity() {
         }
     }
 
+    private fun trashDocument() = documentOperation("trash", R.string.document_trashed)
+
+    private fun restoreDocument(document: NativeDocument) {
+        if (state.view != "trash" || document.access != "owner" || document.trashedAt.isBlank() || state.busy) return
+        state.busy = true
+        state.error = ""
+        val generation = accountGeneration
+        val viewGeneration = listGeneration
+        api.async({ api.request("/api/documents/${document.id}/restore", "POST") }) { result ->
+            if (generation != accountGeneration) return@async
+            state.busy = false
+            result.onSuccess {
+                state.notice = getString(R.string.document_restored)
+                if (state.screen == "list" && listGeneration == viewGeneration) showList("trash")
+            }.onFailure { error -> state.error = error.message ?: getString(R.string.document_action_failed) }
+        }
+    }
+
+    private fun retryProcessing() = documentOperation("retry", R.string.processing_retried)
+
+    private fun documentOperation(action: String, successMessage: Int) {
+        val document = state.document ?: return
+        if (document.access != "owner" || state.busy) return
+        state.confirmTrash = false
+        state.busy = true
+        state.error = ""
+        val generation = documentGeneration
+        val account = accountGeneration
+        api.async({ api.request("/api/documents/${document.id}/$action", "POST") }) { result ->
+            if (generation != documentGeneration || account != accountGeneration) return@async
+            state.busy = false
+            result.onSuccess {
+                state.notice = getString(successMessage)
+                if (action == "retry") showDocument(document.id)
+                else {
+                    backFromDocument()
+                    showList(state.view)
+                }
+            }.onFailure { error -> state.error = error.message ?: getString(R.string.document_action_failed) }
+        }
+    }
+
     private fun signOut() {
-        clearPreview()
-        clearPendingSave()
+        invalidateAccountUi()
+        state.accountName = ""
+        state.pendingCount = 0
+        state.screen = "loading"
         state.busy = true
         val usingToken = api.hasToken
         api.async({ if (!usingToken) api.request("/api/session", "DELETE") }) { _ ->
             api.clearSession()
             state.password = ""
             state.code = ""
-            state.documents = emptyList()
-            state.accountName = ""
-            state.pendingCount = 0
             state.screen = if (usingToken) "server" else "login"
             state.busy = false
         }
     }
 
     private fun changeServer() {
-        clearPreview()
-        clearPendingSave()
+        invalidateAccountUi()
         api.clearSession()
         state.accountName = ""
         state.pendingCount = 0
         state.screen = "server"
+        state.error = ""
+    }
+
+    private fun invalidateAccountUi() {
+        accountGeneration += 1
+        listGeneration += 1
+        documentGeneration += 1
+        clearPreview()
+        clearPendingSave()
+        state.documents = emptyList()
+        state.document = null
+        state.nextCursor = ""
+        state.loadingMore = false
+        state.offerUnassigned = 0
+        state.confirmTrash = false
+        state.search = ""
+        state.appliedSearch = ""
+        state.username = ""
+        state.password = ""
+        state.code = ""
+        state.codeRequired = false
+        state.setupKey = ""
+        state.draftTitle = ""
+        state.draftDate = ""
+        state.draftActionStatus = "none"
+        state.draftDueDate = ""
+        state.draftActionNote = ""
+        state.notice = ""
         state.error = ""
     }
 
@@ -591,6 +683,7 @@ private class NativeState {
     var previewPages by mutableIntStateOf(0)
     var previewBusy by mutableStateOf(false)
     var previewError by mutableStateOf("")
+    var confirmTrash by mutableStateOf(false)
     var draftTitle by mutableStateOf("")
     var draftDate by mutableStateOf("")
     var draftActionStatus by mutableStateOf("none")
@@ -616,6 +709,9 @@ private fun NativeApp(
     saveDocument: () -> Unit,
     saveOriginal: () -> Unit,
     saveArchive: () -> Unit,
+    trashDocument: () -> Unit,
+    restoreDocument: (NativeDocument) -> Unit,
+    retryProcessing: () -> Unit,
     signOut: () -> Unit,
     changeServer: () -> Unit,
     bindUnassigned: () -> Unit,
@@ -657,6 +753,11 @@ private fun NativeApp(
                         if (state.accountName.startsWith("token-")) stringResource(R.string.this_account) else state.accountName)) },
                     confirmButton = { TextButton(bindUnassigned) { Text(stringResource(R.string.share_bind_confirm)) } },
                     dismissButton = { TextButton({ state.offerUnassigned = 0 }) { Text(stringResource(R.string.later)) } })
+                if (state.confirmTrash) AlertDialog(onDismissRequest = { state.confirmTrash = false },
+                    title = { Text(stringResource(R.string.trash_confirm_title)) },
+                    text = { Text(stringResource(R.string.trash_confirm_help)) },
+                    confirmButton = { TextButton(trashDocument) { Text(stringResource(R.string.move_to_trash)) } },
+                    dismissButton = { TextButton({ state.confirmTrash = false }) { Text(stringResource(R.string.cancel)) } })
                 when (state.screen) {
                     "server" -> EntryForm(stringResource(R.string.connect_title), stringResource(R.string.connect_help)) {
                         OutlinedTextField(state.server, { state.server = it }, Modifier.fillMaxWidth(),
@@ -697,6 +798,7 @@ private fun NativeApp(
                                 verticalAlignment = Alignment.CenterVertically) {
                                 Text(stringResource(R.string.archive), style = MaterialTheme.typography.headlineMedium,
                                     fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                                TextButton({ showList(state.view) }) { Text(stringResource(R.string.refresh)) }
                                 TextButton(signOut) { Text(stringResource(R.string.sign_out)) }
                             }
                             Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp),
@@ -722,8 +824,20 @@ private fun NativeApp(
                             else if (state.documents.isEmpty()) Text(stringResource(R.string.no_documents), Modifier.padding(24.dp))
                             else LazyColumn(Modifier.fillMaxWidth().weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                                 items(state.documents, key = { it.id }) { document ->
-                                    Card(onClick = { showDocument(document.id) },
-                                        modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
+                                    val cardModifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp)
+                                    if (state.view == "trash") {
+                                        Card(modifier = cardModifier, shape = RoundedCornerShape(18.dp),
+                                            colors = CardDefaults.cardColors(containerColor = Color.White)) {
+                                            Column(Modifier.padding(18.dp)) {
+                                                Text(document.title, fontWeight = FontWeight.SemiBold,
+                                                    style = MaterialTheme.typography.titleMedium)
+                                                if (document.trashedAt.isNotBlank()) Text(document.trashedAt.take(10),
+                                                    style = MaterialTheme.typography.bodySmall, color = Color(0xFF52685A))
+                                                if (document.access == "owner") OutlinedButton({ restoreDocument(document) },
+                                                    enabled = !state.busy) { Text(stringResource(R.string.restore_document)) }
+                                            }
+                                        }
+                                    } else Card(onClick = { showDocument(document.id) }, modifier = cardModifier,
                                         shape = RoundedCornerShape(18.dp),
                                         colors = CardDefaults.cardColors(containerColor = Color.White)) {
                                         Column(Modifier.padding(18.dp)) {
@@ -793,6 +907,14 @@ private fun NativeApp(
                                     if (document.archiveAvailable) OutlinedButton(saveArchive, enabled = !state.busy) {
                                         Text(stringResource(R.string.save_archive))
                                     }
+                                }
+                                if (document.access == "owner") {
+                                    if (document.status == "failed") OutlinedButton(retryProcessing,
+                                        enabled = !state.busy) { Text(stringResource(R.string.retry_processing)) }
+                                    if (document.status != "pending" && document.status != "processing")
+                                        TextButton({ state.confirmTrash = true }, enabled = !state.busy) {
+                                            Text(stringResource(R.string.move_to_trash))
+                                        }
                                 }
                                 if (document.access == "view") {
                                     Text(document.title, style = MaterialTheme.typography.titleLarge)

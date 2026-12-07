@@ -24,6 +24,7 @@
     <string name="trash">Trash</string>
     <string name="search_documents">Search documents</string>
     <string name="search">Search</string>
+    <string name="refresh">Refresh</string>
     <string name="load_more">Load more</string>
     <string name="scan_pages">Scan</string>
     <string name="add_pdfs">PDFs</string>
@@ -64,6 +65,16 @@
     <string name="save_archive">Save archive</string>
     <string name="document_downloaded">Document saved to your device</string>
     <string name="document_download_failed">Could not save the document to your device</string>
+    <string name="move_to_trash">Move to Trash</string>
+    <string name="restore_document">Restore document</string>
+    <string name="retry_processing">Retry processing</string>
+    <string name="trash_confirm_title">Move this document to Trash?</string>
+    <string name="trash_confirm_help">You can restore it later from Trash.</string>
+    <string name="cancel">Cancel</string>
+    <string name="document_trashed">Document moved to Trash</string>
+    <string name="document_restored">Document restored</string>
+    <string name="processing_retried">Processing restarted</string>
+    <string name="document_action_failed">Could not update the document</string>
     <string name="share_too_many">Share at most 20 images at a time</string>
     <string name="share_unsupported">Share a PDF or images that Android can open</string>
     <string name="share_too_large">The shared document exceeds the 25 MB upload limit</string>

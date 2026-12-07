@@ -52,4 +52,12 @@ class NativeDocumentTest {
         assertEquals("", second.nextCursor)
         assertEquals(listOf("one", "two"), appendNativePage(first.documents, second).map { it.id })
     }
+
+    @Test fun trashStateComesFromTheServer() {
+        val active = NativeDocument.fromJson(JSONObject().put("id", "one").put("trashed_at", JSONObject.NULL))
+        val trashed = NativeDocument.fromJson(JSONObject().put("id", "two")
+            .put("trashed_at", "2026-12-07T18:00:00+00:00"))
+        assertEquals("", active.trashedAt)
+        assertTrue(trashed.trashedAt.isNotBlank())
+    }
 }

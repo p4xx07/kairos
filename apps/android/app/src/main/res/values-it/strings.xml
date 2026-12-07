@@ -24,6 +24,7 @@
     <string name="trash">Cestino</string>
     <string name="search_documents">Cerca documenti</string>
     <string name="search">Cerca</string>
+    <string name="refresh">Aggiorna</string>
     <string name="load_more">Mostra altri</string>
     <string name="scan_pages">Scansiona</string>
     <string name="add_pdfs">PDF</string>
@@ -64,6 +65,16 @@
     <string name="save_archive">Salva archivio</string>
     <string name="document_downloaded">Documento salvato sul dispositivo</string>
     <string name="document_download_failed">Impossibile salvare il documento sul dispositivo</string>
+    <string name="move_to_trash">Sposta nel Cestino</string>
+    <string name="restore_document">Ripristina documento</string>
+    <string name="retry_processing">Riprova elaborazione</string>
+    <string name="trash_confirm_title">Spostare questo documento nel Cestino?</string>
+    <string name="trash_confirm_help">Potrai ripristinarlo dal Cestino.</string>
+    <string name="cancel">Annulla</string>
+    <string name="document_trashed">Documento spostato nel Cestino</string>
+    <string name="document_restored">Documento ripristinato</string>
+    <string name="processing_retried">Elaborazione riavviata</string>
+    <string name="document_action_failed">Impossibile aggiornare il documento</string>
     <string name="share_too_many">Condividi al massimo 20 immagini alla volta</string>
     <string name="share_unsupported">Condividi un PDF o immagini che Android riesce ad aprire</string>
     <string name="share_too_large">Il documento condiviso supera il limite di 25 MB</string>
