@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.rememberScrollState
@@ -47,6 +48,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -421,6 +423,7 @@ class NativeActivity : ComponentActivity() {
                 state.noteSaving = false
                 state.notesError = ""
                 state.noteDraft = ""
+                state.detailTab = "preview"
                 state.screen = "detail"
                 if (document.access == "owner") loadFilingOptions(document.id)
                 loadNotes(0)
@@ -636,6 +639,7 @@ class NativeActivity : ComponentActivity() {
         state.document = null
         state.notes = emptyList()
         state.noteDraft = ""
+        state.detailTab = "preview"
         state.screen = "list"
     }
 
@@ -858,6 +862,7 @@ private class NativeState {
     var noteSaving by mutableStateOf(false)
     var notesError by mutableStateOf("")
     var noteDraft by mutableStateOf("")
+    var detailTab by mutableStateOf("preview")
 }
 
 private val paper = Color(0xFFF8F7F2)
@@ -893,7 +898,8 @@ private fun NativeApp(
     pickFiles: () -> Unit,
     pickPhotos: () -> Unit,
 ) {
-    MaterialTheme(colorScheme = lightColorScheme(primary = forest, background = paper, surface = Color.White,
+    MaterialTheme(colorScheme = lightColorScheme(primary = forest, secondary = forest,
+        secondaryContainer = Color(0xFFE2EFE1), onSecondaryContainer = ink, background = paper, surface = Color.White,
         onBackground = ink, onSurface = ink)) {
         Surface(Modifier.fillMaxSize(), color = paper) {
             Column(Modifier.fillMaxSize().safeDrawingPadding()) {
@@ -1045,14 +1051,24 @@ private fun NativeApp(
                     }
                     "detail" -> {
                         BackHandler(onBack = backFromDocument)
+                        key(state.detailTab) {
                         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
                             verticalArrangement = Arrangement.spacedBy(12.dp)) {
                             TextButton(backFromDocument) { Text(stringResource(R.string.back)) }
                             state.document?.let { document ->
-                                Text(stringResource(R.string.document_details), style = MaterialTheme.typography.headlineMedium,
+                                Text(document.title, style = MaterialTheme.typography.headlineMedium,
                                     fontWeight = FontWeight.SemiBold)
                                 Text(stringResource(R.string.document_status, document.status))
-                                Text(stringResource(R.string.preview), style = MaterialTheme.typography.titleMedium)
+                                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    listOf("preview" to R.string.preview, "details" to R.string.document_details,
+                                        "notes" to R.string.notes).forEach { (tab, label) ->
+                                        FilterChip(selected = state.detailTab == tab,
+                                            onClick = { state.detailTab = tab },
+                                            label = { Text(stringResource(label)) })
+                                    }
+                                }
+                                if (state.detailTab == "preview") {
                                 if (state.previewBusy) CircularProgressIndicator()
                                 if (state.previewError.isNotBlank()) Text(state.previewError, color = Color(0xFFA34F44))
                                 state.previewBitmap?.let { bitmap ->
@@ -1082,14 +1098,8 @@ private fun NativeApp(
                                         Text(stringResource(R.string.save_archive))
                                     }
                                 }
-                                if (document.access == "owner") {
-                                    if (document.status == "failed") OutlinedButton(retryProcessing,
-                                        enabled = !state.busy) { Text(stringResource(R.string.retry_processing)) }
-                                    if (document.status != "pending" && document.status != "processing")
-                                        TextButton({ state.confirmTrash = true }, enabled = !state.busy) {
-                                            Text(stringResource(R.string.move_to_trash))
-                                        }
                                 }
+                                if (state.detailTab == "details") {
                                 if (document.access == "view") {
                                     Text(document.title, style = MaterialTheme.typography.titleLarge)
                                     if (document.date.isNotBlank()) Text(stringResource(R.string.document_date, document.date))
@@ -1146,8 +1156,16 @@ private fun NativeApp(
                                         Text(stringResource(R.string.save))
                                     }
                                 }
-                                HorizontalDivider()
-                                Text(stringResource(R.string.notes), style = MaterialTheme.typography.titleMedium)
+                                if (document.access == "owner") {
+                                    if (document.status == "failed") OutlinedButton(retryProcessing,
+                                        enabled = !state.busy) { Text(stringResource(R.string.retry_processing)) }
+                                    if (document.status != "pending" && document.status != "processing")
+                                        TextButton({ state.confirmTrash = true }, enabled = !state.busy) {
+                                            Text(stringResource(R.string.move_to_trash))
+                                        }
+                                }
+                                }
+                                if (state.detailTab == "notes") {
                                 if (document.access != "view") {
                                     OutlinedTextField(state.noteDraft, { if (it.length <= 2000) state.noteDraft = it },
                                         Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.new_note)) },
@@ -1177,7 +1195,9 @@ private fun NativeApp(
                                         Text(stringResource(R.string.show_older_notes))
                                     }
                                 }
+                                }
                             }
+                        }
                         }
                     }
                     else -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
