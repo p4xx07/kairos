@@ -1,22 +1,19 @@
-# Ripiano for Android
+# Ripiano Android native test build
 
-This native shell opens the same Ripiano UI served by your NAS. Enter its **HTTPS** origin on first launch (a Tailscale HTTPS hostname is supported). The shell accepts navigation and scanner messages only from that exact origin. The account session stays in the Android WebView; no third-party account is involved.
+**Status:** This APK opens a native Jetpack Compose interface. It contains no Ripiano WebView screen. It is an installable test build for daily intake and document lookup, not the completed Android client with every PWA function. See [native parity inventory](../../docs/android-native-parity.md).
 
-The Appearance selector in Ripiano offers device setting, Light, Dark, and AMOLED black. The Android toolbar and system bars follow the selected palette, and the last resolved palette is kept for the next launch.
+## Try it
 
-The **Scan pages** action uses Google ML Kit's on-device document scanner to crop, reorder, and combine pages into a PDF. Google Play services supplies the scanner UI/model, so first use needs it installed and may download the module. Android 8+ and a device with at least 1.7 GB RAM are required by the scanner. The app itself does not request a camera permission. Photos and files use the Android file picker.
+1. Install the APK and open **Ripiano Native Test**. The debug test app has a separate package ID, so it can sit beside an older WebView APK without replacing its pending scans. Enter the HTTPS address of the archive. Its certificate must be trusted by Android.
+2. If the archive is reachable directly, leave **API token** empty and sign in with your Ripiano username and password. The authenticator code field appears when required.
+3. If an Authelia gateway protects the address, sign in through the web browser once, open **Security → API tokens**, create a personal token, and paste it into the Android server screen. The token bypasses the gateway for `/api/` requests and can be revoked in the web Security screen. This test mode covers daily document actions; it does not grant token access to account security, administration, mail, sources, or other privileged functions.
+4. Use **Scan**, **PDFs**, or **Photos** to add documents. You can also share a PDF or images from another Android app to Ripiano. Multiple images become one multipage PDF. Failed uploads remain in app-private storage for retry, partitioned by server and account or token.
+5. Search and page through Library, Inbox, Needs action, Shared, and Trash. Open a document for native PDF/image preview, save its original or archive through Android's file picker, and edit its title, date, and follow-up when you have edit access.
 
-Scanned PDFs are copied into a server-specific private `pending-scans` folder before upload. The shell retries them after sign-in or from its **Retry scans** menu. It deletes a pending file only after Ripiano confirms upload. The scan UUID is sent as an idempotency key, so a lost response can be retried without creating a second document. The server's current upload limit is 25 MB; oversized scans remain on the device and show an error.
+The token and session cookies are encrypted with an Android Keystore key. Signing out clears the credential on the device. Changing server does not transfer pending files to another account. The share inbox asks before assigning files received while signed out.
 
-Open this directory in Android Studio or run `./gradlew :app:assembleDebug` with Android SDK API 36 installed. Install `app/build/outputs/apk/debug/app-debug.apk` on an Android device for real scanner testing. Release signing and device validation remain release gates.
+## Build and verification
 
-## Sign-in gateway (Authelia)
+Open this directory in Android Studio or run `./gradlew :app:assembleDebug` with Android SDK API 36 and Java 17. The installable file is `app/build/outputs/apk/debug/app-debug.apk`. The local API 37 emulator was configured at the Pixel 9a's 1080 × 2424 / 422 dpi screen dimensions. Previous tests covered PDF/image share order, native scanner and pickers, durable upload, paginated Library, document edits, PDF preview, and saving an original. Token-mode library access, upload, and credential restoration were tested against an isolated HTTPS Ripiano backend; see [native test evidence](../../.omo/evidence/android-native-usable-2026-12-07.md).
 
-If a sign-in page protects Ripiano (for example the [Raspberry Pi gateway](../../deploy/gateway/README.md) with Authelia), enter its address under **Sign-in address** on the server screen, for example `https://auth.example.com`. Use the menu's **Change server** to add it later.
-
-- Only the Ripiano address and that sign-in address load inside the app. Every other address opens in the browser, as before.
-- The sign-in page's cookie is stored in the app, so you stay signed in (30 days with **Remember me**). Without this setting, the gateway redirect would open in the browser, whose cookies the app cannot use, and the app would keep returning to the sign-in page.
-- The scanner, uploads, and downloads stay bound to the Ripiano address; the sign-in page cannot use them.
-- Scan uploads carry the gateway cookie automatically. If the gateway session has expired, the upload is refused, the scan stays on the phone, and it is retried after you sign in again.
-
-The configured NAS must serve a certificate trusted by Android. Changing the server address does not transfer pending scans; retry them against the original archive first.
+The remaining PWA screens, full gateway authorization for privileged operations, physical Pixel 9a testing, release signing, and independent review are still open. The app does not claim full PWA parity yet.

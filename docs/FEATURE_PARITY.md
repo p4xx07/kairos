@@ -33,6 +33,8 @@ Milestones: **R1** = safe daily archive; **R2** = full daily workflow and physic
 
 ## Additional Ripiano capabilities
 
+The Android test build now launches a native Compose UI under D15, with share-sheet receiving for PDFs and images, scanner, PDF/photo picker, paginated Library, PDF/image preview and save, and basic document editing. Multiple images become one PDF. Local HTTPS tests exercised direct session and personal API token access, uploads, document editing, paging, preview, and saving an original. Personal API tokens support basic use behind the optional gateway but intentionally cannot reach privileged PWA functions. Most PWA functions still lack Android screens. This is **not** cross-client parity or a native Android release; see [android-native-parity.md](android-native-parity.md) and [native test evidence](../.omo/evidence/android-native-usable-2026-12-07.md).
+
 Production Compose health probes for the API and MCP use the public origin's hostname in their `Host` header when connecting through loopback. This keeps the health behavior in the monitoring parity row working with a narrow `RIPIANO_ALLOWED_HOSTS` setting.
 
 These are not substitutes for parity rows: physical-copy hierarchy with one-step path creation and reuse, printable document/container stickers (Find a sticker reads the QR with the camera where the browser has a QR reader, `StickerCamera.tsx`; elsewhere it says to open the QR with the phone's camera app), movement history, location contents that separate present copies from those reported missing, exception-only Inbox, first-class Needs action/reminders (with conservative payment/event date suggestions and local `.ics` calendar export), installable iOS/Android PWA, Android native scanner, named per-agent MCP grants, optional daily local-PC worker, and scheduled backups visible in the app. Document email displays the configured SMTP From address before sending; an account address, when present, is used for Reply-To.
@@ -41,7 +43,7 @@ These are not substitutes for parity rows: physical-copy hierarchy with one-step
 
 - Freeze and archive the upstream v3.4.2 documentation/API schema used for comparison; identify any capability missing from this initial table and add a row.
 - For each row: automated API test where feasible and a real UI scenario for user-facing behavior. Record intentional behavioral changes with rationale.
-- Cross-client parity check: a feature exposed in PWA must be available in the Android client, except that Android may add native capture behavior. Admin tools may use a responsive web view inside the client.
+- Cross-client parity check (owner decision D15, 2026-12-07): a feature exposed in PWA must be available through native Android UI, including administration; Android also receives PDF and image shares from other apps, combining multiple images into one PDF. A WebView is not an Android parity implementation. Track the native screen and test inventory in [android-native-parity.md](android-native-parity.md).
 - Permission matrix tests for human users and at least two agents with different scopes and document filters.
 - Representative Italian/English files, mixed document formats, duplicate scans, barcode sheets, signed PDFs, email attachments, and restore snapshots.
 - No release is labelled Paperless feature-complete until every row is verified, not merely implemented in a hidden API.

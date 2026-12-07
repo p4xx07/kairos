@@ -4,6 +4,10 @@ Decisions agreed with the project owner that are not yet fully implemented. Read
 
 Status keys: **Agreed** (decided, not started), **In progress**, **Done** (link the commit).
 
+## D15 — Native Android app replaces the WebView shell (2026-12-07) — In progress
+
+The owner requires a real Android app with native screens for **every function available in the PWA**. The `apps/android` test build now launches a Compose UI and has no WebView screen. It covers basic capture, share-sheet intake, Library, document preview/download, and a few edits; several images become one multipage PDF. It must not be presented as the completed Android client. Native Android UI and real device validation are release gates. For basic use behind D3's external sign-in gateway, the test build accepts a personal API token created in the PWA; privileged functions remain blocked by the token policy. A full native-compatible authorization path is still required for parity. See [android-native-parity.md](android-native-parity.md) for the implementation and verification inventory.
+
 ## Status snapshot — 2026-11-22
 
 - `main` contains merge `618e7f8` and pre-release tag `v0.1.0-rc.1`. Round 14 on branch candidate `8a1ab1a` scored 9.410, 9.375 and 9.465 (mean **9.42**), up from round 12's 9.23. Every dimension is at least 9.0, but the 9.5 target in [QUALITY_JUDGES.md](QUALITY_JUDGES.md) has **not** been met. The merge and tag do not establish a final release score. The five items in "Remaining work that needs no further decision" are implemented; their individual statuses below are the source of truth.

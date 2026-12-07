@@ -1,0 +1,846 @@
+package io.ripiano.app
+
+import android.os.Bundle
+import android.content.Intent
+import android.net.Uri
+import android.view.View
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.activity.compose.BackHandler
+import androidx.activity.result.IntentSenderRequest
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.lightColorScheme
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.Image
+import org.json.JSONObject
+import com.google.mlkit.vision.documentscanner.GmsDocumentScannerOptions
+import com.google.mlkit.vision.documentscanner.GmsDocumentScanning
+import com.google.mlkit.vision.documentscanner.GmsDocumentScanningResult
+import java.net.URLEncoder
+import java.util.UUID
+
+/** Native UI migration preview. Not the launcher or a release candidate until the PWA inventory is ported. */
+class NativeActivity : ComponentActivity() {
+    private val api by lazy { NativeApi(this) }
+    private val shared by lazy { SharedImport(this) }
+    private val state = NativeState()
+    private var listGeneration = 0
+    private var previewGeneration = 0
+    private var previewDownload: NativeDownload? = null
+    private var saveGeneration = 0
+    private var pendingSave: NativeDownload? = null
+    private var saveOrigin = ""
+    private var saveAccount = ""
+    private var intakeOrigin = ""
+    private var intakeAccount = ""
+
+    private val filesPicker = registerForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
+        stageSelected(uris, "application/pdf")
+    }
+    private val photosPicker = registerForActivityResult(ActivityResultContracts.PickMultipleVisualMedia(20)) { uris ->
+        stageSelected(uris, "image/*")
+    }
+    private val scannerResult = registerForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { result ->
+        if (result.resultCode != RESULT_OK) return@registerForActivityResult
+        val pdf = result.data?.let(GmsDocumentScanningResult::fromActivityResultIntent)?.pdf?.uri
+        if (pdf == null) state.error = getString(R.string.scanner_no_pdf)
+        else stageSelected(listOf(pdf), "application/pdf")
+    }
+    private val savePicker = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        val download = pendingSave ?: return@registerForActivityResult
+        pendingSave = null
+        val uri = result.data?.data
+        if (result.resultCode != RESULT_OK || uri == null || api.origin != saveOrigin ||
+            state.accountName != saveAccount) {
+            download.file.delete()
+            return@registerForActivityResult
+        }
+        state.busy = true
+        api.async({ NativeSave.copyToUri(download, contentResolver, uri) }) { result ->
+            state.busy = false
+            result.onSuccess { state.notice = getString(R.string.document_downloaded) }
+                .onFailure { state.error = getString(R.string.document_download_failed) }
+        }
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        intakeOrigin = savedInstanceState?.getString("intake_origin").orEmpty()
+        intakeAccount = savedInstanceState?.getString("intake_account").orEmpty()
+        window.statusBarColor = android.graphics.Color.rgb(248, 247, 242)
+        window.navigationBarColor = android.graphics.Color.rgb(248, 247, 242)
+        window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
+        state.server = api.origin
+        state.screen = if (api.origin.isEmpty()) "server" else "loading"
+        setContent { NativeApp(state, ::connect, ::signIn, ::setup, ::showList, ::loadMore,
+            ::showDocument, ::backFromDocument, ::loadPreviewPage, ::saveDocument, ::saveOriginal, ::saveArchive,
+            ::signOut, ::changeServer, ::bindUnassigned, ::retryShared, ::startScan, ::pickFiles, ::pickPhotos) }
+        if (api.origin.isNotEmpty()) refreshSession()
+        if (shared.pending("", "").isNotEmpty()) state.notice = getString(R.string.share_queued)
+        if (savedInstanceState == null) receiveShare(intent)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        receiveShare(intent)
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        outState.putString("intake_origin", intakeOrigin)
+        outState.putString("intake_account", intakeAccount)
+        super.onSaveInstanceState(outState)
+    }
+
+    private fun beginIntake() {
+        intakeOrigin = api.origin
+        intakeAccount = state.accountName
+        state.error = ""
+    }
+
+    private fun pickFiles() {
+        beginIntake()
+        filesPicker.launch(arrayOf("application/pdf"))
+    }
+
+    private fun pickPhotos() {
+        beginIntake()
+        photosPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+    }
+
+    private fun startScan() {
+        beginIntake()
+        val options = GmsDocumentScannerOptions.Builder()
+            .setGalleryImportAllowed(true)
+            .setPageLimit(20)
+            .setResultFormats(GmsDocumentScannerOptions.RESULT_FORMAT_PDF)
+            .setScannerMode(GmsDocumentScannerOptions.SCANNER_MODE_FULL)
+            .build()
+        GmsDocumentScanning.getClient(options).getStartScanIntent(this)
+            .addOnSuccessListener { scannerResult.launch(IntentSenderRequest.Builder(it).build()) }
+            .addOnFailureListener { state.error = getString(R.string.scanner_unavailable) }
+    }
+
+    private fun stageSelected(uris: List<Uri>, mime: String) {
+        if (uris.isEmpty()) return
+        state.intakeBusy = true
+        state.notice = getString(R.string.loading)
+        val destination = intakeOrigin
+        val account = intakeAccount
+        api.async({ shared.receiveSelected(uris, mime, destination, account) }) { result ->
+            state.intakeBusy = false
+            result.onSuccess { files ->
+                state.error = ""
+                state.notice = resources.getQuantityString(R.plurals.files_queued, files.size, files.size)
+                if (api.origin == destination && state.accountName == account && account.isNotEmpty()) {
+                    state.pendingCount = shared.pending(destination, account).size
+                    retryShared()
+                }
+            }.onFailure { error ->
+                state.error = if (error is IllegalArgumentException) error.message ?: getString(R.string.share_unsupported)
+                    else getString(R.string.share_could_not_read)
+                state.notice = ""
+            }
+        }
+    }
+
+    private fun receiveShare(intent: Intent) {
+        if (SharedImport.incomingUris(intent).isEmpty()) return
+        state.notice = getString(R.string.loading)
+        val account = state.accountName
+        api.async({ shared.receive(intent, api.origin, account) }) { result ->
+            result.onSuccess {
+                state.error = ""
+                state.notice = getString(R.string.share_queued)
+                if (state.accountName.isNotEmpty()) {
+                    state.pendingCount = shared.pending(api.origin, state.accountName).size
+                    offerUnassigned()
+                    retryShared()
+                }
+            }.onFailure {
+                state.error = if (it is IllegalArgumentException) it.message ?: getString(R.string.share_unsupported)
+                    else getString(R.string.share_could_not_read)
+                state.notice = ""
+            }
+        }
+    }
+
+    private fun retryShared() {
+        if (api.origin.isEmpty() || state.accountName.isEmpty()) return
+        state.pendingCount = shared.pending(api.origin, state.accountName).size
+        if (state.pendingCount == 0) return
+        val account = state.accountName
+        api.async({
+            shared.pending(api.origin, account).forEach { file ->
+                api.upload(file)
+                if (!file.delete()) throw IllegalStateException("Could not clear uploaded file")
+            }
+        }) { result ->
+            result.onSuccess {
+                state.pendingCount = shared.pending(api.origin, account).size
+                state.notice = getString(R.string.share_uploaded)
+                if (state.screen == "list") showList(state.view)
+            }.onFailure { error ->
+                state.pendingCount = shared.pending(api.origin, account).size
+                state.notice = getString(R.string.share_waiting)
+                state.error = if (error is NativeApiException) error.message ?: getString(R.string.share_upload_failed)
+                    else getString(R.string.share_upload_failed)
+            }
+        }
+    }
+
+    private fun offerUnassigned() {
+        if (api.origin.isNotEmpty() && state.accountName.isNotEmpty())
+            state.offerUnassigned = shared.pending(api.origin, "").size
+    }
+
+    private fun bindUnassigned() {
+        val account = state.accountName
+        state.offerUnassigned = 0
+        api.async({ shared.bindToAccount(api.origin, account) }) { result ->
+            result.onSuccess { state.pendingCount = shared.pending(api.origin, account).size; retryShared() }
+                .onFailure { state.error = getString(R.string.share_could_not_read) }
+        }
+    }
+
+    private fun connect() {
+        val validated = Origin.serverOrigin(state.server)
+        if (validated == null) {
+            state.error = getString(R.string.invalid_server)
+            return
+        }
+        val accessToken = state.token.trim()
+        if (accessToken.isNotEmpty() && (accessToken.length !in 30..99 || !accessToken.startsWith("rip_") ||
+            !accessToken.drop(4).all { it.isLetterOrDigit() || it == '-' || it == '_' })) {
+            state.error = getString(R.string.invalid_api_token)
+            return
+        }
+        api.setOrigin(validated)
+        api.clearSession()
+        if (accessToken.isNotEmpty()) api.setToken(accessToken)
+        state.token = ""
+        state.server = validated
+        refreshSession()
+    }
+
+    private fun refreshSession() {
+        state.busy = true
+        state.error = ""
+        val usingToken = api.hasToken
+        api.async({ shared.assignServer(api.origin); api.request(if (usingToken) "/api/documents?view=documents&limit=1" else "/api/session") }) { result ->
+            state.busy = false
+            result.onSuccess { session ->
+                state.accountName = if (usingToken) api.tokenAccountKey()
+                    else if (session.optBoolean("authenticated")) session.optString("username") else ""
+                state.pendingCount = if (state.accountName.isEmpty()) 0 else shared.pending(api.origin, state.accountName).size
+                state.screen = when {
+                    usingToken -> "list"
+                    session.optBoolean("setup_required") -> "setup"
+                    session.optBoolean("authenticated") -> "list"
+                    else -> "login"
+                }
+                if (state.screen == "list") { showList(state.view); offerUnassigned(); retryShared() }
+            }.onFailure { error ->
+                state.screen = "server"
+                state.error = error.message ?: "Connection failed"
+            }
+        }
+    }
+
+    private fun setup() {
+        state.busy = true
+        state.error = ""
+        val body = JSONObject().put("setup_key", state.setupKey).put("username", state.username).put("password", state.password)
+        api.async({ api.request("/api/setup", "POST", body) }) { result ->
+            state.busy = false
+            result.onSuccess {
+                state.accountName = state.username
+                state.screen = "list"; showList("documents"); offerUnassigned(); retryShared()
+            }
+                .onFailure { state.error = it.message ?: "Setup failed" }
+        }
+    }
+
+    private fun signIn() {
+        state.busy = true
+        state.error = ""
+        val body = JSONObject().put("username", state.username).put("password", state.password)
+        if (state.code.isNotBlank()) body.put("code", state.code)
+        api.async({ api.request("/api/session", "POST", body) }) { result ->
+            state.busy = false
+            result.onSuccess { response ->
+                state.accountName = response.optString("username", state.username)
+                state.password = ""
+                state.code = ""
+                state.screen = "list"
+                showList("documents")
+                offerUnassigned()
+                retryShared()
+            }.onFailure { error ->
+                state.codeRequired = (error as? NativeApiException)?.twoFactorRequired == true
+                state.error = error.message ?: "Sign-in failed"
+            }
+        }
+    }
+
+    private fun showList(view: String) {
+        listGeneration += 1
+        state.view = view
+        state.appliedSearch = state.search
+        state.screen = "list"
+        state.busy = true
+        state.loadingMore = false
+        state.documents = emptyList()
+        state.nextCursor = ""
+        state.error = ""
+        loadPage(view, state.appliedSearch, "", listGeneration, append = false)
+    }
+
+    private fun loadMore() {
+        val cursor = state.nextCursor
+        if (cursor.isEmpty() || state.loadingMore || state.busy) return
+        state.loadingMore = true
+        loadPage(state.view, state.appliedSearch, cursor, listGeneration, append = true)
+    }
+
+    private fun loadPage(view: String, search: String, cursor: String, generation: Int, append: Boolean) {
+        val query = if (search.isBlank()) "" else "&q=" + URLEncoder.encode(search, "UTF-8")
+        val page = if (cursor.isEmpty()) "" else "&cursor=" + URLEncoder.encode(cursor, "UTF-8")
+        val path = "/api/documents?view=$view$query$page"
+        api.async({ api.request(path) }) { result ->
+            if (generation != listGeneration) return@async
+            state.busy = false
+            state.loadingMore = false
+            result.onSuccess { response ->
+                val next = NativePage.fromJson(response)
+                state.documents = if (append) appendNativePage(state.documents, next) else next.documents
+                state.nextCursor = next.nextCursor
+            }.onFailure { state.error = it.message ?: "Could not load documents" }
+        }
+    }
+
+    private fun showDocument(id: String) {
+        clearPreview()
+        state.busy = true
+        state.error = ""
+        api.async({ api.request("/api/documents/$id") }) { result ->
+            state.busy = false
+            result.onSuccess { response ->
+                val document = NativeDocument.fromJson(response)
+                state.document = document
+                state.draftTitle = document.title
+                state.draftDate = document.date
+                state.draftActionStatus = document.actionStatus
+                state.draftDueDate = document.actionDueDate
+                state.draftActionNote = document.actionNote
+                state.screen = "detail"
+                loadPreview(document)
+            }.onFailure { state.error = it.message ?: "Could not open document" }
+        }
+    }
+
+    private fun loadPreview(document: NativeDocument) {
+        val generation = previewGeneration
+        state.previewBusy = true
+        state.previewError = ""
+        api.async({
+            val download = api.downloadDocument(UUID.fromString(document.id), document.archiveAvailable)
+            try { download to NativePreviewer.render(download, 0) }
+            catch (error: Exception) { download.file.delete(); throw error }
+        }) { result ->
+            if (generation != previewGeneration || state.document?.id != document.id) {
+                result.getOrNull()?.first?.file?.delete()
+                return@async
+            }
+            state.previewBusy = false
+            result.onSuccess { (download, rendered) ->
+                previewDownload = download
+                state.previewBitmap = rendered.bitmap
+                state.previewPages = rendered.pageCount
+                state.previewPage = 0
+            }.onFailure { state.previewError = getString(R.string.preview_unavailable) }
+        }
+    }
+
+    private fun loadPreviewPage(index: Int) {
+        val download = previewDownload ?: return
+        if (index !in 0 until state.previewPages || state.previewBusy) return
+        val generation = previewGeneration
+        state.previewBusy = true
+        api.async({ NativePreviewer.render(download, index) }) { result ->
+            if (generation != previewGeneration) return@async
+            state.previewBusy = false
+            result.onSuccess { rendered ->
+                state.previewBitmap = rendered.bitmap
+                state.previewPage = index
+            }.onFailure { state.previewError = getString(R.string.preview_unavailable) }
+        }
+    }
+
+    private fun clearPreview() {
+        previewGeneration += 1
+        previewDownload?.file?.delete()
+        previewDownload = null
+        state.previewBitmap = null
+        state.previewPages = 0
+        state.previewPage = 0
+        state.previewBusy = false
+        state.previewError = ""
+    }
+
+    private fun saveOriginal() = prepareSave(false)
+
+    private fun saveArchive() = prepareSave(true)
+
+    private fun prepareSave(archive: Boolean) {
+        val document = state.document ?: return
+        if (state.busy || pendingSave != null) return
+        val generation = saveGeneration
+        val origin = api.origin
+        val account = state.accountName
+        state.busy = true
+        state.error = ""
+        api.async({ api.downloadDocument(UUID.fromString(document.id), archive) }) { result ->
+            state.busy = false
+            if (generation != saveGeneration || api.origin != origin || state.accountName != account) {
+                result.getOrNull()?.file?.delete()
+                return@async
+            }
+            result.onSuccess { download ->
+                pendingSave = download
+                saveOrigin = origin
+                saveAccount = account
+                val extension = when (download.mime) {
+                    "application/pdf" -> "pdf"
+                    "image/png" -> "png"
+                    else -> "jpg"
+                }
+                val name = document.title.replace(Regex("[\\\\/\\r\\n]+"), "_").take(100).ifBlank { "document" }
+                val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
+                    addCategory(Intent.CATEGORY_OPENABLE)
+                    type = download.mime
+                    putExtra(Intent.EXTRA_TITLE, "$name.$extension")
+                }
+                try { savePicker.launch(intent) }
+                catch (_: Exception) {
+                    clearPendingSave()
+                    state.error = getString(R.string.document_download_failed)
+                }
+            }.onFailure { state.error = getString(R.string.document_download_failed) }
+        }
+    }
+
+    private fun clearPendingSave() {
+        saveGeneration += 1
+        pendingSave?.file?.delete()
+        pendingSave = null
+    }
+
+    private fun backFromDocument() {
+        clearPreview()
+        clearPendingSave()
+        state.screen = "list"
+    }
+
+    private fun saveDocument() {
+        val document = state.document ?: return
+        if (document.access == "view") return
+        val title = state.draftTitle.trim()
+        if (title.isEmpty()) {
+            state.error = getString(R.string.title_required)
+            return
+        }
+        val body = document.patch(NativeDocumentDraft(title, state.draftDate.trim(),
+            state.draftActionStatus, state.draftDueDate.trim(), state.draftActionNote.trim()))
+        if (body.length() == 1) {
+            state.notice = getString(R.string.nothing_to_save)
+            return
+        }
+        state.busy = true
+        state.error = ""
+        api.async({ api.request("/api/documents/${document.id}", "PATCH", body) }) { result ->
+            state.busy = false
+            result.onSuccess { response ->
+                val updated = NativeDocument.fromJson(response)
+                state.document = updated
+                state.draftTitle = updated.title
+                state.draftDate = updated.date
+                state.draftActionStatus = updated.actionStatus
+                state.draftDueDate = updated.actionDueDate
+                state.draftActionNote = updated.actionNote
+                state.notice = getString(R.string.document_saved)
+                state.documents = state.documents.map { if (it.id == updated.id) updated else it }
+            }.onFailure { error ->
+                state.error = if ((error as? NativeApiException)?.status == 409)
+                    getString(R.string.document_changed) else error.message ?: getString(R.string.document_save_failed)
+            }
+        }
+    }
+
+    private fun signOut() {
+        clearPreview()
+        clearPendingSave()
+        state.busy = true
+        val usingToken = api.hasToken
+        api.async({ if (!usingToken) api.request("/api/session", "DELETE") }) { _ ->
+            api.clearSession()
+            state.password = ""
+            state.code = ""
+            state.documents = emptyList()
+            state.accountName = ""
+            state.pendingCount = 0
+            state.screen = if (usingToken) "server" else "login"
+            state.busy = false
+        }
+    }
+
+    private fun changeServer() {
+        clearPreview()
+        clearPendingSave()
+        api.clearSession()
+        state.accountName = ""
+        state.pendingCount = 0
+        state.screen = "server"
+        state.error = ""
+    }
+
+    override fun onDestroy() {
+        clearPreview()
+        clearPendingSave()
+        api.close()
+        super.onDestroy()
+    }
+}
+
+private class NativeState {
+    var screen by mutableStateOf("server")
+    var server by mutableStateOf("")
+    var username by mutableStateOf("")
+    var accountName by mutableStateOf("")
+    var password by mutableStateOf("")
+    var token by mutableStateOf("")
+    var code by mutableStateOf("")
+    var setupKey by mutableStateOf("")
+    var codeRequired by mutableStateOf(false)
+    var view by mutableStateOf("documents")
+    var search by mutableStateOf("")
+    var appliedSearch by mutableStateOf("")
+    var error by mutableStateOf("")
+    var notice by mutableStateOf("")
+    var offerUnassigned by mutableIntStateOf(0)
+    var busy by mutableStateOf(false)
+    var loadingMore by mutableStateOf(false)
+    var nextCursor by mutableStateOf("")
+    var intakeBusy by mutableStateOf(false)
+    var pendingCount by mutableIntStateOf(0)
+    var documents by mutableStateOf<List<NativeDocument>>(emptyList())
+    var document by mutableStateOf<NativeDocument?>(null)
+    var previewBitmap by mutableStateOf<android.graphics.Bitmap?>(null)
+    var previewPage by mutableIntStateOf(0)
+    var previewPages by mutableIntStateOf(0)
+    var previewBusy by mutableStateOf(false)
+    var previewError by mutableStateOf("")
+    var draftTitle by mutableStateOf("")
+    var draftDate by mutableStateOf("")
+    var draftActionStatus by mutableStateOf("none")
+    var draftDueDate by mutableStateOf("")
+    var draftActionNote by mutableStateOf("")
+}
+
+private val paper = Color(0xFFF8F7F2)
+private val forest = Color(0xFF28563E)
+private val ink = Color(0xFF20342D)
+
+@Composable
+private fun NativeApp(
+    state: NativeState,
+    connect: () -> Unit,
+    signIn: () -> Unit,
+    setup: () -> Unit,
+    showList: (String) -> Unit,
+    loadMore: () -> Unit,
+    showDocument: (String) -> Unit,
+    backFromDocument: () -> Unit,
+    loadPreviewPage: (Int) -> Unit,
+    saveDocument: () -> Unit,
+    saveOriginal: () -> Unit,
+    saveArchive: () -> Unit,
+    signOut: () -> Unit,
+    changeServer: () -> Unit,
+    bindUnassigned: () -> Unit,
+    retryShared: () -> Unit,
+    startScan: () -> Unit,
+    pickFiles: () -> Unit,
+    pickPhotos: () -> Unit,
+) {
+    MaterialTheme(colorScheme = lightColorScheme(primary = forest, background = paper, surface = Color.White,
+        onBackground = ink, onSurface = ink)) {
+        Surface(Modifier.fillMaxSize(), color = paper) {
+            Column(Modifier.fillMaxSize().safeDrawingPadding()) {
+                Row(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 18.dp),
+                    verticalAlignment = Alignment.CenterVertically) {
+                    Text("ripiano", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold,
+                        color = forest, modifier = Modifier.weight(1f))
+                    Text(stringResource(R.string.native_preview), style = MaterialTheme.typography.labelSmall,
+                        color = Color(0xFF52685A))
+                }
+                HorizontalDivider(color = Color(0xFFE5EBE2))
+                if (state.error.isNotBlank()) {
+                    Card(Modifier.fillMaxWidth().padding(16.dp), colors = CardDefaults.cardColors(containerColor = Color(0xFFFFF0ED))) {
+                        Text(state.error, Modifier.padding(16.dp), color = Color(0xFFA34F44))
+                    }
+                }
+                if (state.notice.isNotBlank()) {
+                    Card(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
+                        colors = CardDefaults.cardColors(containerColor = Color(0xFFE8F4E8))) {
+                        Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Text(state.notice, Modifier.weight(1f), color = forest)
+                            if (state.pendingCount > 0) TextButton(retryShared) { Text(stringResource(R.string.retry)) }
+                        }
+                    }
+                }
+                if (state.offerUnassigned > 0) AlertDialog(onDismissRequest = { state.offerUnassigned = 0 },
+                    title = { Text(stringResource(R.string.share_bind_title)) },
+                    text = { Text(LocalContext.current.resources.getQuantityString(R.plurals.share_bind_message,
+                        state.offerUnassigned, state.offerUnassigned,
+                        if (state.accountName.startsWith("token-")) stringResource(R.string.this_account) else state.accountName)) },
+                    confirmButton = { TextButton(bindUnassigned) { Text(stringResource(R.string.share_bind_confirm)) } },
+                    dismissButton = { TextButton({ state.offerUnassigned = 0 }) { Text(stringResource(R.string.later)) } })
+                when (state.screen) {
+                    "server" -> EntryForm(stringResource(R.string.connect_title), stringResource(R.string.connect_help)) {
+                        OutlinedTextField(state.server, { state.server = it }, Modifier.fillMaxWidth(),
+                            label = { Text(stringResource(R.string.server_address)) }, singleLine = true,
+                            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                            keyboardActions = KeyboardActions(onDone = { connect() }))
+                        OutlinedTextField(state.token, { state.token = it }, Modifier.fillMaxWidth(),
+                            label = { Text(stringResource(R.string.api_token_optional)) },
+                            supportingText = { Text(stringResource(R.string.api_token_help)) },
+                            visualTransformation = PasswordVisualTransformation(), singleLine = true)
+                        Spacer(Modifier.height(20.dp))
+                        Button(connect, Modifier.fillMaxWidth(), enabled = !state.busy) { Text(stringResource(R.string.connect)) }
+                    }
+                    "setup" -> EntryForm(stringResource(R.string.setup_title), state.server) {
+                        OutlinedTextField(state.setupKey, { state.setupKey = it }, Modifier.fillMaxWidth(),
+                            label = { Text(stringResource(R.string.setup_key)) }, singleLine = true)
+                        OutlinedTextField(state.username, { state.username = it }, Modifier.fillMaxWidth(),
+                            label = { Text(stringResource(R.string.username)) }, singleLine = true)
+                        OutlinedTextField(state.password, { state.password = it }, Modifier.fillMaxWidth(),
+                            label = { Text(stringResource(R.string.password)) }, visualTransformation = PasswordVisualTransformation())
+                        Spacer(Modifier.height(16.dp))
+                        Button(setup, Modifier.fillMaxWidth(), enabled = !state.busy) { Text(stringResource(R.string.create_owner)) }
+                    }
+                    "login" -> EntryForm(stringResource(R.string.sign_in), state.server) {
+                        OutlinedTextField(state.username, { state.username = it }, Modifier.fillMaxWidth(),
+                            label = { Text(stringResource(R.string.username)) }, singleLine = true)
+                        OutlinedTextField(state.password, { state.password = it }, Modifier.fillMaxWidth(),
+                            label = { Text(stringResource(R.string.password)) }, visualTransformation = PasswordVisualTransformation())
+                        if (state.codeRequired) OutlinedTextField(state.code, { state.code = it }, Modifier.fillMaxWidth(),
+                            label = { Text(stringResource(R.string.auth_code)) }, singleLine = true)
+                        Spacer(Modifier.height(16.dp))
+                        Button(signIn, Modifier.fillMaxWidth(), enabled = !state.busy) { Text(stringResource(R.string.sign_in)) }
+                        TextButton(changeServer) { Text(stringResource(R.string.change_server)) }
+                    }
+                    "list" -> {
+                        Column(Modifier.weight(1f)) {
+                            Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp),
+                                verticalAlignment = Alignment.CenterVertically) {
+                                Text(stringResource(R.string.archive), style = MaterialTheme.typography.headlineMedium,
+                                    fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                                TextButton(signOut) { Text(stringResource(R.string.sign_out)) }
+                            }
+                            Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Button(startScan, Modifier.weight(1f), enabled = !state.intakeBusy) {
+                                    Text(stringResource(R.string.scan_pages))
+                                }
+                                OutlinedButton(pickFiles, Modifier.weight(1f), enabled = !state.intakeBusy) {
+                                    Text(stringResource(R.string.add_pdfs))
+                                }
+                                OutlinedButton(pickPhotos, Modifier.weight(1f), enabled = !state.intakeBusy) {
+                                    Text(stringResource(R.string.add_photos))
+                                }
+                            }
+                            Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically) {
+                                OutlinedTextField(state.search, { state.search = it }, Modifier.weight(1f),
+                                    label = { Text(stringResource(R.string.search_documents)) }, singleLine = true,
+                                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                                    keyboardActions = KeyboardActions(onSearch = { showList(state.view) }))
+                                TextButton({ showList(state.view) }) { Text(stringResource(R.string.search)) }
+                            }
+                            if (state.busy) Text(stringResource(R.string.loading), Modifier.padding(24.dp))
+                            else if (state.documents.isEmpty()) Text(stringResource(R.string.no_documents), Modifier.padding(24.dp))
+                            else LazyColumn(Modifier.fillMaxWidth().weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                items(state.documents, key = { it.id }) { document ->
+                                    Card(onClick = { showDocument(document.id) },
+                                        modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
+                                        shape = RoundedCornerShape(18.dp),
+                                        colors = CardDefaults.cardColors(containerColor = Color.White)) {
+                                        Column(Modifier.padding(18.dp)) {
+                                            Text(document.title, fontWeight = FontWeight.SemiBold,
+                                                style = MaterialTheme.typography.titleMedium)
+                                            if (document.date.isNotBlank()) Text(document.date,
+                                                style = MaterialTheme.typography.bodySmall, color = Color(0xFF52685A))
+                                            if (document.snippet.isNotBlank()) Text(document.snippet,
+                                                style = MaterialTheme.typography.bodyMedium, maxLines = 2)
+                                        }
+                                    }
+                                }
+                                if (state.nextCursor.isNotEmpty()) item(key = "load-more") {
+                                    TextButton(loadMore, Modifier.fillMaxWidth(), enabled = !state.loadingMore) {
+                                        Text(stringResource(if (state.loadingMore) R.string.loading else R.string.load_more))
+                                    }
+                                }
+                            }
+                        }
+                        NavigationBar(containerColor = Color.White) {
+                            listOf(Triple("documents", R.string.library, R.drawable.nav_folder),
+                                Triple("exceptions", R.string.inbox, R.drawable.nav_inbox),
+                                Triple("actions", R.string.needs_action, R.drawable.nav_task_alt),
+                                Triple("shared", R.string.shared, R.drawable.nav_group),
+                                Triple("trash", R.string.trash, R.drawable.nav_delete)).forEach { (view, label, icon) ->
+                                NavigationBarItem(selected = state.view == view, onClick = { showList(view) },
+                                    icon = { Icon(painterResource(icon), contentDescription = null) },
+                                    label = { Text(stringResource(label)) })
+                            }
+                        }
+                    }
+                    "detail" -> {
+                        BackHandler(onBack = backFromDocument)
+                        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
+                            verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                            TextButton(backFromDocument) { Text(stringResource(R.string.back)) }
+                            state.document?.let { document ->
+                                Text(stringResource(R.string.document_details), style = MaterialTheme.typography.headlineMedium,
+                                    fontWeight = FontWeight.SemiBold)
+                                Text(stringResource(R.string.document_status, document.status))
+                                Text(stringResource(R.string.preview), style = MaterialTheme.typography.titleMedium)
+                                if (state.previewBusy) CircularProgressIndicator()
+                                if (state.previewError.isNotBlank()) Text(state.previewError, color = Color(0xFFA34F44))
+                                state.previewBitmap?.let { bitmap ->
+                                    Image(bitmap.asImageBitmap(),
+                                        contentDescription = stringResource(R.string.document_page, state.previewPage + 1),
+                                        modifier = Modifier.fillMaxWidth().heightIn(max = 480.dp),
+                                        contentScale = ContentScale.Fit)
+                                }
+                                if (state.previewPages > 1) Row(Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically) {
+                                    TextButton({ loadPreviewPage(state.previewPage - 1) },
+                                        enabled = state.previewPage > 0 && !state.previewBusy) {
+                                        Text(stringResource(R.string.previous_page))
+                                    }
+                                    Text(stringResource(R.string.page_count, state.previewPage + 1, state.previewPages))
+                                    TextButton({ loadPreviewPage(state.previewPage + 1) },
+                                        enabled = state.previewPage + 1 < state.previewPages && !state.previewBusy) {
+                                        Text(stringResource(R.string.next_page))
+                                    }
+                                }
+                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    OutlinedButton(saveOriginal, enabled = !state.busy) {
+                                        Text(stringResource(R.string.save_original))
+                                    }
+                                    if (document.archiveAvailable) OutlinedButton(saveArchive, enabled = !state.busy) {
+                                        Text(stringResource(R.string.save_archive))
+                                    }
+                                }
+                                if (document.access == "view") {
+                                    Text(document.title, style = MaterialTheme.typography.titleLarge)
+                                    if (document.date.isNotBlank()) Text(stringResource(R.string.document_date, document.date))
+                                    if (document.actionNote.isNotBlank()) Text(document.actionNote)
+                                } else {
+                                    OutlinedTextField(state.draftTitle, { state.draftTitle = it }, Modifier.fillMaxWidth(),
+                                        label = { Text(stringResource(R.string.title)) }, singleLine = true)
+                                    OutlinedTextField(state.draftDate, { state.draftDate = it }, Modifier.fillMaxWidth(),
+                                        label = { Text(stringResource(R.string.document_date_label)) },
+                                        supportingText = { Text(stringResource(R.string.iso_date_hint)) }, singleLine = true)
+                                    Text(stringResource(R.string.follow_up), style = MaterialTheme.typography.titleMedium)
+                                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        listOf("none" to R.string.no_follow_up, "open" to R.string.open_action,
+                                            "done" to R.string.completed).forEach { (value, label) ->
+                                            FilterChip(selected = state.draftActionStatus == value,
+                                                onClick = { state.draftActionStatus = value },
+                                                label = { Text(stringResource(label)) })
+                                        }
+                                    }
+                                    OutlinedTextField(state.draftDueDate, { state.draftDueDate = it }, Modifier.fillMaxWidth(),
+                                        label = { Text(stringResource(R.string.due_date)) },
+                                        supportingText = { Text(stringResource(R.string.iso_date_hint)) }, singleLine = true)
+                                    OutlinedTextField(state.draftActionNote, { state.draftActionNote = it }, Modifier.fillMaxWidth(),
+                                        label = { Text(stringResource(R.string.action_note)) }, minLines = 2)
+                                    Button(saveDocument, Modifier.fillMaxWidth(), enabled = !state.busy) {
+                                        Text(stringResource(R.string.save))
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    else -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        Text(stringResource(R.string.loading))
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun EntryForm(title: String, hint: String, content: @Composable () -> Unit) {
+    Column(Modifier.fillMaxWidth().padding(24.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Spacer(Modifier.height(20.dp))
+        Text(title, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.SemiBold)
+        Text(hint, color = Color(0xFF52685A))
+        Spacer(Modifier.height(16.dp))
+        content()
+    }
+}

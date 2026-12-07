@@ -21,7 +21,7 @@
 - **Dates that matter**: Ripiano can point out an explicit future payment deadline or event date in a document. You decide whether to save a task; **Add to calendar** downloads a local calendar file without an account connection.
 - **Personal dashboard**: pin up to six live saved searches for bills, tickets, house papers, or anything else; see counts and recent matches, and optionally open the dashboard first on that device.
 - **Paper originals**: keep a paper copy only when useful; Ripiano suggests a broad topic from an unambiguous matching tag, then gives it a sequential code such as `MED-00042`. Its QR label finds the document and its current location. Create a full path such as `Home / Shelf / Box` in one step, or move paper later without changing its sticker code. New paper labels omit the location so they stay accurate after a move; older labels that printed a location can be reprinted. Digital-only documents need no code, but an advanced option can reserve one for a paper copy you may keep later. ASN remains an optional barcode number for uploaded scans, separate from the paper sticker. Add or rename paper categories in the Paper archive; if you replace a mistaken label, the old QR still finds the copy. Old `R-…` and location labels still scan.
-- **Works on your phone**: install it from the browser on iPhone or Android; an Android app adds a document scanner.
+- **Works on your phone**: install the PWA from the browser on iPhone or Android. An installable native Android test build now covers capture, share-sheet intake, Library, and basic document actions; full PWA parity remains in progress.
 - **Family accounts**: everyone gets a private archive, and you can share single documents or send a link that expires. Optional document email shows the server's sending address before you send.
 - **Automatic imports**: optionally pull in files from email, a mounted folder, cloud storage, or a Telegram bot.
 - **Readable workflows**: choose a recipe, then configure it in a full-width editor with a live plain-language summary; optional conditions and specialist actions remain available.
@@ -52,7 +52,7 @@ Open <http://localhost:8080> and enter the `RIPIANO_SETUP_KEY` from `.env` to cr
 
 - [User guide](docs/USER_GUIDE.md): every feature, setting, and how-to, plus development commands.
 - [Backup and restore](docs/BACKUP_RESTORE.md) (with the `/healthz` and `/livez` health checks) and [AI agent access (MCP)](docs/AGENT_ACCESS.md)
-- [Android app](apps/android/README.md) and [architecture](docs/ARCHITECTURE.md)
+- [Android native test build](apps/android/README.md) and [architecture](docs/ARCHITECTURE.md)
 - [Contributing](CONTRIBUTING.md) and [security policy](SECURITY.md)
 
 **Status:** pre-release; see the [quality judges](docs/QUALITY_JUDGES.md) for what still blocks a release. Ripiano is an independent alternative to Paperless-ngx and includes none of its code. License: [LICENSE](LICENSE).

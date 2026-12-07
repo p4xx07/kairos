@@ -1,0 +1,272 @@
+package io.ripiano.app
+
+import android.content.Context
+import android.security.keystore.KeyGenParameterSpec
+import android.security.keystore.KeyProperties
+import android.util.Base64
+import org.json.JSONObject
+import java.io.File
+import java.io.FileInputStream
+import java.io.FileOutputStream
+import java.net.HttpURLConnection
+import java.net.URL
+import java.security.KeyStore
+import java.security.MessageDigest
+import java.util.UUID
+import java.util.concurrent.Executors
+import javax.crypto.Cipher
+import javax.crypto.KeyGenerator
+import javax.crypto.SecretKey
+import javax.crypto.spec.GCMParameterSpec
+
+/** HTTP and session state for native screens. */
+internal class NativeApi(context: Context) {
+    private val cacheDir = context.cacheDir
+    private val preferences = context.getSharedPreferences("native_session", Context.MODE_PRIVATE)
+    private val cookies = linkedMapOf<String, String>()
+    private var token = ""
+    private val executor = Executors.newSingleThreadExecutor()
+    private val main = android.os.Handler(android.os.Looper.getMainLooper())
+    var origin: String = ""
+        private set
+
+    init {
+        setOrigin(preferences.getString("origin", "") ?: "")
+    }
+
+    fun setOrigin(value: String) {
+        val validated = Origin.serverOrigin(value) ?: ""
+        if (validated == origin) return
+        origin = validated
+        cookies.clear()
+        token = ""
+        val storedOrigin = preferences.getString("origin", "")
+        if (storedOrigin == validated && validated.isNotEmpty()) {
+            try {
+                val json = JSONObject(decrypt(preferences.getString("cookies", "") ?: ""))
+                json.keys().forEach { name -> cookies[name] = json.getString(name) }
+            } catch (_: Exception) {
+                preferences.edit().remove("cookies").apply()
+            }
+            try { token = decrypt(preferences.getString("token", "") ?: "") }
+            catch (_: Exception) { preferences.edit().remove("token").apply() }
+        } else {
+            preferences.edit().putString("origin", validated).remove("cookies").remove("token").apply()
+        }
+    }
+
+    val hasToken: Boolean get() = token.isNotEmpty()
+
+    fun setToken(value: String) {
+        require(value.startsWith("rip_") && value.length in 30..99 && value.drop(4).all { it.isLetterOrDigit() || it == '-' || it == '_' })
+        token = value
+        cookies.clear()
+        preferences.edit().putString("token", encrypt(value)).remove("cookies").apply()
+    }
+
+    fun tokenAccountKey(): String {
+        check(hasToken)
+        val digest = MessageDigest.getInstance("SHA-256").digest(token.toByteArray(Charsets.UTF_8))
+        return "token-" + digest.take(12).joinToString("") { "%02x".format(it) }
+    }
+
+    fun clearSession() {
+        cookies.clear()
+        token = ""
+        preferences.edit().remove("cookies").remove("token").apply()
+    }
+
+    fun close() { executor.shutdown() }
+
+    fun <T> async(block: () -> T, done: (Result<T>) -> Unit) {
+        executor.execute {
+            val result = runCatching(block)
+            main.post { done(result) }
+        }
+    }
+
+    fun request(path: String, method: String = "GET", body: JSONObject? = null): JSONObject {
+        check(origin.isNotEmpty()) { "Connect to a server first" }
+        require(path.startsWith("/") && !path.startsWith("//"))
+        val connection = (URL(origin + path).openConnection() as HttpURLConnection).apply {
+            instanceFollowRedirects = false
+            connectTimeout = 15_000
+            readTimeout = 30_000
+            requestMethod = method
+            setRequestProperty("Accept", "application/json")
+            setRequestProperty("Accept-Language", java.util.Locale.getDefault().language)
+            if (hasToken) setRequestProperty("Authorization", "Token $token")
+            if (cookies.isNotEmpty()) setRequestProperty("Cookie", cookies.entries.joinToString("; ") { "${it.key}=${it.value}" })
+            if (method != "GET") {
+                setRequestProperty("Origin", origin)
+                cookies["csrftoken"]?.let { setRequestProperty("X-CSRFToken", it) }
+            }
+            if (body != null) {
+                setRequestProperty("Content-Type", "application/json")
+                doOutput = true
+            }
+        }
+        try {
+            if (body != null) connection.outputStream.use { it.write(body.toString().toByteArray(Charsets.UTF_8)) }
+            val status = connection.responseCode
+            collectCookies(connection)
+            if (status in 300..399) throw NativeApiException("Sign-in gateway needs native authorization", status)
+            val stream = if (status >= 400) connection.errorStream else connection.inputStream
+            val text = stream?.bufferedReader()?.use { it.readText() } ?: ""
+            val result = try { JSONObject(text) } catch (_: Exception) {
+                throw NativeApiException("Server did not return a Ripiano response", status)
+            }
+            if (status !in 200..299) throw NativeApiException(result.optString("error", "Request failed"), status,
+                result.optBoolean("two_factor_required"))
+            return result
+        } finally {
+            connection.disconnect()
+        }
+    }
+
+    fun upload(file: File) {
+        check(origin.isNotEmpty()) { "Connect to a server first" }
+        val name = file.name.substringAfter("__", "shared-document.pdf")
+        val scanId = file.name.substringBefore("__")
+        UUID.fromString(scanId)
+        val mime = when (file.extension.lowercase()) {
+            "pdf" -> "application/pdf"
+            "png" -> "image/png"
+            "jpg", "jpeg" -> "image/jpeg"
+            else -> throw IllegalArgumentException("Unsupported shared file")
+        }
+        val boundary = "Ripiano" + UUID.randomUUID().toString().replace("-", "")
+        val opening = ("--$boundary\r\nContent-Disposition: form-data; name=\"document\"; filename=\"$name\"\r\n" +
+            "Content-Type: $mime\r\n\r\n").toByteArray(Charsets.UTF_8)
+        val closing = "\r\n--$boundary--\r\n".toByteArray(Charsets.UTF_8)
+        val connection = (URL("$origin/api/documents").openConnection() as HttpURLConnection).apply {
+            instanceFollowRedirects = false
+            connectTimeout = 15_000
+            readTimeout = 90_000
+            requestMethod = "POST"
+            doOutput = true
+            setFixedLengthStreamingMode(opening.size.toLong() + file.length() + closing.size)
+            setRequestProperty("Origin", origin)
+            if (hasToken) setRequestProperty("Authorization", "Token $token")
+            setRequestProperty("Cookie", cookies.entries.joinToString("; ") { "${it.key}=${it.value}" })
+            cookies["csrftoken"]?.let { setRequestProperty("X-CSRFToken", it) }
+            setRequestProperty("X-Ripiano-Scan-ID", scanId)
+            setRequestProperty("Content-Type", "multipart/form-data; boundary=$boundary")
+            setRequestProperty("Accept", "application/json")
+        }
+        try {
+            connection.outputStream.use { output ->
+                output.write(opening)
+                FileInputStream(file).use { it.copyTo(output, 64 * 1024) }
+                output.write(closing)
+            }
+            val status = connection.responseCode
+            collectCookies(connection)
+            if (status !in 200..299) {
+                val response = connection.errorStream?.bufferedReader()?.use { it.readText() } ?: ""
+                val error = runCatching { JSONObject(response).optString("error") }.getOrNull()
+                throw NativeApiException(error?.ifBlank { "Upload failed" } ?: "Upload failed", status)
+            }
+            val response = connection.inputStream.bufferedReader().use { it.readText() }
+            val documentId = runCatching { JSONObject(response).getString("id") }.getOrNull()
+            if (documentId == null || runCatching { UUID.fromString(documentId) }.isFailure)
+                throw NativeApiException("Server did not confirm the document", status)
+        } finally {
+            connection.disconnect()
+        }
+    }
+
+    fun downloadDocument(id: UUID, archive: Boolean): NativeDownload {
+        check(origin.isNotEmpty()) { "Connect to a server first" }
+        val suffix = if (archive) "archive" else "original"
+        val connection = (URL("$origin/api/documents/$id/$suffix").openConnection() as HttpURLConnection).apply {
+            instanceFollowRedirects = false
+            connectTimeout = 15_000
+            readTimeout = 60_000
+            requestMethod = "GET"
+            setRequestProperty("Accept", "application/pdf,image/jpeg,image/png,application/json")
+            if (hasToken) setRequestProperty("Authorization", "Token $token")
+            if (cookies.isNotEmpty()) setRequestProperty("Cookie", cookies.entries.joinToString("; ") { "${it.key}=${it.value}" })
+        }
+        try {
+            val status = connection.responseCode
+            collectCookies(connection)
+            if (status in 300..399) throw NativeApiException("Sign-in gateway needs native authorization", status)
+            if (status !in 200..299) {
+                val response = connection.errorStream?.bufferedReader()?.use { it.readText() } ?: ""
+                val message = runCatching { JSONObject(response).optString("error") }.getOrNull()
+                throw NativeApiException(message?.ifBlank { "Download failed" } ?: "Download failed", status)
+            }
+            val mime = connection.contentType?.substringBefore(';')?.lowercase() ?: ""
+            if (mime !in setOf("application/pdf", "image/jpeg", "image/png"))
+                throw NativeApiException("Server did not return a supported document", status)
+            val file = File.createTempFile("native-preview-", ".tmp", cacheDir)
+            try {
+                connection.inputStream.use { input ->
+                    FileOutputStream(file).use { output ->
+                        val buffer = ByteArray(64 * 1024)
+                        var total = 0L
+                        while (true) {
+                            val count = input.read(buffer)
+                            if (count < 0) break
+                            total += count
+                            if (total > 100L * 1024 * 1024) throw NativeApiException("Document is too large to preview", status)
+                            output.write(buffer, 0, count)
+                        }
+                        output.fd.sync()
+                    }
+                }
+                if (file.length() == 0L) throw NativeApiException("Document is empty", status)
+                return NativeDownload(file, mime)
+            } catch (error: Exception) {
+                file.delete()
+                throw error
+            }
+        } finally { connection.disconnect() }
+    }
+
+    private fun collectCookies(connection: HttpURLConnection) {
+        connection.headerFields.entries.filter { it.key?.equals("Set-Cookie", ignoreCase = true) == true }
+            .flatMap { it.value ?: emptyList() }.forEach { header ->
+                val first = header.substringBefore(';')
+                val name = first.substringBefore('=', "")
+                if (name == "csrftoken" || name == "sessionid") {
+                    cookies[name] = first.substringAfter('=', "")
+                }
+            }
+        if (cookies.isNotEmpty()) {
+            val json = JSONObject()
+            cookies.forEach { (name, value) -> json.put(name, value) }
+            preferences.edit().putString("cookies", encrypt(json.toString())).apply()
+        }
+    }
+
+    private fun key(): SecretKey {
+        val store = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
+        (store.getKey("ripiano_native_session", null) as? SecretKey)?.let { return it }
+        return KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore").apply {
+            init(KeyGenParameterSpec.Builder("ripiano_native_session",
+                KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT)
+                .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
+                .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
+                .setKeySize(256).build())
+        }.generateKey()
+    }
+
+    private fun encrypt(value: String): String {
+        val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+        cipher.init(Cipher.ENCRYPT_MODE, key())
+        return Base64.encodeToString(cipher.iv + cipher.doFinal(value.toByteArray(Charsets.UTF_8)), Base64.NO_WRAP)
+    }
+
+    private fun decrypt(value: String): String {
+        val data = Base64.decode(value, Base64.NO_WRAP)
+        val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+        cipher.init(Cipher.DECRYPT_MODE, key(), GCMParameterSpec(128, data.copyOfRange(0, 12)))
+        return String(cipher.doFinal(data.copyOfRange(12, data.size)), Charsets.UTF_8)
+    }
+}
+
+internal class NativeApiException(message: String, val status: Int, val twoFactorRequired: Boolean = false) : Exception(message)
+
+internal data class NativeDownload(val file: File, val mime: String)
