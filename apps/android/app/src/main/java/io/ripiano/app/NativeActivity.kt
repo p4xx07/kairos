@@ -86,6 +86,7 @@ class NativeActivity : ComponentActivity() {
     private val api by lazy { NativeApi(this) }
     private val shared by lazy { SharedImport(this) }
     private val state = NativeState()
+    private val extras by lazy { NativeDocumentExtras(api, state, this) { loadNotes(0) } }
     private var listGeneration = 0
     private var accountGeneration = 0
     private var documentGeneration = 0
@@ -151,7 +152,7 @@ class NativeActivity : ComponentActivity() {
             ::signOut, ::changeServer, ::bindUnassigned, ::retryShared, ::startScan, ::pickFiles, ::pickPhotos,
             NativeOverviewActions(::openOverview, ::loadOverview, ::openOverviewList, ::openUntagged, ::applySavedView,
                 ::openOverviewDocument, ::openSavedViews, { loadSavedViews(previews = false) }, ::saveCurrentView,
-                ::setSavedViewPinned, ::deleteSavedView)) }
+                ::setSavedViewPinned, ::deleteSavedView), extras) }
         if (api.origin.isNotEmpty()) refreshSession()
         if (shared.pending("", "").isNotEmpty()) state.notice = getString(R.string.share_queued)
         if (savedInstanceState == null) receiveShare(intent)
@@ -444,6 +445,7 @@ class NativeActivity : ComponentActivity() {
                 state.notesError = ""
                 state.noteDraft = ""
                 state.detailTab = "preview"
+                state.extras = NativeExtrasState(document.id)
                 state.screen = "detail"
                 if (document.access == "owner") loadFilingOptions(document.id)
                 loadNotes(0)
@@ -691,6 +693,7 @@ class NativeActivity : ComponentActivity() {
         state.notes = emptyList()
         state.noteDraft = ""
         state.detailTab = "preview"
+        state.extras = NativeExtrasState()
         state.screen = if (state.detailReturn == "overview") "overview" else "list"
     }
 
@@ -1086,6 +1089,7 @@ class NativeActivity : ComponentActivity() {
         state.noteSaving = false
         state.notesError = ""
         state.noteDraft = ""
+        state.extras = NativeExtrasState()
         overviewGeneration += 1
         savedViewsGeneration += 1
         previewsGeneration += 1
@@ -1181,6 +1185,7 @@ internal class NativeState {
     var notesError by mutableStateOf("")
     var noteDraft by mutableStateOf("")
     var detailTab by mutableStateOf("preview")
+    var extras by mutableStateOf(NativeExtrasState())
     var detailReturn by mutableStateOf("list")
     var overview by mutableStateOf<NativeOverview?>(null)
     var overviewLoading by mutableStateOf(false)
@@ -1238,6 +1243,7 @@ private fun NativeApp(
     pickFiles: () -> Unit,
     pickPhotos: () -> Unit,
     overviewActions: NativeOverviewActions,
+    extras: NativeDocumentExtras,
 ) {
     MaterialTheme(colorScheme = lightColorScheme(primary = forest, secondary = forest,
         secondaryContainer = Color(0xFFE2EFE1), onSecondaryContainer = ink, background = paper, surface = Color.White,
@@ -1557,10 +1563,13 @@ private fun NativeApp(
                                 Text(stringResource(R.string.document_status, document.status))
                                 Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
                                     horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    listOf("preview" to R.string.preview, "details" to R.string.document_details,
-                                        "notes" to R.string.notes).forEach { (tab, label) ->
+                                    val owner = document.access == "owner"
+                                    listOfNotNull("preview" to R.string.preview, "details" to R.string.document_details,
+                                        ("fields" to R.string.tab_custom_fields).takeIf { owner },
+                                        "notes" to R.string.notes, "history" to R.string.tab_history,
+                                        ("paper" to R.string.tab_paper).takeIf { owner }).forEach { (tab, label) ->
                                         FilterChip(selected = state.detailTab == tab,
-                                            onClick = { state.detailTab = tab },
+                                            onClick = { state.detailTab = tab; extras.onTab(tab) },
                                             label = { Text(stringResource(label)) })
                                     }
                                 }
@@ -1683,6 +1692,7 @@ private fun NativeApp(
                                             Text(note.body)
                                             Text("${note.author} · ${note.createdAt.take(16).replace('T', ' ')}",
                                                 style = MaterialTheme.typography.bodySmall, color = Color(0xFF52685A))
+                                            NoteDeleteButton(note, state.extras, extras)
                                         }
                                     }
                                 }
@@ -1691,7 +1701,13 @@ private fun NativeApp(
                                         Text(stringResource(R.string.show_older_notes))
                                     }
                                 }
+                                NoteDeleteDialog(state.extras, extras)
                                 }
+                                if (state.detailTab == "fields" && document.access == "owner")
+                                    CustomFieldsSection(state.extras, extras)
+                                if (state.detailTab == "history") HistorySection(state.extras, extras)
+                                if (state.detailTab == "paper" && document.access == "owner")
+                                    PaperSection(document, state.availableTags, state.extras, extras)
                             }
                         }
                         }
