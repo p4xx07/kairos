@@ -329,11 +329,15 @@ internal fun NoteDeleteDialog(extras: NativeExtrasState, actions: NativeDocument
 
 // ---- Paper copies ----
 
-/** Paper copies: code, location and status; keep a new copy; mark missing or found. Owner only. */
+/**
+ * Paper copies: code, location and status; keep a new copy or reserve a code; move, mark missing or found, see a
+ * copy's movements, print or replace its label. Owner only.
+ */
 @Composable
 internal fun PaperSection(document: NativeDocument, availableTags: List<NativeFilingItem>, extras: NativeExtrasState,
-                          actions: NativeDocumentExtras) {
+                          actions: NativeDocumentExtras, copyActions: NativeCopyActions) {
     SectionHeading(stringResource(R.string.paper_heading), stringResource(R.string.paper_label_web))
+    CopyActionDialogs(extras, copyActions)
     if (extras.paperLoading && !extras.paperLoaded) CircularProgressIndicator()
     if (!extras.paperLoaded) {
         ErrorWithRetry(extras.paperError, extras.paperLoading, actions::loadPaper)
@@ -347,10 +351,14 @@ internal fun PaperSection(document: NativeDocument, availableTags: List<NativeFi
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(copy.stickerCode, fontWeight = FontWeight.SemiBold)
                 Text(stringResource(R.string.paper_reserved))
+                Text(stringResource(R.string.paper_reserved_hint), color = muted, style = MaterialTheme.typography.bodySmall)
+                TextButton({ copyActions.startReplace(copy) }, Modifier.heightIn(min = 48.dp), enabled = !extras.paperBusy) {
+                    Text(stringResource(R.string.paper_change_code))
+                }
             }
         }
     }
-    paperCopies.forEach { copy -> PaperCopyCard(copy, extras, actions) }
+    paperCopies.forEach { copy -> PaperCopyCard(copy, extras, actions, copyActions) }
     if (extras.paperError.isNotBlank()) Text(extras.paperError, color = danger)
     if (extras.paperBusy) CircularProgressIndicator()
     if (paperCopies.isNotEmpty() && !extras.paperFormOpen) {
@@ -359,11 +367,13 @@ internal fun PaperSection(document: NativeDocument, availableTags: List<NativeFi
         }
         return
     }
-    KeepPaperForm(document, availableTags, extras, actions, reserved != null)
+    KeepPaperForm(document, availableTags, extras, actions, reserved != null,
+        onReserve = if (extras.copies.isEmpty()) copyActions::reserveCode else null)
 }
 
 @Composable
-private fun PaperCopyCard(copy: NativePaperCopy, extras: NativeExtrasState, actions: NativeDocumentExtras) {
+private fun PaperCopyCard(copy: NativePaperCopy, extras: NativeExtrasState, actions: NativeDocumentExtras,
+                          copyActions: NativeCopyActions) {
     val location = copy.locationPath.joinToString(" / ").ifBlank { stringResource(R.string.paper_location_not_assigned) }
     val toggle = stringResource(if (copy.missing) R.string.paper_mark_found_for else R.string.paper_mark_missing_for, copy.stickerCode)
     Card(Modifier.fillMaxWidth(), colors = if (copy.missing) CardDefaults.cardColors(containerColor = Tone.dangerContainer)
@@ -377,13 +387,14 @@ private fun PaperCopyCard(copy: NativePaperCopy, extras: NativeExtrasState, acti
                 enabled = !extras.paperBusy) {
                 Text(stringResource(if (copy.missing) R.string.paper_mark_found else R.string.paper_mark_missing))
             }
+            CopyActionButtons(copy, extras.paperBusy, copyActions)
         }
     }
 }
 
 @Composable
 private fun KeepPaperForm(document: NativeDocument, availableTags: List<NativeFilingItem>, extras: NativeExtrasState,
-                          actions: NativeDocumentExtras, hasReserved: Boolean) {
+                          actions: NativeDocumentExtras, hasReserved: Boolean, onReserve: ((String) -> Unit)?) {
     val suggestion = nativePaperSuggestion(document.tags, extras.copies, extras.categories, availableTags)
     val category = if (extras.paperCategoryTouched && extras.categories.any { it.prefix == extras.paperCategory })
         extras.paperCategory else suggestion.prefix
@@ -428,6 +439,13 @@ private fun KeepPaperForm(document: NativeDocument, availableTags: List<NativeFi
         }
         if (extras.copies.any { !it.reserved }) TextButton({ extras.paperFormOpen = false }, enabled = !extras.paperBusy) {
             Text(stringResource(R.string.cancel))
+        }
+    }
+    if (onReserve != null && extras.categories.isNotEmpty()) {
+        Text(stringResource(R.string.paper_reserve_heading), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+        Text(stringResource(R.string.paper_reserve_hint), style = MaterialTheme.typography.bodySmall, color = muted)
+        OutlinedButton({ onReserve(category) }, Modifier.heightIn(min = 48.dp), enabled = !extras.paperBusy) {
+            Text(stringResource(R.string.paper_reserve))
         }
     }
     if (extras.paperLocationPicker) AlertDialog(onDismissRequest = { extras.paperLocationPicker = false },

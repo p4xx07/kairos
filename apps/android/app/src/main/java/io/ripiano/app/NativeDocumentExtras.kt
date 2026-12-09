@@ -163,15 +163,26 @@ private fun JSONObject.pathList(key: String): List<String> = optJSONArray(key)?.
     (0 until array.length()).map { array.optString(it) }.filter { it.isNotBlank() }
 } ?: emptyList()
 
-internal data class NativeLocation(val id: String, val path: List<String>) {
+internal data class NativeLocation(
+    val id: String, val path: List<String>,
+    val name: String = path.lastOrNull().orEmpty(), val stickerCode: String = "", val parentId: String = "",
+) {
     val label: String get() = path.joinToString(" / ")
+    /** 0 for a top-level place, 1 for a shelf inside it, and so on. */
+    val depth: Int get() = (path.size - 1).coerceAtLeast(0)
 
     companion object {
+        fun fromJson(json: JSONObject): NativeLocation? {
+            val id = json.text("id")
+            if (id.isBlank()) return null
+            val path = json.pathList("path")
+            return NativeLocation(id, path, json.text("name").ifBlank { path.lastOrNull().orEmpty() }, json.text("sticker_code"),
+                json.text("parent_id"))
+        }
+
         /** Sorted by full path, as the web app lists them. */
         fun list(json: JSONObject): List<NativeLocation> = (json.optJSONArray("locations")?.let { array ->
-            (0 until array.length()).mapNotNull { index ->
-                array.optJSONObject(index)?.let { NativeLocation(it.text("id"), it.pathList("path")) }?.takeIf { it.id.isNotBlank() }
-            }
+            (0 until array.length()).mapNotNull { index -> array.optJSONObject(index)?.let(::fromJson) }
         } ?: emptyList()).sortedBy { it.label.lowercase(Locale.ROOT) }
     }
 }
@@ -179,6 +190,7 @@ internal data class NativeLocation(val id: String, val path: List<String>) {
 internal data class NativePaperCopy(
     val id: String, val stickerCode: String, val categoryPrefix: String, val categoryName: String,
     val locationId: String, val locationPath: List<String>, val missingAt: String, val reservedAt: String,
+    val documentId: String = "",
 ) {
     val reserved: Boolean get() = reservedAt.isNotBlank()
     val missing: Boolean get() = missingAt.isNotBlank()
@@ -189,7 +201,7 @@ internal data class NativePaperCopy(
             val code = json.text("sticker_code")
             if (id.isBlank() || code.isBlank()) return null
             return NativePaperCopy(id, code, json.text("category_prefix"), json.text("category_name"), json.text("location_id"),
-                json.pathList("location_path"), json.text("missing_at"), json.text("reserved_at"))
+                json.pathList("location_path"), json.text("missing_at"), json.text("reserved_at"), json.text("document_id"))
         }
 
         fun list(json: JSONObject): List<NativePaperCopy> = json.optJSONArray("copies")?.let { array ->
@@ -314,6 +326,7 @@ internal class NativeExtrasState(val documentId: String = "") {
     val sharing = NativeSharingState()
     val pages = NativePagesState()
     val links = NativeLinksState()
+    val copyActions = NativeCopyActionsState()
 }
 
 /**

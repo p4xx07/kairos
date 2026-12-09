@@ -179,6 +179,12 @@ internal object Tone {
     val divider: Color @Composable @ReadOnlyComposable get() = LocalRipianoColors.current.divider
     val ink: Color @Composable @ReadOnlyComposable get() = LocalRipianoColors.current.ink
     val background: Color @Composable @ReadOnlyComposable get() = LocalRipianoColors.current.background
+
+    /** Printed labels are always dark ink on white paper, whatever the app theme (the web label's #183e32). */
+    val labelInk: Int = 0xFF183E32.toInt()
+    val labelPaper: Int = 0xFFFFFFFF.toInt()
+    /** The light outline to cut along when a label is printed on an A4 sheet. */
+    val labelCut: Int = 0xFFBBBBBB.toInt()
 }
 
 @Composable

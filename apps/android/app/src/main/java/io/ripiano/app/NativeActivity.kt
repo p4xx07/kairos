@@ -103,6 +103,9 @@ class NativeActivity : ComponentActivity() {
         NativePagesActions(api, state, this, NativePagesHooks(::pickVersionFile, ::saveDownload, ::showDocument, ::refreshOpenDocument))
     }
     private var versionPickExtras: NativeExtrasState? = null
+    private val labels by lazy { NativeLabelActions(this, api, state, ::saveDownload) }
+    private val paper by lazy { NativePaperManager(api, state, this, ::openDocumentAt, labels) }
+    private val copyActions by lazy { NativeCopyActions(api, state, this, { extras.loadPaper() }, labels) }
     private val appearance by lazy { NativeAppearanceStore(this) }
     private val review by lazy { NativePhotoReview(this, shared, ::photosQueued, ::photosCancelled, ::photosIdle) }
     private val qrReader by lazy {
@@ -192,7 +195,7 @@ class NativeActivity : ComponentActivity() {
                 ::openOverviewDocument, ::openSavedViews, { loadSavedViews(previews = false) }, ::saveCurrentView,
                 ::setSavedViewPinned, ::deleteSavedView), extras, filing, account,
             NativeSettingsActions(::openSettings, ::closeSettings, ::setTheme, ::setLanguage, ::setSystemBars), review,
-            qrReader, automation, emailDocument, sharing, pages) }
+            qrReader, automation, emailDocument, sharing, pages, paper, copyActions) }
         if (api.origin.isNotEmpty()) refreshSession()
         if (shared.pending("", "").isNotEmpty()) state.notice = getString(R.string.share_queued)
         // Photos waiting for review were copied durably; reopen them after a restart or recreation.
@@ -848,9 +851,10 @@ class NativeActivity : ComponentActivity() {
         state.detailTab = "preview"
         state.extras = NativeExtrasState()
         state.screen = when (state.detailReturn) {
-            "overview", "automation" -> state.detailReturn
+            "overview", "automation", "paper" -> state.detailReturn
             else -> "list"
         }
+        if (state.screen == "paper") paper.returned()
     }
 
     private fun saveDocument() {
@@ -1292,6 +1296,7 @@ class NativeActivity : ComponentActivity() {
         state.people = NativePeopleState()
         state.work = NativeWorkState()
         state.automation = NativeAutomationState()
+        state.paper = NativePaperState()
         state.usingToken = false
         state.sessionOwner = false
         state.menuOpen = false
@@ -1417,6 +1422,7 @@ internal class NativeState {
     var people by mutableStateOf(NativePeopleState())
     var work by mutableStateOf(NativeWorkState())
     var automation by mutableStateOf(NativeAutomationState())
+    var paper by mutableStateOf(NativePaperState())
     var qr by mutableStateOf<NativeQrState?>(null)
     var pendingNotices by mutableIntStateOf(0)
     var bundle by mutableStateOf(NativeBundleState())
@@ -1471,6 +1477,8 @@ private fun NativeApp(
     emailDocument: NativeEmailDocumentActions,
     sharing: NativeSharingActions,
     pages: NativePagesActions,
+    paper: NativePaperManager,
+    copyActions: NativeCopyActions,
 ) {
     val colors = nativeRipianoColors(state.theme, isSystemInDarkTheme())
     LaunchedEffect(colors.dark) { settings.systemBars(colors.dark) }
@@ -1590,6 +1598,8 @@ private fun NativeApp(
                                             onClick = { state.menuOpen = false; account.openPeople() })
                                         DropdownMenuItem(text = { Text(stringResource(R.string.automation_title)) },
                                             onClick = { state.menuOpen = false; automation.open() })
+                                        DropdownMenuItem(text = { Text(stringResource(R.string.paper_archive_title)) },
+                                            onClick = { state.menuOpen = false; paper.open() })
                                         DropdownMenuItem(text = { Text(stringResource(R.string.work_title)) },
                                             onClick = { state.menuOpen = false; account.openWork() })
                                         DropdownMenuItem(text = { Text(stringResource(R.string.settings_title)) },
@@ -1812,6 +1822,7 @@ private fun NativeApp(
                     "people" -> PeopleScreen(state, account)
                     "work" -> WorkScreen(state, account)
                     "automation" -> AutomationScreen(state, automation)
+                    "paper" -> PaperScreen(state, paper)
                     "settings" -> AppearanceScreen(state.theme, state.language, settings)
                     "overview" -> {
                         BackHandler { state.screen = "list" }
@@ -1984,7 +1995,7 @@ private fun NativeApp(
                                     CustomFieldsSection(state.extras, extras)
                                 if (state.detailTab == "history") HistorySection(state.extras, extras)
                                 if (state.detailTab == "paper" && document.access == "owner")
-                                    PaperSection(document, state.availableTags, state.extras, extras)
+                                    PaperSection(document, state.availableTags, state.extras, extras, copyActions)
                                 if (state.detailTab == "sharing") SharingSection(document, state.extras, sharing)
                                 if (state.detailTab == "pages") PagesSection(document, state.extras, pages)
                                 if (state.detailTab == "related") RelatedSection(document, state.extras, pages)
