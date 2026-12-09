@@ -65,10 +65,14 @@ internal class NativeAutomationState {
     var confirmDeleteRule by mutableStateOf<NativeMailRule?>(null)
     var oauthOpened by mutableStateOf(false)
 
-    /** Forget typed secrets (mailbox and PDF passwords), e.g. when leaving the screen. */
+    // Sources, Agents, and Search and suggestions
+    val sources = NativeSourcesState()
+
+    /** Forget typed secrets (mailbox and PDF passwords, source secrets, agent tokens), e.g. when leaving the screen. */
     fun forgetSecrets() {
         accountDraft = accountDraft?.copy(password = "")
         draft = draft?.copy(pdfPasswordsText = "")
+        sources.forgetSecrets()
     }
 }
 
@@ -87,8 +91,14 @@ internal class NativeAutomationManager(
     private fun failure(error: Throwable, fallback: Int) = nativeAutomationError(error, state.usingToken, text(fallback),
         text(R.string.automation_sign_in_directly), text(R.string.account_forbidden))
 
-    /** Personal API tokens cannot manage workflows or mail; the screen explains instead of calling. */
+    /** Personal API tokens cannot manage workflows, mail, sources, or agents; the screen explains instead of calling. */
     val allowed: Boolean get() = !state.usingToken
+
+    /** Sources, Agents, and Search and suggestions. */
+    val more = NativeSourcesManager(api, state, context)
+
+    /** Tabs a personal API token can still use (learned suggestions are the person's own). */
+    fun tabAllowed(tab: String) = allowed || tab == "ai"
 
     val words: NativeAutomationText get() = NativeAutomationText(context.resources)
 
@@ -106,8 +116,9 @@ internal class NativeAutomationManager(
         state.notice = ""
         state.menuOpen = false
         state.screen = "automation"
-        if (!allowed) return
         val a = state.automation
+        more.load(a.tab)
+        if (!allowed) return
         if (!a.choicesLoaded) loadChoices()
         if (a.tab == "workflows" && !a.flowsLoaded && !a.flowsLoading) loadWorkflows()
         if (a.tab == "mail" && !a.mailLoaded && !a.mailLoading) loadMail()
@@ -123,15 +134,21 @@ internal class NativeAutomationManager(
     fun tab(value: String) {
         val a = state.automation
         a.tab = value
+        more.load(value)
         if (!allowed) return
         if (value == "workflows" && !a.flowsLoaded && !a.flowsLoading) loadWorkflows()
         if (value == "mail" && !a.mailLoaded && !a.mailLoading) loadMail()
     }
 
     fun refresh() {
+        val tab = state.automation.tab
+        more.load(tab, force = true)
         if (!allowed) return
         loadChoices()
-        if (state.automation.tab == "mail") loadMail() else loadWorkflows()
+        when (tab) {
+            "mail" -> loadMail()
+            "workflows" -> loadWorkflows()
+        }
     }
 
     fun openRunDocument(id: String) {
@@ -169,7 +186,12 @@ internal class NativeAutomationManager(
                 a.choicesLoaded = true
             }.onFailure {
                 val message = failure(it, R.string.automation_choices_failed)
-                if (a.tab == "mail") a.mailError = message else a.flowError = message
+                when (a.tab) {
+                    "mail" -> a.mailError = message
+                    "sources" -> a.sources.sourceError = message
+                    "agents" -> a.sources.agentError = message
+                    else -> a.flowError = message
+                }
             }
         }
     }

@@ -83,7 +83,7 @@ private fun automationProblemText(problem: NativeAutomationProblem?): String = w
 }
 
 @Composable
-private fun AutoCard(title: String, intro: String = "", content: @Composable ColumnScope.() -> Unit) {
+internal fun AutoCard(title: String, intro: String = "", content: @Composable ColumnScope.() -> Unit) {
     Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(containerColor = Tone.card)) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text(title, Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
@@ -103,6 +103,18 @@ private fun Feedback(error: String, notice: String) {
     }
 }
 
+/** Shared with the Sources, Agents, and Search tabs, whose files have their own private helpers of these names. */
+@Composable
+internal fun AutoFeedback(error: String, notice: String) = Feedback(error, notice)
+
+@Composable
+internal fun AutoExplanation(text: String, onDismiss: (() -> Unit)? = null) = Explanation(text, onDismiss)
+
+@Composable
+internal fun AutoField(value: String, onChange: (String) -> Unit, label: String, limit: Int, enabled: Boolean = true, hint: String = "",
+                       number: Boolean = false, plain: Boolean = false, lines: Int = 1, placeholder: String = "") =
+    Field(value, onChange, label, limit, enabled, hint, number, plain, lines, placeholder)
+
 @Composable
 private fun Problem(problem: NativeAutomationProblem?) {
     val text = automationProblemText(problem)
@@ -121,7 +133,7 @@ private fun Explanation(text: String, onDismiss: (() -> Unit)? = null) {
 
 /** A row of short fixed choices, like the PWA's Segmented pills. */
 @Composable
-private fun Pills(label: String, options: List<Pair<String, String>>, selected: String, enabled: Boolean = true, onSelect: (String) -> Unit) {
+internal fun Pills(label: String, options: List<Pair<String, String>>, selected: String, enabled: Boolean = true, onSelect: (String) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         if (label.isNotBlank()) Text(label, style = MaterialTheme.typography.labelLarge)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -133,7 +145,7 @@ private fun Pills(label: String, options: List<Pair<String, String>>, selected: 
 }
 
 @Composable
-private fun CheckRow(label: String, checked: Boolean, enabled: Boolean = true, onChange: (Boolean) -> Unit) {
+internal fun CheckRow(label: String, checked: Boolean, enabled: Boolean = true, onChange: (Boolean) -> Unit) {
     Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).toggleable(checked, enabled = enabled, role = Role.Checkbox, onValueChange = onChange),
         verticalAlignment = Alignment.CenterVertically) {
         Checkbox(checked, onCheckedChange = null, enabled = enabled)
@@ -157,7 +169,7 @@ private fun Field(value: String, onChange: (String) -> Unit, label: String, limi
 
 /** A button that shows the current choice and opens a picker. */
 @Composable
-private fun PickButton(label: String, value: String, enabled: Boolean = true, onClick: () -> Unit) {
+internal fun PickButton(label: String, value: String, enabled: Boolean = true, onClick: () -> Unit) {
     OutlinedButton(onClick, Modifier.fillMaxWidth().heightIn(min = 48.dp), enabled = enabled) {
         Column(Modifier.fillMaxWidth()) {
             Text(label, style = MaterialTheme.typography.labelSmall, color = Tone.muted)
@@ -167,7 +179,7 @@ private fun PickButton(label: String, value: String, enabled: Boolean = true, on
 }
 
 @Composable
-private fun SingleChoiceDialog(title: String, options: List<Pair<String, String>>, selected: String, none: String?,
+internal fun SingleChoiceDialog(title: String, options: List<Pair<String, String>>, selected: String, none: String?,
                                onPick: (String) -> Unit, onDismiss: () -> Unit) {
     AlertDialog(onDismissRequest = onDismiss, title = { Text(title) }, text = {
         LazyColumn {
@@ -184,7 +196,7 @@ private fun SingleChoiceDialog(title: String, options: List<Pair<String, String>
 }
 
 @Composable
-private fun MultiChoiceDialog(title: String, options: List<Pair<String, String>>, selected: List<String>, onChange: (List<String>) -> Unit,
+internal fun MultiChoiceDialog(title: String, options: List<Pair<String, String>>, selected: List<String>, onChange: (List<String>) -> Unit,
                               onDismiss: () -> Unit) {
     AlertDialog(onDismissRequest = onDismiss, title = { Text(title) }, text = {
         LazyColumn {
@@ -220,6 +232,8 @@ internal fun AutomationScreen(state: NativeState, actions: NativeAutomationManag
             a.draft != null -> actions.cancelWorkflow()
             a.accountDraft != null -> actions.cancelAccount()
             a.ruleDraft != null -> actions.cancelRule()
+            a.sources.sourceDraft != null -> actions.more.cancelSource()
+            a.sources.removing != null -> actions.more.cancelRemove()
             else -> actions.close()
         }
     }
@@ -250,19 +264,27 @@ internal fun AutomationScreen(state: NativeState, actions: NativeAutomationManag
         Row(verticalAlignment = Alignment.CenterVertically) {
             TextButton(actions::close) { Text(stringResource(R.string.back)) }
             Row(Modifier.weight(1f)) {}
-            if (actions.allowed) TextButton(actions::refresh) { Text(stringResource(R.string.refresh)) }
+            if (actions.tabAllowed(a.tab)) TextButton(actions::refresh) { Text(stringResource(R.string.refresh)) }
         }
         Text(stringResource(R.string.automation_title), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.SemiBold)
         Text(stringResource(R.string.automation_intro), color = Tone.muted)
-        if (!actions.allowed) {
+        val editing = a.draft != null || a.accountDraft != null || a.ruleDraft != null || a.sources.sourceDraft != null
+        if (!editing) Pills("", listOf("workflows" to stringResource(R.string.wf_title), "mail" to stringResource(R.string.mail_title),
+            "sources" to stringResource(R.string.src_title), "agents" to stringResource(R.string.agent_title),
+            "ai" to stringResource(R.string.ai_title)), a.tab) {
+            actions.tab(it)
+        }
+        if (!actions.tabAllowed(a.tab)) {
             Explanation(stringResource(R.string.automation_sign_in_directly))
             return@Column
         }
-        val editing = a.draft != null || a.accountDraft != null || a.ruleDraft != null
-        if (!editing) Pills("", listOf("workflows" to stringResource(R.string.wf_title), "mail" to stringResource(R.string.mail_title)), a.tab) {
-            actions.tab(it)
+        when (a.tab) {
+            "mail" -> MailSection(a, actions)
+            "sources" -> SourcesSection(a, actions.more)
+            "agents" -> AgentsSection(a, actions.more)
+            "ai" -> SearchSuggestionsSection(a.sources, actions.more)
+            else -> WorkflowsSection(a, actions)
         }
-        if (a.tab == "mail") MailSection(a, actions) else WorkflowsSection(a, actions)
     }
 }
 

@@ -96,6 +96,7 @@ class NativeActivity : ComponentActivity() {
     private val filing by lazy { NativeFilingManager(api, state, this) }
     private val account by lazy { NativeAccountManager(api, state, this) }
     private val automation by lazy { NativeAutomationManager(api, state, this, ::showDocument) }
+    private val emailDocument by lazy { NativeEmailDocumentActions(api, state, this) }
     private val appearance by lazy { NativeAppearanceStore(this) }
     private val review by lazy { NativePhotoReview(this, shared, ::photosQueued, ::photosCancelled, ::photosIdle) }
     private val qrReader by lazy {
@@ -179,7 +180,7 @@ class NativeActivity : ComponentActivity() {
                 ::openOverviewDocument, ::openSavedViews, { loadSavedViews(previews = false) }, ::saveCurrentView,
                 ::setSavedViewPinned, ::deleteSavedView), extras, filing, account,
             NativeSettingsActions(::openSettings, ::closeSettings, ::setTheme, ::setLanguage, ::setSystemBars), review,
-            qrReader, automation) }
+            qrReader, automation, emailDocument) }
         if (api.origin.isNotEmpty()) refreshSession()
         if (shared.pending("", "").isNotEmpty()) state.notice = getString(R.string.share_queued)
         // Photos waiting for review were copied durably; reopen them after a restart or recreation.
@@ -1404,6 +1405,7 @@ private fun NativeApp(
     review: NativePhotoReview,
     qrReader: NativeQrReader,
     automation: NativeAutomationManager,
+    emailDocument: NativeEmailDocumentActions,
 ) {
     val colors = nativeRipianoColors(state.theme, isSystemInDarkTheme())
     LaunchedEffect(colors.dark) { settings.systemBars(colors.dark) }
@@ -1805,6 +1807,7 @@ private fun NativeApp(
                                         Text(stringResource(R.string.save_archive))
                                     }
                                 }
+                                EmailDocumentSection(document, state.extras, emailDocument)
                                 }
                                 if (state.detailTab == "details") {
                                 if (document.paymentNotices.isNotEmpty())

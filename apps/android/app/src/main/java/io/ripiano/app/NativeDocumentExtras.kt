@@ -309,6 +309,8 @@ internal class NativeExtrasState(val documentId: String = "") {
 
     var paymentBusy by mutableStateOf(false)
     var paymentError by mutableStateOf("")
+
+    val email = NativeEmailDocState()
 }
 
 /**
