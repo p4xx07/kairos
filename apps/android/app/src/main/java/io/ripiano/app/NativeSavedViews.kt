@@ -19,7 +19,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
@@ -167,15 +166,15 @@ internal fun SavedViewsScreen(
         TextButton(onBack) { Text(stringResource(R.string.back)) }
         Text(stringResource(R.string.saved_views), style = MaterialTheme.typography.headlineMedium,
             fontWeight = FontWeight.SemiBold)
-        Text(stringResource(R.string.saved_views_intro), color = Color(0xFF52685A))
+        Text(stringResource(R.string.saved_views_intro), color = Tone.muted)
 
         Text(stringResource(R.string.saved_view_save_heading), style = MaterialTheme.typography.titleMedium)
         Text(savedViewSummary(state.appliedSearch, state.libraryFilters.let {
             NativeSavedView("", "", "", false, it.tagId, it.correspondentId, it.documentTypeId, it.copyStatus,
                 dateFrom = it.dateFrom, dateTo = it.dateTo)
-        }), style = MaterialTheme.typography.bodySmall, color = Color(0xFF52685A))
+        }), style = MaterialTheme.typography.bodySmall, color = Tone.muted)
         if (state.libraryFilters.sort.isNotEmpty()) Text(stringResource(R.string.saved_view_sort_not_saved),
-            style = MaterialTheme.typography.bodySmall, color = Color(0xFF52685A))
+            style = MaterialTheme.typography.bodySmall, color = Tone.muted)
         OutlinedTextField(state.savedViewName, { if (it.length <= 100) state.savedViewName = it }, Modifier.fillMaxWidth(),
             label = { Text(stringResource(R.string.saved_view_name)) }, singleLine = true)
         Button(onSave, Modifier.fillMaxWidth(),
@@ -186,11 +185,11 @@ internal fun SavedViewsScreen(
         Text(stringResource(R.string.saved_views_yours), style = MaterialTheme.typography.titleMedium)
         if (state.savedViewsLoading) Text(stringResource(R.string.loading))
         if (state.savedViewsError.isNotBlank()) Row {
-            Text(state.savedViewsError, Modifier.weight(1f), color = Color(0xFFA34F44))
+            Text(state.savedViewsError, Modifier.weight(1f), color = Tone.danger)
             TextButton(onRetry) { Text(stringResource(R.string.retry)) }
         }
         if (!state.savedViewsLoading && state.savedViewsError.isBlank() && state.savedViews.isEmpty())
-            Text(stringResource(R.string.saved_views_empty), color = Color(0xFF52685A))
+            Text(stringResource(R.string.saved_views_empty), color = Tone.muted)
         state.savedViews.forEach { view ->
             SavedViewCard(view, state.savedViewBusy, onApply) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -207,7 +206,7 @@ internal fun SavedViewsScreen(
 
         if (state.sharedSavedViews.isNotEmpty() || state.sharedSavedViewsError.isNotBlank()) {
             Text(stringResource(R.string.saved_views_shared), style = MaterialTheme.typography.titleMedium)
-            if (state.sharedSavedViewsError.isNotBlank()) Text(state.sharedSavedViewsError, color = Color(0xFFA34F44))
+            if (state.sharedSavedViewsError.isNotBlank()) Text(state.sharedSavedViewsError, color = Tone.danger)
             state.sharedSavedViews.forEach { view -> SavedViewCard(view, state.savedViewBusy, onApply) {} }
         }
     }
@@ -229,20 +228,20 @@ private fun SavedViewCard(
     val applyLabel = stringResource(R.string.saved_view_apply, view.name)
     Card(onClick = { onApply(view) }, enabled = !busy, modifier = Modifier.fillMaxWidth()
         .semantics { onClick(label = applyLabel) { onApply(view); true } },
-        shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(containerColor = Color.White)) {
+        shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(containerColor = Tone.card)) {
         Column(Modifier.padding(start = 18.dp, end = 18.dp, top = 14.dp, bottom = 6.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(view.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
             if (!view.owned && view.ownerName.isNotBlank()) Text(stringResource(R.string.saved_view_shared_by, view.ownerName),
-                style = MaterialTheme.typography.bodySmall, color = Color(0xFF52685A))
-            Text(savedViewSummary(view.query, view), style = MaterialTheme.typography.bodySmall, color = Color(0xFF52685A))
+                style = MaterialTheme.typography.bodySmall, color = Tone.muted)
+            Text(savedViewSummary(view.query, view), style = MaterialTheme.typography.bodySmall, color = Tone.muted)
             if (view.dashboardPinned && view.owned) Text(stringResource(R.string.saved_view_on_overview),
-                style = MaterialTheme.typography.bodySmall, color = Color(0xFF28563E))
+                style = MaterialTheme.typography.bodySmall, color = Tone.accent)
             if (view.usesCustomField) Text(stringResource(R.string.saved_view_gap_custom_field),
-                style = MaterialTheme.typography.bodySmall, color = Color(0xFFA34F44))
+                style = MaterialTheme.typography.bodySmall, color = Tone.danger)
             if (!view.owned && (view.tagId.isNotEmpty() || view.correspondentId.isNotEmpty() || view.documentTypeId.isNotEmpty()))
                 Text(stringResource(R.string.saved_view_gap_shared_filing), style = MaterialTheme.typography.bodySmall,
-                    color = Color(0xFFA34F44))
+                    color = Tone.danger)
             actions()
         }
     }

@@ -30,6 +30,9 @@ android {
     }
 
     buildFeatures { compose true }
+
+    // The app switches language at runtime (Settings → Language), so every language must stay in the base APK.
+    bundle { language { enableSplit = false } }
 }
 
 dependencies {

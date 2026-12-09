@@ -22,6 +22,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -136,9 +137,9 @@ internal fun nativeMonthLabel(value: String, locale: Locale = Locale.getDefault(
     value
 }
 
-private val muted = Color(0xFF52685A)
-private val danger = Color(0xFFA34F44)
-private val accent = Color(0xFF28563E)
+private val muted: Color @Composable @ReadOnlyComposable get() = Tone.muted
+private val danger: Color @Composable @ReadOnlyComposable get() = Tone.danger
+private val accent: Color @Composable @ReadOnlyComposable get() = Tone.accent
 
 @Composable
 internal fun OverviewScreen(
@@ -216,7 +217,7 @@ private fun Collections(
     } else if (pinned.isEmpty()) Text(stringResource(R.string.overview_collections_empty), color = muted)
     pinned.forEach { view ->
         Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(18.dp),
-            colors = CardDefaults.cardColors(containerColor = Color.White)) {
+            colors = CardDefaults.cardColors(containerColor = Tone.card)) {
             Column(Modifier.padding(horizontal = 14.dp, vertical = 8.dp)) {
                 TextButton({ onOpen(view) }, Modifier.fillMaxWidth()) {
                     Text(view.name, Modifier.fillMaxWidth(), style = MaterialTheme.typography.titleMedium,
@@ -259,7 +260,7 @@ private fun Tile(modifier: Modifier, value: String, label: String, detail: Strin
             if (detail.isNotBlank()) Text(detail, style = MaterialTheme.typography.bodySmall, color = muted)
         }
     }
-    val colors = CardDefaults.cardColors(containerColor = Color.White)
+    val colors = CardDefaults.cardColors(containerColor = Tone.card)
     if (onClick != null) Card(onClick = onClick, modifier = modifier, shape = RoundedCornerShape(18.dp), colors = colors) { content() }
     else Card(modifier = modifier, shape = RoundedCornerShape(18.dp), colors = colors) { content() }
 }
@@ -267,7 +268,7 @@ private fun Tile(modifier: Modifier, value: String, label: String, detail: Strin
 @Composable
 private fun Attention(data: NativeOverview, onOpenList: (String) -> Unit, onOpenUntagged: () -> Unit) {
     Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(
-        containerColor = if (data.needsLook) Color(0xFFFFF6E8) else Color(0xFFE8F4E8))) {
+        containerColor = if (data.needsLook) Tone.warningContainer else Tone.successContainer)) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(stringResource(if (data.needsLook) R.string.overview_needs_look else R.string.overview_all_calm),
                 style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold,
@@ -285,7 +286,7 @@ private fun Attention(data: NativeOverview, onOpenList: (String) -> Unit, onOpen
                 }, item.count, item.count)
                 val target = item.view
                 if (target != null) TextButton({ onOpenList(target) }) { Text(label) }
-                else Text(stringResource(R.string.overview_web_only, label), color = ink)
+                else Text(stringResource(R.string.overview_web_only, label), color = Tone.ink)
             }
             if (data.processingProblem.isNotEmpty()) Text(stringResource(
                 if (data.processingProblem == "queue_unavailable") R.string.overview_problem_queue
@@ -311,11 +312,10 @@ private fun Attention(data: NativeOverview, onOpenList: (String) -> Unit, onOpen
     }
 }
 
-private val ink = Color(0xFF20342D)
 
 @Composable
 private fun Monthly(rows: List<NativeCount>) {
-    Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(containerColor = Color.White)) {
+    Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(containerColor = Tone.card)) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(stringResource(R.string.overview_monthly), style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.SemiBold, modifier = Modifier.semantics { heading() })
@@ -348,7 +348,7 @@ private fun formatCount(value: Int): String = NumberFormat.getIntegerInstance().
 
 @Composable
 private fun Ranked(title: String, rows: List<NativeCount>) {
-    Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(containerColor = Color.White)) {
+    Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(containerColor = Tone.card)) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold,
                 modifier = Modifier.semantics { heading() })
@@ -358,7 +358,7 @@ private fun Ranked(title: String, rows: List<NativeCount>) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(row.name, Modifier.weight(1f))
-                    Box(Modifier.weight(0.6f).height(8.dp).background(Color(0xFFE5EBE2), RoundedCornerShape(4.dp))) {
+                    Box(Modifier.weight(0.6f).height(8.dp).background(Tone.divider, RoundedCornerShape(4.dp))) {
                         Box(Modifier.fillMaxWidth(row.count.toFloat() / max).fillMaxHeight().background(accent, RoundedCornerShape(4.dp)))
                     }
                     Text(formatCount(row.count))

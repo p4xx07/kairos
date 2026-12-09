@@ -3,8 +3,10 @@ package io.ripiano.app
 import android.os.Bundle
 import android.content.Intent
 import android.net.Uri
-import android.view.View
+import android.content.Context
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
+import androidx.activity.enableEdgeToEdge
 import androidx.activity.compose.setContent
 import androidx.activity.compose.BackHandler
 import androidx.activity.result.IntentSenderRequest
@@ -49,7 +51,10 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.lightColorScheme
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -59,7 +64,6 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
@@ -87,6 +91,9 @@ class NativeActivity : ComponentActivity() {
     private val shared by lazy { SharedImport(this) }
     private val state = NativeState()
     private val extras by lazy { NativeDocumentExtras(api, state, this) { loadNotes(0) } }
+    private val filing by lazy { NativeFilingManager(api, state, this) }
+    private val appearance by lazy { NativeAppearanceStore(this) }
+    private var systemBarsDark: Boolean? = null
     private var listGeneration = 0
     private var accountGeneration = 0
     private var documentGeneration = 0
@@ -135,15 +142,25 @@ class NativeActivity : ComponentActivity() {
         }
     }
 
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(NativeAppearanceStore.localized(newBase))
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
+        state.theme = appearance.theme
+        state.language = appearance.language
         super.onCreate(savedInstanceState)
+        setSystemBars(nativeRipianoColors(state.theme,
+            (resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) ==
+                android.content.res.Configuration.UI_MODE_NIGHT_YES).dark)
         intakeOrigin = savedInstanceState?.getString("intake_origin").orEmpty()
         intakeAccount = savedInstanceState?.getString("intake_account").orEmpty()
-        window.statusBarColor = android.graphics.Color.rgb(248, 247, 242)
-        window.navigationBarColor = android.graphics.Color.rgb(248, 247, 242)
-        window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
         state.server = api.origin
         state.screen = if (api.origin.isEmpty()) "server" else "loading"
+        if (savedInstanceState?.getBoolean("settings_open") == true) {
+            state.settingsReturn = state.screen
+            state.screen = "settings"
+        }
         setContent { NativeApp(state, ::connect, ::signIn, ::setup, ::showList, ::loadMore,
             ::showDocument, ::backFromDocument, ::loadPreviewPage, ::saveDocument, ::saveOriginal, ::saveArchive,
             ::trashDocument, ::restoreDocument, ::retryProcessing,
@@ -152,7 +169,8 @@ class NativeActivity : ComponentActivity() {
             ::signOut, ::changeServer, ::bindUnassigned, ::retryShared, ::startScan, ::pickFiles, ::pickPhotos,
             NativeOverviewActions(::openOverview, ::loadOverview, ::openOverviewList, ::openUntagged, ::applySavedView,
                 ::openOverviewDocument, ::openSavedViews, { loadSavedViews(previews = false) }, ::saveCurrentView,
-                ::setSavedViewPinned, ::deleteSavedView), extras) }
+                ::setSavedViewPinned, ::deleteSavedView), extras, filing,
+            NativeSettingsActions(::openSettings, ::closeSettings, ::setTheme, ::setLanguage, ::setSystemBars)) }
         if (api.origin.isNotEmpty()) refreshSession()
         if (shared.pending("", "").isNotEmpty()) state.notice = getString(R.string.share_queued)
         if (savedInstanceState == null) receiveShare(intent)
@@ -167,6 +185,7 @@ class NativeActivity : ComponentActivity() {
     override fun onSaveInstanceState(outState: Bundle) {
         outState.putString("intake_origin", intakeOrigin)
         outState.putString("intake_account", intakeAccount)
+        outState.putBoolean("settings_open", state.screen == "settings")
         super.onSaveInstanceState(outState)
     }
 
@@ -316,6 +335,8 @@ class NativeActivity : ComponentActivity() {
         api.async({ shared.assignServer(api.origin); api.request(if (usingToken) "/api/documents?view=documents&limit=1" else "/api/session") }) { result ->
             if (generation != accountGeneration) return@async
             state.busy = false
+            // A language change can restart the activity while Settings is open; stay there and go back later.
+            val keepSettings = state.screen == "settings"
             result.onSuccess { session ->
                 state.accountName = if (usingToken) api.tokenAccountKey()
                     else if (session.optBoolean("authenticated")) session.optString("username") else ""
@@ -327,8 +348,10 @@ class NativeActivity : ComponentActivity() {
                     else -> "login"
                 }
                 if (state.screen == "list") { showList(state.view); offerUnassigned(); retryShared() }
+                if (keepSettings) { state.settingsReturn = state.screen; state.screen = "settings" }
             }.onFailure { error ->
-                state.screen = "server"
+                state.screen = if (keepSettings) "settings" else "server"
+                if (keepSettings) state.settingsReturn = "server"
                 state.error = error.message ?: "Connection failed"
             }
         }
@@ -859,6 +882,37 @@ class NativeActivity : ComponentActivity() {
         }
     }
 
+    /** Light or dark status and navigation bar icons over the app's own background, drawn edge to edge. */
+    private fun setSystemBars(dark: Boolean) {
+        if (systemBarsDark == dark) return
+        systemBarsDark = dark
+        val transparent = android.graphics.Color.TRANSPARENT
+        val style = if (dark) SystemBarStyle.dark(transparent) else SystemBarStyle.light(transparent, transparent)
+        enableEdgeToEdge(statusBarStyle = style, navigationBarStyle = style)
+    }
+
+    private fun openSettings() {
+        if (state.selectionMode || state.bulkBusy || state.screen == "settings") return
+        state.settingsReturn = state.screen
+        state.error = ""
+        state.screen = "settings"
+    }
+
+    private fun closeSettings() {
+        state.screen = state.settingsReturn.takeIf { it != "settings" } ?: "list"
+    }
+
+    private fun setTheme(value: NativeThemePreference) {
+        appearance.theme = value
+        state.theme = value
+    }
+
+    private fun setLanguage(value: NativeLanguagePreference) {
+        state.language = value
+        // Android 13+ applies the per-app locale itself (the manifest handles the change without a restart).
+        if (appearance.setLanguage(value)) recreate()
+    }
+
     private fun openOverview() {
         if (state.selectionMode || state.bulkBusy) return
         state.error = ""
@@ -1090,6 +1144,8 @@ class NativeActivity : ComponentActivity() {
         state.notesError = ""
         state.noteDraft = ""
         state.extras = NativeExtrasState()
+        state.filing = NativeFilingState()
+        state.menuOpen = false
         overviewGeneration += 1
         savedViewsGeneration += 1
         previewsGeneration += 1
@@ -1199,11 +1255,13 @@ internal class NativeState {
     var savedViewName by mutableStateOf("")
     var savedViewBusy by mutableStateOf(false)
     var confirmDeleteView by mutableStateOf<NativeSavedView?>(null)
+    var filing by mutableStateOf(NativeFilingState())
+    var menuOpen by mutableStateOf(false)
+    var theme by mutableStateOf(NativeThemePreference.SYSTEM)
+    var language by mutableStateOf(NativeLanguagePreference.SYSTEM)
+    var settingsReturn by mutableStateOf("list")
 }
 
-private val paper = Color(0xFFF8F7F2)
-private val forest = Color(0xFF28563E)
-private val ink = Color(0xFF20342D)
 
 @Composable
 private fun NativeApp(
@@ -1244,30 +1302,32 @@ private fun NativeApp(
     pickPhotos: () -> Unit,
     overviewActions: NativeOverviewActions,
     extras: NativeDocumentExtras,
+    filing: NativeFilingManager,
+    settings: NativeSettingsActions,
 ) {
-    MaterialTheme(colorScheme = lightColorScheme(primary = forest, secondary = forest,
-        secondaryContainer = Color(0xFFE2EFE1), onSecondaryContainer = ink, background = paper, surface = Color.White,
-        onBackground = ink, onSurface = ink)) {
-        Surface(Modifier.fillMaxSize(), color = paper) {
+    val colors = nativeRipianoColors(state.theme, isSystemInDarkTheme())
+    LaunchedEffect(colors.dark) { settings.systemBars(colors.dark) }
+    RipianoTheme(colors) {
+        Surface(Modifier.fillMaxSize(), color = colors.background) {
             Column(Modifier.fillMaxSize().safeDrawingPadding()) {
                 Row(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 18.dp),
                     verticalAlignment = Alignment.CenterVertically) {
                     Text("ripiano", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold,
-                        color = forest, modifier = Modifier.weight(1f))
+                        color = Tone.accent, modifier = Modifier.weight(1f))
                     Text(stringResource(R.string.native_preview), style = MaterialTheme.typography.labelSmall,
-                        color = Color(0xFF52685A))
+                        color = Tone.muted)
                 }
-                HorizontalDivider(color = Color(0xFFE5EBE2))
+                HorizontalDivider(color = colors.divider)
                 if (state.error.isNotBlank()) {
-                    Card(Modifier.fillMaxWidth().padding(16.dp), colors = CardDefaults.cardColors(containerColor = Color(0xFFFFF0ED))) {
-                        Text(state.error, Modifier.padding(16.dp), color = Color(0xFFA34F44))
+                    Card(Modifier.fillMaxWidth().padding(16.dp), colors = CardDefaults.cardColors(containerColor = Tone.dangerContainer)) {
+                        Text(state.error, Modifier.padding(16.dp), color = Tone.danger)
                     }
                 }
                 if (state.notice.isNotBlank()) {
                     Card(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
-                        colors = CardDefaults.cardColors(containerColor = Color(0xFFE8F4E8))) {
+                        colors = CardDefaults.cardColors(containerColor = Tone.successContainer)) {
                         Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Text(state.notice, Modifier.weight(1f), color = forest)
+                            Text(state.notice, Modifier.weight(1f), color = Tone.accent)
                             if (state.pendingCount > 0) TextButton(retryShared) { Text(stringResource(R.string.retry)) }
                         }
                     }
@@ -1302,6 +1362,7 @@ private fun NativeApp(
                             visualTransformation = PasswordVisualTransformation(), singleLine = true)
                         Spacer(Modifier.height(20.dp))
                         Button(connect, Modifier.fillMaxWidth(), enabled = !state.busy) { Text(stringResource(R.string.connect)) }
+                        TextButton(settings.open) { Text(stringResource(R.string.settings_title)) }
                     }
                     "setup" -> EntryForm(stringResource(R.string.setup_title), state.server) {
                         OutlinedTextField(state.setupKey, { state.setupKey = it }, Modifier.fillMaxWidth(),
@@ -1323,6 +1384,7 @@ private fun NativeApp(
                         Spacer(Modifier.height(16.dp))
                         Button(signIn, Modifier.fillMaxWidth(), enabled = !state.busy) { Text(stringResource(R.string.sign_in)) }
                         TextButton(changeServer) { Text(stringResource(R.string.change_server)) }
+                        TextButton(settings.open) { Text(stringResource(R.string.settings_title)) }
                     }
                     "list" -> {
                         BackHandler(enabled = state.selectionMode) { if (!state.bulkBusy) clearSelection() }
@@ -1338,7 +1400,20 @@ private fun NativeApp(
                                     Icon(painterResource(R.drawable.nav_dashboard), contentDescription = stringResource(R.string.overview))
                                 }
                                 TextButton({ reloadList(state.view) }) { Text(stringResource(R.string.refresh)) }
-                                TextButton(signOut) { Text(stringResource(R.string.sign_out)) }
+                                Box {
+                                    IconButton({ state.menuOpen = true }, Modifier.size(48.dp)) {
+                                        Icon(painterResource(R.drawable.nav_more_vert),
+                                            contentDescription = stringResource(R.string.more_options))
+                                    }
+                                    DropdownMenu(state.menuOpen, onDismissRequest = { state.menuOpen = false }) {
+                                        DropdownMenuItem(text = { Text(stringResource(R.string.filing_manage_title)) },
+                                            onClick = { state.menuOpen = false; filing.open() })
+                                        DropdownMenuItem(text = { Text(stringResource(R.string.settings_title)) },
+                                            onClick = { state.menuOpen = false; settings.open() })
+                                        DropdownMenuItem(text = { Text(stringResource(R.string.sign_out)) },
+                                            onClick = { state.menuOpen = false; signOut() })
+                                    }
+                                }
                             }
                             Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp),
                                 horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -1382,12 +1457,12 @@ private fun NativeApp(
                                     val cardModifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp)
                                     if (state.view == "trash") {
                                         Card(modifier = cardModifier, shape = RoundedCornerShape(18.dp),
-                                            colors = CardDefaults.cardColors(containerColor = Color.White)) {
+                                            colors = CardDefaults.cardColors(containerColor = Tone.card)) {
                                             Column(Modifier.padding(18.dp)) {
                                                 Text(document.title, fontWeight = FontWeight.SemiBold,
                                                     style = MaterialTheme.typography.titleMedium)
                                                 if (document.trashedAt.isNotBlank()) Text(document.trashedAt.take(10),
-                                                    style = MaterialTheme.typography.bodySmall, color = Color(0xFF52685A))
+                                                    style = MaterialTheme.typography.bodySmall, color = Tone.muted)
                                                 if (document.access == "owner") OutlinedButton({ restoreDocument(document) },
                                                     enabled = !state.busy) { Text(stringResource(R.string.restore_document)) }
                                             }
@@ -1401,7 +1476,7 @@ private fun NativeApp(
                                             onLongClick = { enterSelection(document) }) { showDocument(document.id) }
                                         Card(modifier = cardModifier, shape = RoundedCornerShape(18.dp),
                                             colors = CardDefaults.cardColors(containerColor =
-                                                if (selected) Color(0xFFE2EFE1) else Color.White)) {
+                                                if (selected) Tone.selected else Tone.card)) {
                                             Row(interaction.fillMaxWidth().padding(18.dp),
                                                 verticalAlignment = Alignment.CenterVertically) {
                                                 if (state.selectionMode) Checkbox(checked = selected, onCheckedChange = null,
@@ -1410,7 +1485,7 @@ private fun NativeApp(
                                                     Text(document.title, fontWeight = FontWeight.SemiBold,
                                                         style = MaterialTheme.typography.titleMedium)
                                                     if (document.date.isNotBlank()) Text(document.date,
-                                                        style = MaterialTheme.typography.bodySmall, color = Color(0xFF52685A))
+                                                        style = MaterialTheme.typography.bodySmall, color = Tone.muted)
                                                     if (document.snippet.isNotBlank()) Text(document.snippet,
                                                         style = MaterialTheme.typography.bodyMedium, maxLines = 2)
                                                 }
@@ -1418,12 +1493,12 @@ private fun NativeApp(
                                         }
                                     } else Card(onClick = { showDocument(document.id) }, modifier = cardModifier,
                                         shape = RoundedCornerShape(18.dp),
-                                        colors = CardDefaults.cardColors(containerColor = Color.White)) {
+                                        colors = CardDefaults.cardColors(containerColor = Tone.card)) {
                                         Column(Modifier.padding(18.dp)) {
                                             Text(document.title, fontWeight = FontWeight.SemiBold,
                                                 style = MaterialTheme.typography.titleMedium)
                                             if (document.date.isNotBlank()) Text(document.date,
-                                                style = MaterialTheme.typography.bodySmall, color = Color(0xFF52685A))
+                                                style = MaterialTheme.typography.bodySmall, color = Tone.muted)
                                             if (document.snippet.isNotBlank()) Text(document.snippet,
                                                 style = MaterialTheme.typography.bodyMedium, maxLines = 2)
                                         }
@@ -1436,7 +1511,7 @@ private fun NativeApp(
                                 }
                             }
                         }
-                        NavigationBar(containerColor = Color.White) {
+                        NavigationBar(containerColor = Tone.card) {
                             listOf(Triple("documents", R.string.library, R.drawable.nav_folder),
                                 Triple("exceptions", R.string.inbox, R.drawable.nav_inbox),
                                 Triple("actions", R.string.needs_action, R.drawable.nav_task_alt),
@@ -1475,7 +1550,7 @@ private fun NativeApp(
                             }
                             Text(stringResource(R.string.library_sort_selected,
                                 stringResource(sortChoices.first { it.first == state.draftLibraryFilters.sort }.second)),
-                                style = MaterialTheme.typography.bodySmall, color = forest)
+                                style = MaterialTheme.typography.bodySmall, color = Tone.accent)
                             Text(stringResource(R.string.library_date_range), style = MaterialTheme.typography.titleMedium)
                             OutlinedTextField(state.draftLibraryFilters.dateFrom,
                                 { state.draftLibraryFilters = state.draftLibraryFilters.copy(dateFrom = it); state.filterError = "" },
@@ -1499,7 +1574,7 @@ private fun NativeApp(
                             Text(stringResource(R.string.library_filing), style = MaterialTheme.typography.titleMedium)
                             if (state.libraryChoicesLoading) Text(stringResource(R.string.loading))
                             if (state.libraryChoicesError.isNotBlank()) Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text(state.libraryChoicesError, Modifier.weight(1f), color = Color(0xFFA34F44))
+                                Text(state.libraryChoicesError, Modifier.weight(1f), color = Tone.danger)
                                 TextButton(retryLibraryChoices) { Text(stringResource(R.string.retry)) }
                             }
                             val choices = state.libraryChoices
@@ -1516,10 +1591,10 @@ private fun NativeApp(
                                 }
                             }
                             if (draft.tagId.isNotEmpty()) Text(stringResource(R.string.library_tag_includes_children),
-                                style = MaterialTheme.typography.bodySmall, color = forest)
+                                style = MaterialTheme.typography.bodySmall, color = Tone.accent)
                         }
                             if (state.filterError.isNotBlank()) Text(state.filterError,
-                                Modifier.padding(horizontal = 24.dp), color = Color(0xFFA34F44))
+                                Modifier.padding(horizontal = 24.dp), color = Tone.danger)
                             Row(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 12.dp),
                                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                                 verticalAlignment = Alignment.CenterVertically) {
@@ -1538,6 +1613,12 @@ private fun NativeApp(
                             }
                         }
                     }
+                    "filing" -> FilingScreen(state, filing, onBack = {
+                        state.filing.editing = null
+                        state.filing.confirmDelete = null
+                        state.screen = "list"
+                    })
+                    "settings" -> AppearanceScreen(state.theme, state.language, settings)
                     "overview" -> {
                         BackHandler { state.screen = "list" }
                         OverviewScreen(state, onBack = { state.screen = "list" }, onRefresh = overviewActions.reload,
@@ -1575,7 +1656,7 @@ private fun NativeApp(
                                 }
                                 if (state.detailTab == "preview") {
                                 if (state.previewBusy) CircularProgressIndicator()
-                                if (state.previewError.isNotBlank()) Text(state.previewError, color = Color(0xFFA34F44))
+                                if (state.previewError.isNotBlank()) Text(state.previewError, color = Tone.danger)
                                 state.previewBitmap?.let { bitmap ->
                                     Image(bitmap.asImageBitmap(),
                                         contentDescription = stringResource(R.string.document_page, state.previewPage + 1),
@@ -1619,7 +1700,7 @@ private fun NativeApp(
                                         Text(stringResource(R.string.filing), style = MaterialTheme.typography.titleMedium)
                                         if (state.filingLoading) Text(stringResource(R.string.loading))
                                         if (state.filingError.isNotBlank()) {
-                                            Text(state.filingError, color = Color(0xFFA34F44))
+                                            Text(state.filingError, color = Tone.danger)
                                             TextButton({ loadFilingOptions(document.id) }) {
                                                 Text(stringResource(R.string.retry))
                                             }
@@ -1680,7 +1761,7 @@ private fun NativeApp(
                                     }
                                 }
                                 if (state.notesError.isNotBlank()) {
-                                    Text(state.notesError, color = Color(0xFFA34F44))
+                                    Text(state.notesError, color = Tone.danger)
                                     TextButton({ loadNotes(0) }, enabled = !state.notesBusy) { Text(stringResource(R.string.retry)) }
                                 }
                                 if (state.notesBusy) CircularProgressIndicator()
@@ -1691,7 +1772,7 @@ private fun NativeApp(
                                         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                             Text(note.body)
                                             Text("${note.author} · ${note.createdAt.take(16).replace('T', ' ')}",
-                                                style = MaterialTheme.typography.bodySmall, color = Color(0xFF52685A))
+                                                style = MaterialTheme.typography.bodySmall, color = Tone.muted)
                                             NoteDeleteButton(note, state.extras, extras)
                                         }
                                     }
@@ -1752,7 +1833,7 @@ private fun FilingPickerDialog(state: NativeState, createFilingItem: (String, St
                     Text(stringResource(R.string.create_filing_named, newName))
                 }
                 if (state.filingCreating) CircularProgressIndicator()
-                if (state.filingCreateError.isNotBlank()) Text(state.filingCreateError, color = Color(0xFFA34F44))
+                if (state.filingCreateError.isNotBlank()) Text(state.filingCreateError, color = Tone.danger)
                 LazyColumn(Modifier.fillMaxWidth().heightIn(max = 360.dp)) {
                     if (kind != "tags") item(key = "none") {
                         TextButton({
@@ -1822,7 +1903,7 @@ private fun LibraryChoiceDialog(state: NativeState) {
                     item(key = "any") { LibraryChoiceRow(stringResource(R.string.library_copy_any), selectedId.isEmpty()) { choose("") } }
                     items(filtered, key = { it.id }) { item -> LibraryChoiceRow(item.name, item.id == selectedId) { choose(item.id) } }
                     if (choices.isEmpty()) item(key = "empty") {
-                        Text(stringResource(R.string.library_choices_empty), Modifier.padding(12.dp), color = Color(0xFF52685A))
+                        Text(stringResource(R.string.library_choices_empty), Modifier.padding(12.dp), color = Tone.muted)
                     }
                 }
             }
@@ -1847,7 +1928,7 @@ private fun EntryForm(title: String, hint: String, content: @Composable () -> Un
     Column(Modifier.fillMaxWidth().padding(24.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Spacer(Modifier.height(20.dp))
         Text(title, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.SemiBold)
-        Text(hint, color = Color(0xFF52685A))
+        Text(hint, color = Tone.muted)
         Spacer(Modifier.height(16.dp))
         content()
     }

@@ -25,6 +25,7 @@ import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -37,8 +38,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 
-private val muted = Color(0xFF52685A)
-private val danger = Color(0xFFA34F44)
+private val muted: Color @Composable @ReadOnlyComposable get() = Tone.muted
+private val danger: Color @Composable @ReadOnlyComposable get() = Tone.danger
 
 @Composable
 private fun SectionHeading(title: String, intro: String) {
@@ -365,7 +366,7 @@ internal fun PaperSection(document: NativeDocument, availableTags: List<NativeFi
 private fun PaperCopyCard(copy: NativePaperCopy, extras: NativeExtrasState, actions: NativeDocumentExtras) {
     val location = copy.locationPath.joinToString(" / ").ifBlank { stringResource(R.string.paper_location_not_assigned) }
     val toggle = stringResource(if (copy.missing) R.string.paper_mark_found_for else R.string.paper_mark_missing_for, copy.stickerCode)
-    Card(Modifier.fillMaxWidth(), colors = if (copy.missing) CardDefaults.cardColors(containerColor = Color(0xFFFFF1EE))
+    Card(Modifier.fillMaxWidth(), colors = if (copy.missing) CardDefaults.cardColors(containerColor = Tone.dangerContainer)
         else CardDefaults.cardColors()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(copy.stickerCode, fontWeight = FontWeight.SemiBold)

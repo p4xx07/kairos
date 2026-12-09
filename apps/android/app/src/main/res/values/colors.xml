@@ -1,3 +1,5 @@
 <resources>
     <color name="ripiano_icon_background">#173B30</color>
+    <color name="ripiano_paper">#F8F7F2</color>
+    <color name="ripiano_canvas_dark">#101A14</color>
 </resources>

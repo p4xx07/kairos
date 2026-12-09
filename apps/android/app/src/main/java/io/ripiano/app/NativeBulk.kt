@@ -23,7 +23,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -113,7 +112,7 @@ internal fun LibrarySelectionBar(
     count: Int, loadedCount: Int, busy: Boolean,
     onSelectLoaded: () -> Unit, onActions: () -> Unit, onCancel: () -> Unit,
 ) {
-    Surface(color = Color(0xFFE2EFE1), modifier = Modifier.fillMaxWidth()) {
+    Surface(color = Tone.selected, modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(horizontal = 20.dp, vertical = 8.dp)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text(pluralStringResource(R.plurals.bulk_selected_count, count, count),
@@ -134,7 +133,7 @@ internal fun LibrarySelectionBar(
                 count == 0 -> R.string.bulk_selection_hint
                 count >= NATIVE_BULK_LIMIT -> R.string.bulk_limit_reached
                 else -> R.string.bulk_selection_more
-            }), style = MaterialTheme.typography.bodySmall, color = Color(0xFF52685A))
+            }), style = MaterialTheme.typography.bodySmall, color = Tone.muted)
         }
     }
 }
@@ -163,7 +162,7 @@ internal fun BulkActionDialog(
                         Text(stringResource(R.string.bulk_retry_ocr), Modifier.fillMaxWidth())
                     }
                     TextButton({ onStep("trash") }, Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
-                        Text(stringResource(R.string.move_to_trash), Modifier.fillMaxWidth(), color = Color(0xFFA34F44))
+                        Text(stringResource(R.string.move_to_trash), Modifier.fillMaxWidth(), color = Tone.danger)
                     }
                 }
             },
@@ -201,7 +200,7 @@ internal fun BulkActionDialog(
                     Column {
                         if (!choicesReady && choicesError.isBlank()) CircularProgressIndicator()
                         if (choicesError.isNotBlank()) Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(choicesError, Modifier.weight(1f), color = Color(0xFFA34F44))
+                            Text(choicesError, Modifier.weight(1f), color = Tone.danger)
                             TextButton(onRetryChoices) { Text(stringResource(R.string.retry)) }
                         }
                         if (choicesReady && list.size > 6) OutlinedTextField(search, { search = it }, Modifier.fillMaxWidth(),
@@ -220,7 +219,7 @@ internal fun BulkActionDialog(
                             }
                             if (list.isEmpty()) item(key = "empty") {
                                 Text(stringResource(R.string.library_choices_empty), Modifier.padding(12.dp),
-                                    color = Color(0xFF52685A))
+                                    color = Tone.muted)
                             }
                         }
                     }
