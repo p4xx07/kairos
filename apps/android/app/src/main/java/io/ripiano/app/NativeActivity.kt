@@ -70,6 +70,8 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.Checkbox
 import org.json.JSONObject
 import com.google.mlkit.vision.documentscanner.GmsDocumentScannerOptions
@@ -86,6 +88,7 @@ class NativeActivity : ComponentActivity() {
     private var accountGeneration = 0
     private var documentGeneration = 0
     private var libraryChoicesGeneration = 0
+    private var selectionGeneration = 0
     private var previewGeneration = 0
     private var previewDownload: NativeDownload? = null
     private var saveGeneration = 0
@@ -139,6 +142,7 @@ class NativeActivity : ComponentActivity() {
             ::showDocument, ::backFromDocument, ::loadPreviewPage, ::saveDocument, ::saveOriginal, ::saveArchive,
             ::trashDocument, ::restoreDocument, ::retryProcessing,
             ::loadFilingOptions, ::createFilingItem, ::loadNotes, ::addNote, ::openLibraryFilters, ::loadLibraryChoices,
+            ::reloadList, ::enterSelection, ::toggleSelection, ::selectLoaded, ::clearSelection, ::openBulkActions, ::runBulk,
             ::signOut, ::changeServer, ::bindUnassigned, ::retryShared, ::startScan, ::pickFiles, ::pickPhotos) }
         if (api.origin.isNotEmpty()) refreshSession()
         if (shared.pending("", "").isNotEmpty()) state.notice = getString(R.string.share_queued)
@@ -247,7 +251,7 @@ class NativeActivity : ComponentActivity() {
             result.onSuccess {
                 state.pendingCount = shared.pending(origin, account).size
                 state.notice = getString(R.string.share_uploaded)
-                if (state.screen == "list") showList(state.view)
+                if (state.screen == "list") reloadList(state.view)
             }.onFailure { error ->
                 state.pendingCount = shared.pending(origin, account).size
                 state.notice = getString(R.string.share_waiting)
@@ -357,7 +361,13 @@ class NativeActivity : ComponentActivity() {
         }
     }
 
-    private fun showList(view: String) {
+    private fun showList(view: String) = loadList(view, keepSelection = false)
+
+    /** Reloads without a new search or view; the Library selection survives (e.g. Refresh, finished upload). */
+    private fun reloadList(view: String) = loadList(view, keepSelection = true)
+
+    private fun loadList(view: String, keepSelection: Boolean) {
+        if (!keepSelection || view != state.view || state.search != state.appliedSearch) clearSelection()
         listGeneration += 1
         state.view = view
         state.appliedSearch = state.search
@@ -761,6 +771,82 @@ class NativeActivity : ComponentActivity() {
         }
     }
 
+    private fun enterSelection(document: NativeDocument?) {
+        if (state.screen != "list" || state.view != "documents" || state.bulkBusy) return
+        state.selectionMode = true
+        if (document != null && document.id !in state.selectedIds)
+            state.selectedIds = nativeToggleSelection(state.selectedIds, document)
+    }
+
+    private fun toggleSelection(document: NativeDocument) {
+        if (!state.selectionMode || state.bulkBusy) return
+        state.selectedIds = nativeToggleSelection(state.selectedIds, document)
+    }
+
+    private fun selectLoaded() {
+        if (state.selectionMode && !state.bulkBusy) state.selectedIds = nativeSelectLoaded(state.documents)
+    }
+
+    private fun clearSelection() {
+        selectionGeneration += 1
+        state.selectionMode = false
+        state.selectedIds = emptyList()
+        state.bulkStep = ""
+    }
+
+    private fun openBulkActions() {
+        if (!state.selectionMode || state.selectedIds.isEmpty() || state.bulkBusy) return
+        state.bulkStep = "menu"
+        if (!state.libraryChoicesLoading) loadLibraryChoices()
+    }
+
+    private fun runBulk(action: NativeBulkAction) {
+        val selected = state.selectedIds
+        if (!state.selectionMode || state.view != "documents" || state.bulkBusy || selected.isEmpty()) return
+        val request = try { nativeBulkRequest(action, selected) } catch (_: IllegalArgumentException) {
+            state.error = getString(R.string.bulk_failed)
+            return
+        }
+        val account = accountGeneration
+        val selection = selectionGeneration
+        state.bulkStep = ""
+        state.bulkBusy = true
+        state.error = ""
+        state.notice = ""
+        api.async({ NativeBulkResult.fromJson(action, api.request(request.path, "POST", request.body)) }) { result ->
+            if (account != accountGeneration) return@async
+            state.bulkBusy = false
+            result.onSuccess { outcome ->
+                state.notice = bulkNotice(action, outcome)
+                if (selection == selectionGeneration) {
+                    state.selectedIds = outcome.remainingSelection(selected)
+                    if (state.selectedIds.isEmpty()) clearSelection()
+                }
+                if (state.screen == "list" && state.view == "documents") reloadList("documents")
+            }.onFailure { error ->
+                state.error = (error as? NativeApiException)?.message?.ifBlank { null } ?: getString(R.string.bulk_failed)
+            }
+        }
+    }
+
+    private fun bulkNotice(action: NativeBulkAction, result: NativeBulkResult): String {
+        val count = result.count
+        return when (action) {
+            is NativeBulkAction.AddTag -> resources.getQuantityString(R.plurals.bulk_tag_added, count, action.tag.name, count)
+            is NativeBulkAction.RemoveTag -> resources.getQuantityString(R.plurals.bulk_tag_removed, count, action.tag.name, count)
+            is NativeBulkAction.SetSender -> action.sender?.let {
+                resources.getQuantityString(R.plurals.bulk_sender_set, count, it.name, count)
+            } ?: resources.getQuantityString(R.plurals.bulk_sender_cleared, count, count)
+            is NativeBulkAction.SetType -> action.type?.let {
+                resources.getQuantityString(R.plurals.bulk_type_set, count, it.name, count)
+            } ?: resources.getQuantityString(R.plurals.bulk_type_cleared, count, count)
+            NativeBulkAction.RetryOcr -> if (count == 0) getString(R.string.bulk_ocr_none) else
+                resources.getQuantityString(R.plurals.bulk_ocr_started, count, count) +
+                    if (result.skipped > 0) " " + resources.getQuantityString(R.plurals.bulk_ocr_skipped, result.skipped, result.skipped) else ""
+            NativeBulkAction.Trash -> resources.getQuantityString(R.plurals.bulk_trashed, count, count)
+        }
+    }
+
     private fun signOut() {
         invalidateAccountUi()
         state.accountName = ""
@@ -804,6 +890,8 @@ class NativeActivity : ComponentActivity() {
         state.draftLibraryFilters = NativeLibraryFilters()
         state.filterError = ""
         libraryChoicesGeneration += 1
+        clearSelection()
+        state.bulkBusy = false
         state.libraryChoices = NativeLibraryChoices()
         state.libraryChoicesLoading = false
         state.libraryChoicesReady = false
@@ -873,6 +961,10 @@ private class NativeState {
     var libraryChoicesError by mutableStateOf("")
     var libraryPicker by mutableStateOf("")
     var libraryPickerSearch by mutableStateOf("")
+    var selectionMode by mutableStateOf(false)
+    var selectedIds by mutableStateOf<List<String>>(emptyList())
+    var bulkBusy by mutableStateOf(false)
+    var bulkStep by mutableStateOf("")
     var error by mutableStateOf("")
     var notice by mutableStateOf("")
     var offerUnassigned by mutableIntStateOf(0)
@@ -943,6 +1035,13 @@ private fun NativeApp(
     addNote: () -> Unit,
     openLibraryFilters: () -> Unit,
     retryLibraryChoices: () -> Unit,
+    reloadList: (String) -> Unit,
+    enterSelection: (NativeDocument?) -> Unit,
+    toggleSelection: (NativeDocument) -> Unit,
+    selectLoaded: () -> Unit,
+    clearSelection: () -> Unit,
+    openBulkActions: () -> Unit,
+    runBulk: (NativeBulkAction) -> Unit,
     signOut: () -> Unit,
     changeServer: () -> Unit,
     bindUnassigned: () -> Unit,
@@ -992,6 +1091,10 @@ private fun NativeApp(
                     dismissButton = { TextButton({ state.confirmTrash = false }) { Text(stringResource(R.string.cancel)) } })
                 if (state.filingPicker.isNotBlank()) FilingPickerDialog(state, createFilingItem)
                 if (state.libraryPicker.isNotBlank() && state.screen == "filters") LibraryChoiceDialog(state)
+                if (state.bulkStep.isNotBlank() && state.screen == "list" && state.selectionMode) BulkActionDialog(
+                    state.bulkStep, state.selectedIds.size, state.libraryChoices, state.libraryChoicesReady,
+                    state.libraryChoicesError, onStep = { state.bulkStep = it }, onRetryChoices = retryLibraryChoices,
+                    onRun = runBulk, onDismiss = { state.bulkStep = "" })
                 when (state.screen) {
                     "server" -> EntryForm(stringResource(R.string.connect_title), stringResource(R.string.connect_help)) {
                         OutlinedTextField(state.server, { state.server = it }, Modifier.fillMaxWidth(),
@@ -1027,12 +1130,16 @@ private fun NativeApp(
                         TextButton(changeServer) { Text(stringResource(R.string.change_server)) }
                     }
                     "list" -> {
+                        BackHandler(enabled = state.selectionMode) { if (!state.bulkBusy) clearSelection() }
                         Column(Modifier.weight(1f)) {
-                            Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp),
+                            if (state.selectionMode) LibrarySelectionBar(state.selectedIds.size,
+                                state.documents.count { it.access == "owner" }, state.bulkBusy,
+                                selectLoaded, openBulkActions, clearSelection)
+                            else Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp),
                                 verticalAlignment = Alignment.CenterVertically) {
                                 Text(stringResource(R.string.archive), style = MaterialTheme.typography.headlineMedium,
                                     fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-                                TextButton({ showList(state.view) }) { Text(stringResource(R.string.refresh)) }
+                                TextButton({ reloadList(state.view) }) { Text(stringResource(R.string.refresh)) }
                                 TextButton(signOut) { Text(stringResource(R.string.sign_out)) }
                             }
                             Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp),
@@ -1054,11 +1161,16 @@ private fun NativeApp(
                                     keyboardActions = KeyboardActions(onSearch = { showList(state.view) }))
                                 TextButton({ showList(state.view) }) { Text(stringResource(R.string.search)) }
                             }
-                            if (state.view == "documents") FilterChip(
-                                selected = state.libraryFilters != NativeLibraryFilters(),
-                                onClick = openLibraryFilters,
-                                modifier = Modifier.padding(horizontal = 20.dp),
-                                label = { Text(stringResource(R.string.library_filters)) })
+                            if (state.view == "documents") Row(Modifier.padding(horizontal = 20.dp),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalAlignment = Alignment.CenterVertically) {
+                                FilterChip(
+                                    selected = state.libraryFilters != NativeLibraryFilters(),
+                                    onClick = openLibraryFilters, enabled = !state.selectionMode,
+                                    label = { Text(stringResource(R.string.library_filters)) })
+                                if (!state.selectionMode && state.documents.any { it.access == "owner" })
+                                    TextButton({ enterSelection(null) }) { Text(stringResource(R.string.bulk_select)) }
+                            }
                             if (state.busy) Text(stringResource(R.string.loading), Modifier.padding(24.dp))
                             else if (state.documents.isEmpty() && state.error.isBlank()) Text(stringResource(
                                 if (state.appliedSearch.isNotBlank() ||
@@ -1077,6 +1189,30 @@ private fun NativeApp(
                                                     style = MaterialTheme.typography.bodySmall, color = Color(0xFF52685A))
                                                 if (document.access == "owner") OutlinedButton({ restoreDocument(document) },
                                                     enabled = !state.busy) { Text(stringResource(R.string.restore_document)) }
+                                            }
+                                        }
+                                    } else if (state.view == "documents" && document.access == "owner") {
+                                        val selected = document.id in state.selectedIds
+                                        val selectLabel = stringResource(R.string.bulk_select_document, document.title)
+                                        val interaction = if (state.selectionMode) Modifier.toggleable(selected,
+                                            enabled = !state.bulkBusy, role = Role.Checkbox) { toggleSelection(document) }
+                                        else Modifier.combinedClickable(onLongClickLabel = selectLabel,
+                                            onLongClick = { enterSelection(document) }) { showDocument(document.id) }
+                                        Card(modifier = cardModifier, shape = RoundedCornerShape(18.dp),
+                                            colors = CardDefaults.cardColors(containerColor =
+                                                if (selected) Color(0xFFE2EFE1) else Color.White)) {
+                                            Row(interaction.fillMaxWidth().padding(18.dp),
+                                                verticalAlignment = Alignment.CenterVertically) {
+                                                if (state.selectionMode) Checkbox(checked = selected, onCheckedChange = null,
+                                                    modifier = Modifier.padding(end = 12.dp))
+                                                Column(Modifier.weight(1f)) {
+                                                    Text(document.title, fontWeight = FontWeight.SemiBold,
+                                                        style = MaterialTheme.typography.titleMedium)
+                                                    if (document.date.isNotBlank()) Text(document.date,
+                                                        style = MaterialTheme.typography.bodySmall, color = Color(0xFF52685A))
+                                                    if (document.snippet.isNotBlank()) Text(document.snippet,
+                                                        style = MaterialTheme.typography.bodyMedium, maxLines = 2)
+                                                }
                                             }
                                         }
                                     } else Card(onClick = { showDocument(document.id) }, modifier = cardModifier,
@@ -1105,7 +1241,7 @@ private fun NativeApp(
                                 Triple("actions", R.string.needs_action, R.drawable.nav_task_alt),
                                 Triple("shared", R.string.shared, R.drawable.nav_group),
                                 Triple("trash", R.string.trash, R.drawable.nav_delete)).forEach { (view, label, icon) ->
-                                NavigationBarItem(selected = state.view == view, onClick = { showList(view) },
+                                NavigationBarItem(selected = state.view == view, enabled = !state.bulkBusy, onClick = { showList(view) },
                                     icon = { Icon(painterResource(icon), contentDescription = null) },
                                     label = { Text(stringResource(label)) })
                             }

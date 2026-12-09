@@ -147,4 +147,70 @@
     </plurals>
     <string name="share_bind_confirm">Add files</string>
     <string name="later">Later</string>
+    <string name="bulk_select">Select</string>
+    <string name="bulk_select_document">Select %1$s</string>
+    <string name="bulk_select_loaded">Select loaded</string>
+    <string name="bulk_select_first_loaded">Select first 100 loaded</string>
+    <string name="bulk_selection_hint">Tap documents to select them.</string>
+    <string name="bulk_selection_more">Tap more documents, or choose Actions.</string>
+    <string name="bulk_limit_reached">You can change up to 100 documents at a time.</string>
+    <string name="bulk_actions">Actions</string>
+    <string name="bulk_add_tag">Add tag</string>
+    <string name="bulk_remove_tag">Remove tag</string>
+    <string name="bulk_set_sender">Set sender</string>
+    <string name="bulk_set_type">Set document type</string>
+    <string name="bulk_clear_sender">Clear sender</string>
+    <string name="bulk_clear_type">Clear document type</string>
+    <string name="bulk_retry_ocr">Retry OCR for failed documents</string>
+    <string name="bulk_trash_help">The selected documents will disappear from search and agent access. Originals, notes, and paper sticker history stay available for restore.</string>
+    <string name="bulk_ocr_none">No selected documents are eligible for this OCR action.</string>
+    <string name="bulk_failed">Could not change the selected documents</string>
+    <plurals name="bulk_selected_count">
+        <item quantity="one">%1$d selected</item>
+        <item quantity="other">%1$d selected</item>
+    </plurals>
+    <plurals name="bulk_actions_title">
+        <item quantity="one">Change %1$d document</item>
+        <item quantity="other">Change %1$d documents</item>
+    </plurals>
+    <plurals name="bulk_trash_title">
+        <item quantity="one">Move %1$d document to Trash?</item>
+        <item quantity="other">Move %1$d documents to Trash?</item>
+    </plurals>
+    <plurals name="bulk_tag_added">
+        <item quantity="one">Added %1$s to %2$d document.</item>
+        <item quantity="other">Added %1$s to %2$d documents.</item>
+    </plurals>
+    <plurals name="bulk_tag_removed">
+        <item quantity="one">Removed %1$s from %2$d document.</item>
+        <item quantity="other">Removed %1$s from %2$d documents.</item>
+    </plurals>
+    <plurals name="bulk_sender_set">
+        <item quantity="one">Set sender to %1$s for %2$d document.</item>
+        <item quantity="other">Set sender to %1$s for %2$d documents.</item>
+    </plurals>
+    <plurals name="bulk_sender_cleared">
+        <item quantity="one">Cleared sender for %1$d document.</item>
+        <item quantity="other">Cleared sender for %1$d documents.</item>
+    </plurals>
+    <plurals name="bulk_type_set">
+        <item quantity="one">Set document type to %1$s for %2$d document.</item>
+        <item quantity="other">Set document type to %1$s for %2$d documents.</item>
+    </plurals>
+    <plurals name="bulk_type_cleared">
+        <item quantity="one">Cleared document type for %1$d document.</item>
+        <item quantity="other">Cleared document type for %1$d documents.</item>
+    </plurals>
+    <plurals name="bulk_ocr_started">
+        <item quantity="one">Started OCR for %1$d document.</item>
+        <item quantity="other">Started OCR for %1$d documents.</item>
+    </plurals>
+    <plurals name="bulk_ocr_skipped">
+        <item quantity="one">%1$d still selected because it was not eligible.</item>
+        <item quantity="other">%1$d still selected because they were not eligible.</item>
+    </plurals>
+    <plurals name="bulk_trashed">
+        <item quantity="one">Moved %1$d document to Trash. Restore it from Trash if needed.</item>
+        <item quantity="other">Moved %1$d documents to Trash. Restore them from Trash if needed.</item>
+    </plurals>
 </resources>

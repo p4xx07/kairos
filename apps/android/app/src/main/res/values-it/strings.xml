@@ -149,4 +149,82 @@
     </plurals>
     <string name="share_bind_confirm">Aggiungi file</string>
     <string name="later">Più tardi</string>
+    <string name="bulk_select">Seleziona</string>
+    <string name="bulk_select_document">Seleziona %1$s</string>
+    <string name="bulk_select_loaded">Seleziona i caricati</string>
+    <string name="bulk_select_first_loaded">Seleziona i primi 100 caricati</string>
+    <string name="bulk_selection_hint">Tocca i documenti per selezionarli.</string>
+    <string name="bulk_selection_more">Tocca altri documenti o scegli Azioni.</string>
+    <string name="bulk_limit_reached">Puoi modificare al massimo 100 documenti alla volta.</string>
+    <string name="bulk_actions">Azioni</string>
+    <string name="bulk_add_tag">Aggiungi etichetta</string>
+    <string name="bulk_remove_tag">Rimuovi etichetta</string>
+    <string name="bulk_set_sender">Imposta mittente</string>
+    <string name="bulk_set_type">Imposta tipo di documento</string>
+    <string name="bulk_clear_sender">Rimuovi mittente</string>
+    <string name="bulk_clear_type">Rimuovi tipo di documento</string>
+    <string name="bulk_retry_ocr">Riprova l’OCR dei non riusciti</string>
+    <string name="bulk_trash_help">I documenti selezionati spariranno dalla ricerca e dall’accesso degli agenti. Originali, note e cronologia degli adesivi cartacei restano disponibili per il ripristino.</string>
+    <string name="bulk_ocr_none">Nessun documento selezionato è idoneo per questa azione OCR.</string>
+    <string name="bulk_failed">Impossibile modificare i documenti selezionati</string>
+    <plurals name="bulk_selected_count">
+        <item quantity="one">%1$d selezionato</item>
+        <item quantity="many">%1$d selezionati</item>
+        <item quantity="other">%1$d selezionati</item>
+    </plurals>
+    <plurals name="bulk_actions_title">
+        <item quantity="one">Modifica %1$d documento</item>
+        <item quantity="many">Modifica %1$d documenti</item>
+        <item quantity="other">Modifica %1$d documenti</item>
+    </plurals>
+    <plurals name="bulk_trash_title">
+        <item quantity="one">Spostare %1$d documento nel Cestino?</item>
+        <item quantity="many">Spostare %1$d documenti nel Cestino?</item>
+        <item quantity="other">Spostare %1$d documenti nel Cestino?</item>
+    </plurals>
+    <plurals name="bulk_tag_added">
+        <item quantity="one">Etichetta %1$s aggiunta a %2$d documento.</item>
+        <item quantity="many">Etichetta %1$s aggiunta a %2$d documenti.</item>
+        <item quantity="other">Etichetta %1$s aggiunta a %2$d documenti.</item>
+    </plurals>
+    <plurals name="bulk_tag_removed">
+        <item quantity="one">Etichetta %1$s rimossa da %2$d documento.</item>
+        <item quantity="many">Etichetta %1$s rimossa da %2$d documenti.</item>
+        <item quantity="other">Etichetta %1$s rimossa da %2$d documenti.</item>
+    </plurals>
+    <plurals name="bulk_sender_set">
+        <item quantity="one">Mittente impostato su %1$s per %2$d documento.</item>
+        <item quantity="many">Mittente impostato su %1$s per %2$d documenti.</item>
+        <item quantity="other">Mittente impostato su %1$s per %2$d documenti.</item>
+    </plurals>
+    <plurals name="bulk_sender_cleared">
+        <item quantity="one">Mittente rimosso da %1$d documento.</item>
+        <item quantity="many">Mittente rimosso da %1$d documenti.</item>
+        <item quantity="other">Mittente rimosso da %1$d documenti.</item>
+    </plurals>
+    <plurals name="bulk_type_set">
+        <item quantity="one">Tipo di documento impostato su %1$s per %2$d documento.</item>
+        <item quantity="many">Tipo di documento impostato su %1$s per %2$d documenti.</item>
+        <item quantity="other">Tipo di documento impostato su %1$s per %2$d documenti.</item>
+    </plurals>
+    <plurals name="bulk_type_cleared">
+        <item quantity="one">Tipo di documento rimosso da %1$d documento.</item>
+        <item quantity="many">Tipo di documento rimosso da %1$d documenti.</item>
+        <item quantity="other">Tipo di documento rimosso da %1$d documenti.</item>
+    </plurals>
+    <plurals name="bulk_ocr_started">
+        <item quantity="one">OCR avviato per %1$d documento.</item>
+        <item quantity="many">OCR avviato per %1$d documenti.</item>
+        <item quantity="other">OCR avviato per %1$d documenti.</item>
+    </plurals>
+    <plurals name="bulk_ocr_skipped">
+        <item quantity="one">%1$d resta selezionato perché non era idoneo.</item>
+        <item quantity="many">%1$d restano selezionati perché non erano idonei.</item>
+        <item quantity="other">%1$d restano selezionati perché non erano idonei.</item>
+    </plurals>
+    <plurals name="bulk_trashed">
+        <item quantity="one">%1$d documento spostato nel Cestino. Puoi ripristinarlo dal Cestino se serve.</item>
+        <item quantity="many">%1$d documenti spostati nel Cestino. Puoi ripristinarli dal Cestino se serve.</item>
+        <item quantity="other">%1$d documenti spostati nel Cestino. Puoi ripristinarli dal Cestino se serve.</item>
+    </plurals>
 </resources>

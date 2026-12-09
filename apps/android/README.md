@@ -12,6 +12,8 @@
 
 In **Library → Filters**, choose a sort order, document date range, or paper-copy status, and under **Filing** pick one sender, document type, or tag from your account (nested tags show their path, and a tag also matches its sub-tags). Tap **Apply filters** to reload the list; **Load more** keeps the same choices. **Clear filters** resets the draft. These controls currently apply to Library, not the other views. See [Library filter evidence](../../.omo/evidence/android-native-library-filters-2026-12-08.md) and [filing filter evidence](../../.omo/evidence/android-native-filing-filters-2026-12-09.md).
 
+To change several Library documents at once, long-press a document or tap **Select**, then tap documents to add or remove them (up to 100; **Select loaded** picks the loaded ones). **Actions** can add or remove a tag, set or clear the sender or document type, retry OCR for failed documents, or move the selection to Trash after a confirmation. The result count or the server's error appears above the list, and the list reloads. **Cancel** or the system back button leaves selection mode; changing view, filters, search, or account clears it. Selection is only offered in Library, for your own documents. See [bulk action evidence](../../.omo/evidence/android-native-bulk-actions-2026-12-09.md).
+
 The token and session cookies are encrypted with an Android Keystore key. Signing out clears the credential on the device. Changing server does not transfer pending files to another account. The share inbox asks before assigning files received while signed out.
 
 ## Build and verification
