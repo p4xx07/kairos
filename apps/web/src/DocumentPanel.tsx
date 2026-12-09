@@ -126,6 +126,7 @@ function concurrencyCheck(doc: Document): { body: Record<string, unknown>; heade
 /** Set while a document dialog is open: returns its unsaved edits, or null when there are none (round-8 judge 2 M1). */
 export const documentDraftSnapshot: { current: (() => DocumentDraft | null) | null } = { current: null };
 import DocumentHistory from "./DocumentHistory";
+import PaymentNotices from "./PaymentNotices";
 import CustomFieldsPanel from "./CustomFieldsPanel";
 import ShareLinksPanel from "./ShareLinksPanel";
 import DocumentAccessPanel from "./DocumentAccessPanel";
@@ -1187,6 +1188,7 @@ export default function DocumentPanel({
             )}
           </div>
         )}
+        <PaymentNotices document={current} onChanged={(updated) => { adopt(updated); onSaved(updated); }} />
         {error && (
           <div className="inline-error" role="alert">
             {error}

@@ -17,6 +17,11 @@ EXACT = {
     "Use a category name of at most 100 characters": "Usa un nome di categoria di al massimo 100 caratteri",
     "Use a unique 3–5 letter uppercase paper prefix": "Usa un prefisso cartaceo unico di 3–5 lettere maiuscole",
     "Invalid credentials": "Credenziali non valide",
+    "This is not a pagoPA payment notice QR code": "Questo non è il codice QR di un avviso di pagamento pagoPA",
+    "This payment notice is in Trash. Restore its document instead of adding it again.":
+        "Questo avviso di pagamento è nel Cestino. Ripristina il suo documento invece di aggiungerlo di nuovo.",
+    "Payment notice not found": "Avviso di pagamento non trovato",
+    "Paid must be true or false": "Pagato deve essere true o false",
     "A document's file disappeared from the media folder during the backup":
         "Il file di un documento è sparito dalla cartella dei file durante il backup",
     "This request is still being handled. Check whether it was saved before trying again":

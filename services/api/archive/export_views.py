@@ -97,6 +97,10 @@ def _metadata(document):
         "tags": [{"name": link.tag.name, "color": link.tag.color, "origin": link.origin} for link in document.tag_links.select_related("tag").order_by("tag__name")],
         "notes": [{"body": note.body, "created_at": note.created_at.isoformat()} for note in DocumentNote.objects.filter(document=document).order_by("created_at", "id")],
         "action": {"status": document.action_status, "due_date": document.action_due_date.isoformat() if document.action_due_date else None, "note": document.action_note},
+        "payment_notices": [{"notice_code": notice.notice_code, "creditor_fiscal_code": notice.creditor_fiscal_code,
+                             "amount_cents": notice.amount_cents, "source": notice.source,
+                             "paid_at": notice.paid_at.isoformat() if notice.paid_at else None,
+                             "created_at": notice.created_at.isoformat()} for notice in document.payment_notices.all()],
         "duplicate_of": str(document.duplicate_of_id) if document.duplicate_of_id else None,
         "physical_copies": copies, "related_documents": sorted(related, key=lambda item: item["id"]),
         "custom_fields": [

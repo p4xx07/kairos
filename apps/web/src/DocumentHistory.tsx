@@ -72,6 +72,8 @@ export default function DocumentHistory({ documentId, refreshKey }: { documentId
     };
     if (change.field === "access") return m.fieldAccess(change.name ?? "", change.kind === "group");
     if (change.field === "dismissed_suggestion") return m.fieldDismissedSuggestion;
+    if (change.field === "payment_notice") return m.fieldPaymentNotice(change.name ?? "");
+    if (change.field === "action_status") return m.fieldFollowUp;
     return change.field === "custom_field" ? change.name ?? "" : labels[change.field] ?? change.field;
   }
 
@@ -80,6 +82,8 @@ export default function DocumentHistory({ documentId, refreshKey }: { documentId
     if (Array.isArray(raw)) return raw.join(", ");
     if (change.field === "document_date") return formatDate(raw);
     if (change.field === "source") return sourceLabel(raw);
+    if (change.field === "payment_notice") return ({ found: m.noticeFound, paid: m.noticePaid, unpaid: m.noticeUnpaid } as Record<string, string>)[raw] ?? raw;
+    if (change.field === "action_status") return ({ none: m.followUpNone, open: m.followUpOpen, done: m.followUpDone } as Record<string, string>)[raw] ?? raw;
     if (change.field === "access") return raw === "edit" ? m.accessEdit : raw === "view" ? m.accessView : raw;
     return raw;
   }
@@ -94,6 +98,7 @@ export default function DocumentHistory({ documentId, refreshKey }: { documentId
     }
     if (change.field === "source") return value(change, change.to);
     if (change.field === "dismissed_suggestion") return m.dismissedSuggestion(change.kind ?? "", change.name ?? "");
+    if (change.field === "payment_notice" && change.from === null) return value(change, change.to);
     return `${value(change, change.from)} → ${value(change, change.to)}`;
   }
 
