@@ -137,4 +137,42 @@ class NativeDocumentTest {
         assertTrue(NativeLibraryFilters(dateFrom = " 2026-01-01 ", dateTo = "2026-12-31").valid())
         assertFalse(NativeLibraryFilters(copyStatus = "unknown").valid())
     }
+
+    private val sender = "11111111-1111-4111-8111-111111111111"
+    private val type = "22222222-2222-4222-8222-222222222222"
+    private val tag = "33333333-3333-4333-8333-333333333333"
+
+    @Test fun libraryFilingFiltersStayWithSearchAndPagingButNeverReachOtherViews() {
+        val filters = NativeLibraryFilters(correspondentId = sender, documentTypeId = type, tagId = tag)
+        assertTrue(filters.valid())
+        assertEquals("/api/documents?view=documents&q=bill&correspondent_id=$sender&document_type_id=$type&tag_id=$tag&cursor=c2",
+            nativeListPath("documents", "bill", "c2", filters))
+        for (view in listOf("shared", "inbox", "exceptions", "trash")) {
+            assertEquals("/api/documents?view=$view&q=bill&cursor=c2", nativeListPath(view, "bill", "c2", filters))
+        }
+    }
+
+    @Test fun libraryRejectsFilingIdsThatAreNotUuids() {
+        assertFalse(NativeLibraryFilters(tagId = "1 OR 1=1").valid())
+        assertFalse(NativeLibraryFilters(correspondentId = "../tags").valid())
+        assertTrue(NativeLibraryFilters(documentTypeId = type.uppercase()).valid())
+    }
+
+    @Test fun choicesFromAnotherAccountOrDeletedOnesAreDropped() {
+        val choices = NativeLibraryChoices(listOf(NativeFilingItem(sender, "Android Sender")), emptyList(),
+            listOf(NativeFilingItem(tag, "Android Paid")))
+        val kept = NativeLibraryFilters(sort = "oldest", correspondentId = sender, documentTypeId = type, tagId = tag).keepKnown(choices)
+        assertEquals(NativeLibraryFilters(sort = "oldest", correspondentId = sender, tagId = tag), kept)
+        assertEquals(NativeLibraryFilters(), NativeLibraryFilters(tagId = tag).keepKnown(NativeLibraryChoices()))
+    }
+
+    @Test fun nestedTagsReadAsPathsAndSurviveBrokenParents() {
+        val json = JSONObject("""{"tags":[{"id":"b","name":"Bank","parent_id":"f"},{"id":"f","name":"Finance and taxes","parent_id":null},
+            {"id":"x","name":"Loop A","parent_id":"y"},{"id":"y","name":"Loop B","parent_id":"x"},{"id":"o","name":"Orphan","parent_id":"gone"}]}""")
+        val labels = nativeTagPaths(NativeFilingItem.list(json, "tags")).associate { it.id to it.name }
+        assertEquals("Finance and taxes › Bank", labels["b"])
+        assertEquals("Finance and taxes", labels["f"])
+        assertEquals("Loop B › Loop A", labels["x"])
+        assertEquals("Orphan", labels["o"])
+    }
 }

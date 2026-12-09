@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
@@ -32,6 +33,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -64,6 +66,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
@@ -82,6 +85,7 @@ class NativeActivity : ComponentActivity() {
     private var listGeneration = 0
     private var accountGeneration = 0
     private var documentGeneration = 0
+    private var libraryChoicesGeneration = 0
     private var previewGeneration = 0
     private var previewDownload: NativeDownload? = null
     private var saveGeneration = 0
@@ -134,7 +138,7 @@ class NativeActivity : ComponentActivity() {
         setContent { NativeApp(state, ::connect, ::signIn, ::setup, ::showList, ::loadMore,
             ::showDocument, ::backFromDocument, ::loadPreviewPage, ::saveDocument, ::saveOriginal, ::saveArchive,
             ::trashDocument, ::restoreDocument, ::retryProcessing,
-            ::loadFilingOptions, ::createFilingItem, ::loadNotes, ::addNote,
+            ::loadFilingOptions, ::createFilingItem, ::loadNotes, ::addNote, ::openLibraryFilters, ::loadLibraryChoices,
             ::signOut, ::changeServer, ::bindUnassigned, ::retryShared, ::startScan, ::pickFiles, ::pickPhotos) }
         if (api.origin.isNotEmpty()) refreshSession()
         if (shared.pending("", "").isNotEmpty()) state.notice = getString(R.string.share_queued)
@@ -426,6 +430,37 @@ class NativeActivity : ComponentActivity() {
                 loadNotes(0)
                 loadPreview(document)
             }.onFailure { state.error = it.message ?: "Could not open document" }
+        }
+    }
+
+    private fun openLibraryFilters() {
+        state.draftLibraryFilters = state.libraryFilters
+        state.filterError = ""
+        state.error = ""
+        state.libraryPicker = ""
+        state.libraryPickerSearch = ""
+        state.screen = "filters"
+        loadLibraryChoices()
+    }
+
+    private fun loadLibraryChoices() {
+        libraryChoicesGeneration += 1
+        val generation = libraryChoicesGeneration
+        val account = accountGeneration
+        state.libraryChoicesLoading = true
+        state.libraryChoicesError = ""
+        api.async({
+            NativeLibraryChoices(NativeFilingItem.list(api.request("/api/correspondents"), "correspondents"),
+                NativeFilingItem.list(api.request("/api/document-types"), "document_types"),
+                nativeTagPaths(NativeFilingItem.list(api.request("/api/tags"), "tags")))
+        }) { result ->
+            if (generation != libraryChoicesGeneration || account != accountGeneration) return@async
+            state.libraryChoicesLoading = false
+            result.onSuccess { choices ->
+                state.libraryChoices = choices
+                state.libraryChoicesReady = true
+                state.draftLibraryFilters = state.draftLibraryFilters.keepKnown(choices)
+            }.onFailure { state.libraryChoicesError = getString(R.string.library_choices_failed) }
         }
     }
 
@@ -768,6 +803,13 @@ class NativeActivity : ComponentActivity() {
         state.libraryFilters = NativeLibraryFilters()
         state.draftLibraryFilters = NativeLibraryFilters()
         state.filterError = ""
+        libraryChoicesGeneration += 1
+        state.libraryChoices = NativeLibraryChoices()
+        state.libraryChoicesLoading = false
+        state.libraryChoicesReady = false
+        state.libraryChoicesError = ""
+        state.libraryPicker = ""
+        state.libraryPickerSearch = ""
         state.username = ""
         state.password = ""
         state.code = ""
@@ -825,6 +867,12 @@ private class NativeState {
     var libraryFilters by mutableStateOf(NativeLibraryFilters())
     var draftLibraryFilters by mutableStateOf(NativeLibraryFilters())
     var filterError by mutableStateOf("")
+    var libraryChoices by mutableStateOf(NativeLibraryChoices())
+    var libraryChoicesLoading by mutableStateOf(false)
+    var libraryChoicesReady by mutableStateOf(false)
+    var libraryChoicesError by mutableStateOf("")
+    var libraryPicker by mutableStateOf("")
+    var libraryPickerSearch by mutableStateOf("")
     var error by mutableStateOf("")
     var notice by mutableStateOf("")
     var offerUnassigned by mutableIntStateOf(0)
@@ -893,6 +941,8 @@ private fun NativeApp(
     createFilingItem: (String, String, Set<String>) -> Unit,
     loadNotes: (Int) -> Unit,
     addNote: () -> Unit,
+    openLibraryFilters: () -> Unit,
+    retryLibraryChoices: () -> Unit,
     signOut: () -> Unit,
     changeServer: () -> Unit,
     bindUnassigned: () -> Unit,
@@ -941,6 +991,7 @@ private fun NativeApp(
                     confirmButton = { TextButton(trashDocument) { Text(stringResource(R.string.move_to_trash)) } },
                     dismissButton = { TextButton({ state.confirmTrash = false }) { Text(stringResource(R.string.cancel)) } })
                 if (state.filingPicker.isNotBlank()) FilingPickerDialog(state, createFilingItem)
+                if (state.libraryPicker.isNotBlank() && state.screen == "filters") LibraryChoiceDialog(state)
                 when (state.screen) {
                     "server" -> EntryForm(stringResource(R.string.connect_title), stringResource(R.string.connect_help)) {
                         OutlinedTextField(state.server, { state.server = it }, Modifier.fillMaxWidth(),
@@ -1005,12 +1056,7 @@ private fun NativeApp(
                             }
                             if (state.view == "documents") FilterChip(
                                 selected = state.libraryFilters != NativeLibraryFilters(),
-                                onClick = {
-                                    state.draftLibraryFilters = state.libraryFilters
-                                    state.filterError = ""
-                                    state.error = ""
-                                    state.screen = "filters"
-                                },
+                                onClick = openLibraryFilters,
                                 modifier = Modifier.padding(horizontal = 20.dp),
                                 label = { Text(stringResource(R.string.library_filters)) })
                             if (state.busy) Text(stringResource(R.string.loading), Modifier.padding(24.dp))
@@ -1066,7 +1112,7 @@ private fun NativeApp(
                         }
                     }
                     "filters" -> {
-                        BackHandler { state.screen = "list" }
+                        BackHandler { state.libraryPicker = ""; state.screen = "list" }
                         val invalidFilters = stringResource(R.string.library_filters_invalid)
                         Column(Modifier.fillMaxSize()) {
                         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(24.dp),
@@ -1113,6 +1159,27 @@ private fun NativeApp(
                                         label = { Text(stringResource(label)) })
                                 }
                             }
+                            Text(stringResource(R.string.library_filing), style = MaterialTheme.typography.titleMedium)
+                            if (state.libraryChoicesLoading) Text(stringResource(R.string.loading))
+                            if (state.libraryChoicesError.isNotBlank()) Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text(state.libraryChoicesError, Modifier.weight(1f), color = Color(0xFFA34F44))
+                                TextButton(retryLibraryChoices) { Text(stringResource(R.string.retry)) }
+                            }
+                            val choices = state.libraryChoices
+                            val draft = state.draftLibraryFilters
+                            listOf(Triple("correspondent", R.string.library_sender, choices.correspondents.firstOrNull { it.id == draft.correspondentId }),
+                                Triple("type", R.string.library_type, choices.documentTypes.firstOrNull { it.id == draft.documentTypeId }),
+                                Triple("tag", R.string.library_tag, choices.tags.firstOrNull { it.id == draft.tagId })
+                            ).forEach { (kind, label, chosen) ->
+                                val any = stringResource(R.string.library_copy_any)
+                                OutlinedButton({ state.libraryPickerSearch = ""; state.libraryPicker = kind },
+                                    Modifier.fillMaxWidth(), enabled = state.libraryChoicesReady) {
+                                    Text(stringResource(R.string.library_choice_value, stringResource(label), chosen?.name ?: any),
+                                        Modifier.weight(1f))
+                                }
+                            }
+                            if (draft.tagId.isNotEmpty()) Text(stringResource(R.string.library_tag_includes_children),
+                                style = MaterialTheme.typography.bodySmall, color = forest)
                         }
                             if (state.filterError.isNotBlank()) Text(state.filterError,
                                 Modifier.padding(horizontal = 24.dp), color = Color(0xFFA34F44))
@@ -1354,6 +1421,65 @@ private fun FilingPickerDialog(state: NativeState, createFilingItem: (String, St
             Text(stringResource(R.string.done))
         } },
         dismissButton = { TextButton(::close, enabled = !state.filingCreating) { Text(stringResource(R.string.cancel)) } })
+}
+
+@Composable
+private fun LibraryChoiceDialog(state: NativeState) {
+    val kind = state.libraryPicker
+    val choices = when (kind) {
+        "correspondent" -> state.libraryChoices.correspondents
+        "type" -> state.libraryChoices.documentTypes
+        else -> state.libraryChoices.tags
+    }
+    val selectedId = when (kind) {
+        "correspondent" -> state.draftLibraryFilters.correspondentId
+        "type" -> state.draftLibraryFilters.documentTypeId
+        else -> state.draftLibraryFilters.tagId
+    }
+    val title = stringResource(when (kind) {
+        "correspondent" -> R.string.library_filter_sender_title
+        "type" -> R.string.library_filter_type_title
+        else -> R.string.library_filter_tag_title
+    })
+    val filtered = choices.filter { it.name.contains(state.libraryPickerSearch.trim(), ignoreCase = true) }
+    fun choose(id: String) {
+        state.draftLibraryFilters = when (kind) {
+            "correspondent" -> state.draftLibraryFilters.copy(correspondentId = id)
+            "type" -> state.draftLibraryFilters.copy(documentTypeId = id)
+            else -> state.draftLibraryFilters.copy(tagId = id)
+        }
+        state.filterError = ""
+        state.libraryPicker = ""
+        state.libraryPickerSearch = ""
+    }
+    AlertDialog(onDismissRequest = { state.libraryPicker = ""; state.libraryPickerSearch = "" },
+        title = { Text(title) },
+        text = {
+            Column {
+                if (choices.size > 6) OutlinedTextField(state.libraryPickerSearch, { state.libraryPickerSearch = it },
+                    Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.search)) }, singleLine = true)
+                LazyColumn(Modifier.fillMaxWidth().heightIn(max = 360.dp)) {
+                    item(key = "any") { LibraryChoiceRow(stringResource(R.string.library_copy_any), selectedId.isEmpty()) { choose("") } }
+                    items(filtered, key = { it.id }) { item -> LibraryChoiceRow(item.name, item.id == selectedId) { choose(item.id) } }
+                    if (choices.isEmpty()) item(key = "empty") {
+                        Text(stringResource(R.string.library_choices_empty), Modifier.padding(12.dp), color = Color(0xFF52685A))
+                    }
+                }
+            }
+        },
+        confirmButton = { TextButton({ state.libraryPicker = ""; state.libraryPickerSearch = "" }) {
+            Text(stringResource(R.string.cancel))
+        } })
+}
+
+@Composable
+private fun LibraryChoiceRow(label: String, selected: Boolean, onClick: () -> Unit) {
+    Row(Modifier.fillMaxWidth().heightIn(min = 48.dp)
+        .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
+        .padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        RadioButton(selected = selected, onClick = null)
+        Text(label, Modifier.padding(start = 12.dp))
+    }
 }
 
 @Composable

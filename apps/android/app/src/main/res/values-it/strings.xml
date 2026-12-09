@@ -108,6 +108,17 @@
     <string name="library_copy_paper">Con copia cartacea</string>
     <string name="library_copy_digital">Solo digitale</string>
     <string name="library_copy_missing">Segnalata come mancante</string>
+    <string name="library_filing">Archiviazione</string>
+    <string name="library_sender">Mittente</string>
+    <string name="library_type">Tipo di documento</string>
+    <string name="library_tag">Tag</string>
+    <string name="library_choice_value">%1$s: %2$s</string>
+    <string name="library_filter_sender_title">Filtra per mittente</string>
+    <string name="library_filter_type_title">Filtra per tipo di documento</string>
+    <string name="library_filter_tag_title">Filtra per tag</string>
+    <string name="library_tag_includes_children">Include i documenti con i suoi sotto-tag</string>
+    <string name="library_choices_failed">Impossibile caricare mittenti, tipi e tag</string>
+    <string name="library_choices_empty">Ancora nessuno creato</string>
     <string name="apply_filters">Applica filtri</string>
     <string name="clear_filters">Cancella filtri</string>
     <string name="new_note">Nuova nota</string>

@@ -3,9 +3,9 @@ package io.ripiano.app
 import org.json.JSONObject
 import org.json.JSONArray
 
-internal data class NativeFilingItem(val id: String, val name: String) {
+internal data class NativeFilingItem(val id: String, val name: String, val parentId: String = "") {
     companion object {
-        fun fromJson(json: JSONObject) = NativeFilingItem(json.text("id"), json.text("name"))
+        fun fromJson(json: JSONObject) = NativeFilingItem(json.text("id"), json.text("name"), json.text("parent_id"))
         fun list(json: JSONObject, key: String): List<NativeFilingItem> = json.optJSONArray(key)?.let { array ->
             (0 until array.length()).mapNotNull { array.optJSONObject(it)?.let(::fromJson) }
         } ?: emptyList()

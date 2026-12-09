@@ -108,6 +108,17 @@
     <string name="library_copy_paper">Has paper copy</string>
     <string name="library_copy_digital">Digital only</string>
     <string name="library_copy_missing">Reported missing</string>
+    <string name="library_filing">Filing</string>
+    <string name="library_sender">Sender</string>
+    <string name="library_type">Document type</string>
+    <string name="library_tag">Tag</string>
+    <string name="library_choice_value">%1$s: %2$s</string>
+    <string name="library_filter_sender_title">Filter by sender</string>
+    <string name="library_filter_type_title">Filter by document type</string>
+    <string name="library_filter_tag_title">Filter by tag</string>
+    <string name="library_tag_includes_children">Includes documents with its sub-tags</string>
+    <string name="library_choices_failed">Could not load senders, types, and tags</string>
+    <string name="library_choices_empty">Nothing created yet</string>
     <string name="apply_filters">Apply filters</string>
     <string name="clear_filters">Clear filters</string>
     <string name="new_note">New note</string>
