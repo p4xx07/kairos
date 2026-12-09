@@ -92,6 +92,7 @@ class NativeActivity : ComponentActivity() {
     private val state = NativeState()
     private val extras by lazy { NativeDocumentExtras(api, state, this) { loadNotes(0) } }
     private val filing by lazy { NativeFilingManager(api, state, this) }
+    private val account by lazy { NativeAccountManager(api, state, this) }
     private val appearance by lazy { NativeAppearanceStore(this) }
     private var systemBarsDark: Boolean? = null
     private var listGeneration = 0
@@ -169,7 +170,7 @@ class NativeActivity : ComponentActivity() {
             ::signOut, ::changeServer, ::bindUnassigned, ::retryShared, ::startScan, ::pickFiles, ::pickPhotos,
             NativeOverviewActions(::openOverview, ::loadOverview, ::openOverviewList, ::openUntagged, ::applySavedView,
                 ::openOverviewDocument, ::openSavedViews, { loadSavedViews(previews = false) }, ::saveCurrentView,
-                ::setSavedViewPinned, ::deleteSavedView), extras, filing,
+                ::setSavedViewPinned, ::deleteSavedView), extras, filing, account,
             NativeSettingsActions(::openSettings, ::closeSettings, ::setTheme, ::setLanguage, ::setSystemBars)) }
         if (api.origin.isNotEmpty()) refreshSession()
         if (shared.pending("", "").isNotEmpty()) state.notice = getString(R.string.share_queued)
@@ -340,6 +341,8 @@ class NativeActivity : ComponentActivity() {
             result.onSuccess { session ->
                 state.accountName = if (usingToken) api.tokenAccountKey()
                     else if (session.optBoolean("authenticated")) session.optString("username") else ""
+                state.usingToken = usingToken
+                state.sessionOwner = !usingToken && nativeSessionOwner(session)
                 state.pendingCount = if (state.accountName.isEmpty()) 0 else shared.pending(api.origin, state.accountName).size
                 state.screen = when {
                     usingToken -> "list"
@@ -365,6 +368,8 @@ class NativeActivity : ComponentActivity() {
             state.busy = false
             result.onSuccess {
                 state.accountName = state.username
+                state.usingToken = false
+                loadRole()
                 state.screen = "list"; showList("documents"); offerUnassigned(); retryShared()
             }
                 .onFailure { state.error = it.message ?: "Setup failed" }
@@ -380,6 +385,8 @@ class NativeActivity : ComponentActivity() {
             state.busy = false
             result.onSuccess { response ->
                 state.accountName = response.optString("username", state.username)
+                state.usingToken = false
+                loadRole()
                 state.password = ""
                 state.code = ""
                 state.screen = "list"
@@ -390,6 +397,16 @@ class NativeActivity : ComponentActivity() {
                 state.codeRequired = (error as? NativeApiException)?.twoFactorRequired == true
                 state.error = error.message ?: "Sign-in failed"
             }
+        }
+    }
+
+    /** Whether this direct sign-in is an admin (People and groups, Backups). Sign-in itself does not say. */
+    private fun loadRole() {
+        val generation = accountGeneration
+        if (api.hasToken) return
+        api.async({ api.request("/api/session") }) { result ->
+            if (generation != accountGeneration) return@async
+            result.onSuccess { state.sessionOwner = nativeSessionOwner(it) }
         }
     }
 
@@ -1145,6 +1162,11 @@ class NativeActivity : ComponentActivity() {
         state.noteDraft = ""
         state.extras = NativeExtrasState()
         state.filing = NativeFilingState()
+        state.security = NativeSecurityState()
+        state.people = NativePeopleState()
+        state.work = NativeWorkState()
+        state.usingToken = false
+        state.sessionOwner = false
         state.menuOpen = false
         overviewGeneration += 1
         savedViewsGeneration += 1
@@ -1260,6 +1282,11 @@ internal class NativeState {
     var theme by mutableStateOf(NativeThemePreference.SYSTEM)
     var language by mutableStateOf(NativeLanguagePreference.SYSTEM)
     var settingsReturn by mutableStateOf("list")
+    var usingToken by mutableStateOf(false)
+    var sessionOwner by mutableStateOf(false)
+    var security by mutableStateOf(NativeSecurityState())
+    var people by mutableStateOf(NativePeopleState())
+    var work by mutableStateOf(NativeWorkState())
 }
 
 
@@ -1303,6 +1330,7 @@ private fun NativeApp(
     overviewActions: NativeOverviewActions,
     extras: NativeDocumentExtras,
     filing: NativeFilingManager,
+    account: NativeAccountManager,
     settings: NativeSettingsActions,
 ) {
     val colors = nativeRipianoColors(state.theme, isSystemInDarkTheme())
@@ -1408,6 +1436,12 @@ private fun NativeApp(
                                     DropdownMenu(state.menuOpen, onDismissRequest = { state.menuOpen = false }) {
                                         DropdownMenuItem(text = { Text(stringResource(R.string.filing_manage_title)) },
                                             onClick = { state.menuOpen = false; filing.open() })
+                                        DropdownMenuItem(text = { Text(stringResource(R.string.security_title)) },
+                                            onClick = { state.menuOpen = false; account.openSecurity() })
+                                        if (account.access.people) DropdownMenuItem(text = { Text(stringResource(R.string.people_title)) },
+                                            onClick = { state.menuOpen = false; account.openPeople() })
+                                        DropdownMenuItem(text = { Text(stringResource(R.string.work_title)) },
+                                            onClick = { state.menuOpen = false; account.openWork() })
                                         DropdownMenuItem(text = { Text(stringResource(R.string.settings_title)) },
                                             onClick = { state.menuOpen = false; settings.open() })
                                         DropdownMenuItem(text = { Text(stringResource(R.string.sign_out)) },
@@ -1618,6 +1652,9 @@ private fun NativeApp(
                         state.filing.confirmDelete = null
                         state.screen = "list"
                     })
+                    "security" -> SecurityScreen(state, account)
+                    "people" -> PeopleScreen(state, account)
+                    "work" -> WorkScreen(state, account)
                     "settings" -> AppearanceScreen(state.theme, state.language, settings)
                     "overview" -> {
                         BackHandler { state.screen = "list" }
