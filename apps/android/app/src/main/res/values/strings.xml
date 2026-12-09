@@ -728,4 +728,18 @@
         <item quantity="one">%1$d member</item>
         <item quantity="other">%1$d members</item>
     </plurals>
+    <string name="photo_review_title">Review photos</string>
+    <string name="photo_review_help">Choose how the pages look before sending. Nothing is uploaded until you press Send.</string>
+    <string name="photo_filter_original">Original</string>
+    <string name="photo_filter_enhanced">Enhanced</string>
+    <string name="photo_filter_grayscale">Grayscale</string>
+    <string name="photo_filter_bw">Black &amp; white</string>
+    <string name="photo_auto_crop">Auto-crop</string>
+    <string name="photo_auto_crop_help">Finds the page edges and straightens the page</string>
+    <string name="photo_no_edges">No page edges found on this photo, so the whole photo is kept.</string>
+    <string name="photo_send">Send</string>
+    <string name="photo_preparing">Preparing preview…</string>
+    <string name="photo_processing">Preparing page %1$d of %2$d</string>
+    <string name="photo_page">Page %1$d of %2$d</string>
+    <string name="photo_review_cancelled">Nothing was sent</string>
 </resources>

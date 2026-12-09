@@ -757,4 +757,18 @@
         <item quantity="many">%1$d membri</item>
         <item quantity="other">%1$d membri</item>
     </plurals>
+    <string name="photo_review_title">Controlla le foto</string>
+    <string name="photo_review_help">Scegli l\'aspetto delle pagine prima di inviarle. Non viene caricato nulla finché non premi Invia.</string>
+    <string name="photo_filter_original">Originale</string>
+    <string name="photo_filter_enhanced">Migliorata</string>
+    <string name="photo_filter_grayscale">Scala di grigi</string>
+    <string name="photo_filter_bw">Bianco e nero</string>
+    <string name="photo_auto_crop">Ritaglio automatico</string>
+    <string name="photo_auto_crop_help">Trova i bordi della pagina e la raddrizza</string>
+    <string name="photo_no_edges">Nessun bordo trovato in questa foto: viene tenuta la foto intera.</string>
+    <string name="photo_send">Invia</string>
+    <string name="photo_preparing">Preparazione anteprima…</string>
+    <string name="photo_processing">Preparazione pagina %1$d di %2$d</string>
+    <string name="photo_page">Pagina %1$d di %2$d</string>
+    <string name="photo_review_cancelled">Non è stato inviato nulla</string>
 </resources>

@@ -94,6 +94,7 @@ class NativeActivity : ComponentActivity() {
     private val filing by lazy { NativeFilingManager(api, state, this) }
     private val account by lazy { NativeAccountManager(api, state, this) }
     private val appearance by lazy { NativeAppearanceStore(this) }
+    private val review by lazy { NativePhotoReview(this, shared, ::photosQueued, ::photosCancelled, ::photosIdle) }
     private var systemBarsDark: Boolean? = null
     private var listGeneration = 0
     private var accountGeneration = 0
@@ -171,9 +172,11 @@ class NativeActivity : ComponentActivity() {
             NativeOverviewActions(::openOverview, ::loadOverview, ::openOverviewList, ::openUntagged, ::applySavedView,
                 ::openOverviewDocument, ::openSavedViews, { loadSavedViews(previews = false) }, ::saveCurrentView,
                 ::setSavedViewPinned, ::deleteSavedView), extras, filing, account,
-            NativeSettingsActions(::openSettings, ::closeSettings, ::setTheme, ::setLanguage, ::setSystemBars)) }
+            NativeSettingsActions(::openSettings, ::closeSettings, ::setTheme, ::setLanguage, ::setSystemBars), review) }
         if (api.origin.isNotEmpty()) refreshSession()
         if (shared.pending("", "").isNotEmpty()) state.notice = getString(R.string.share_queued)
+        // Photos waiting for review were copied durably; reopen them after a restart or recreation.
+        review.restore()
         if (savedInstanceState == null) receiveShare(intent)
     }
 
@@ -225,6 +228,14 @@ class NativeActivity : ComponentActivity() {
         state.notice = getString(R.string.loading)
         val destination = intakeOrigin
         val account = intakeAccount
+        if (mime == "image/*") {
+            api.async({ shared.stageReview(uris, mime, destination, account) }) { result ->
+                state.intakeBusy = false
+                state.notice = ""
+                result.onSuccess { state.error = ""; review.offer(it) }.onFailure(::showIntakeError)
+            }
+            return
+        }
         api.async({ shared.receiveSelected(uris, mime, destination, account) }) { result ->
             state.intakeBusy = false
             result.onSuccess { files ->
@@ -242,11 +253,48 @@ class NativeActivity : ComponentActivity() {
         }
     }
 
+    private fun showIntakeError(error: Throwable) {
+        state.error = if (error is IllegalArgumentException) error.message ?: getString(R.string.share_unsupported)
+            else getString(R.string.share_could_not_read)
+        state.notice = ""
+    }
+
+    /** Send on the photo review queued a document: report it and upload when an account is ready. */
+    private fun photosQueued() {
+        state.error = ""
+        state.notice = getString(R.string.share_queued)
+        if (state.accountName.isNotEmpty()) {
+            state.pendingCount = shared.pending(api.origin, state.accountName).size
+            offerUnassigned()
+            retryShared()
+        }
+    }
+
+    private fun photosCancelled() {
+        state.notice = getString(R.string.photo_review_cancelled)
+    }
+
+    private fun photosIdle() {
+        if (state.accountName.isNotEmpty()) retryShared()
+    }
+
     private fun receiveShare(intent: Intent) {
         if (SharedImport.incomingUris(intent).isEmpty()) return
         state.notice = getString(R.string.loading)
         val account = state.accountName
-        api.async({ shared.receive(intent, api.origin, account) }) { result ->
+        val origin = api.origin
+        api.async({
+            // Images open the review screen first; a single PDF is queued unchanged.
+            if (shared.isImageShare(intent)) shared.stageReview(SharedImport.incomingUris(intent), intent.type, origin, account)
+            else shared.receive(intent, origin, account)
+        }) { result ->
+            val staged = result.getOrNull() as? PhotoReviewSession
+            if (staged != null) {
+                state.error = ""
+                state.notice = ""
+                review.offer(staged)
+                return@async
+            }
             result.onSuccess {
                 state.error = ""
                 state.notice = getString(R.string.share_queued)
@@ -1189,6 +1237,7 @@ class NativeActivity : ComponentActivity() {
     }
 
     override fun onDestroy() {
+        review.close()
         clearPreview()
         clearPendingSave()
         api.close()
@@ -1332,6 +1381,7 @@ private fun NativeApp(
     filing: NativeFilingManager,
     account: NativeAccountManager,
     settings: NativeSettingsActions,
+    review: NativePhotoReview,
 ) {
     val colors = nativeRipianoColors(state.theme, isSystemInDarkTheme())
     LaunchedEffect(colors.dark) { settings.systemBars(colors.dark) }
@@ -1378,7 +1428,8 @@ private fun NativeApp(
                     state.bulkStep, state.selectedIds.size, state.libraryChoices, state.libraryChoicesReady,
                     state.libraryChoicesError, onStep = { state.bulkStep = it }, onRetryChoices = retryLibraryChoices,
                     onRun = runBulk, onDismiss = { state.bulkStep = "" })
-                when (state.screen) {
+                if (review.session != null) PhotoReviewScreen(review, Modifier.weight(1f))
+                else when (state.screen) {
                     "server" -> EntryForm(stringResource(R.string.connect_title), stringResource(R.string.connect_help)) {
                         OutlinedTextField(state.server, { state.server = it }, Modifier.fillMaxWidth(),
                             label = { Text(stringResource(R.string.server_address)) }, singleLine = true,
