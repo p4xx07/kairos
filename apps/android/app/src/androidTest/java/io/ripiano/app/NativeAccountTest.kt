@@ -95,8 +95,8 @@ class NativeAccountTest {
     @Test fun parsesSetupSecretLinkAndQr() {
         val svg = "<svg width=\"100\" height=\"100\" class=\"segno\"><g transform=\"scale(4)\"><path fill=\"#fff\" d=\"M0 0h25v25h-25z\"/>" +
             "<path class=\"qrline\" stroke=\"#1f2a24\" d=\"M4 4.5h7m1 0h2m-10 1h1\"/></g></svg>"
-        val setup = NativeTwoFactorSetup.fromJson(JSONObject().put("secret", "JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP")
-            .put("uri", "otpauth://totp/Ripiano:anna?secret=JBSWY3DPEHPK3PXP&issuer=Ripiano").put("qr_svg", svg))!!
+        val setup = NativeTwoFactorSetup.fromJson(JSONObject().put("secret", "JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP")  // ggignore: public example TOTP key from authenticator docs, not a credential
+            .put("uri", "otpauth://totp/Ripiano:anna?secret=JBSWY3DPEHPK3PXP&issuer=Ripiano").put("qr_svg", svg))!!  // ggignore: public example TOTP key from authenticator docs, not a credential
         assertEquals("JBSW Y3DP EHPK 3PXP JBSW Y3DP EHPK 3PXP", setup.groupedSecret)
         assertTrue(setup.uri.startsWith("otpauth://totp/"))
         val qr = setup.qr!!
@@ -106,12 +106,12 @@ class NativeAccountTest {
 
     @Test fun setupRefusesBadSecretAndOddLinks() {
         assertNull(NativeTwoFactorSetup.fromJson(JSONObject().put("secret", "not base32!")))
-        val noLink = NativeTwoFactorSetup.fromJson(JSONObject().put("secret", "JBSWY3DPEHPK3PXP").put("uri", "https://evil.example"))!!
+        val noLink = NativeTwoFactorSetup.fromJson(JSONObject().put("secret", "JBSWY3DPEHPK3PXP").put("uri", "https://evil.example"))!!  // ggignore: public example TOTP key from authenticator docs, not a credential
         assertEquals("", noLink.uri)
         assertNull(noLink.qr)
         assertFalse(nativeOtpauthUriValid("otpauth://hotp/x"))
         assertFalse(nativeOtpauthUriValid("otpauth://totp/a b"))
-        assertTrue(nativeOtpauthUriValid("otpauth://totp/Ripiano:anna?secret=ABC"))
+        assertTrue(nativeOtpauthUriValid("otpauth://totp/Ripiano:anna?secret=ABC"))  // ggignore: public example TOTP key from authenticator docs, not a credential
     }
 
     @Test fun qrParserRejectsUnknownDrawing() {
