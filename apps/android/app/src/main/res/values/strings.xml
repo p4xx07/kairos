@@ -213,4 +213,116 @@
         <item quantity="one">Moved %1$d document to Trash. Restore it from Trash if needed.</item>
         <item quantity="other">Moved %1$d documents to Trash. Restore them from Trash if needed.</item>
     </plurals>
+    <string name="delete">Delete</string>
+    <string name="overview">Overview</string>
+    <string name="overview_intro">How your archive is growing, and anything that needs you.</string>
+    <string name="overview_load_failed">Could not load the overview</string>
+    <string name="overview_tile_documents">documents</string>
+    <string name="overview_tile_originals">of originals</string>
+    <string name="overview_tile_need_action">need action</string>
+    <string name="overview_tile_processing">waiting or being processed</string>
+    <string name="overview_tile_processing_detail">Queued: %1$s · being processed: %2$s</string>
+    <string name="overview_needs_look">Needs a look</string>
+    <string name="overview_all_calm">All calm</string>
+    <string name="overview_nothing_waiting">Nothing is waiting for you.</string>
+    <string name="overview_web_only">%1$s (open the web app to check)</string>
+    <string name="overview_problem_worker">Documents are waiting: text recognition is not running on the server. They are processed by themselves once it runs again.</string>
+    <string name="overview_problem_queue">Documents are waiting: the queue server cannot be reached. They are sent as soon as it is back.</string>
+    <string name="overview_maintenance_down">Backups and scheduled checks are not running: the maintenance worker has stopped reporting.</string>
+    <string name="overview_last_backup">Last backup: %1$s %2$s</string>
+    <string name="overview_backup_complete">completed</string>
+    <string name="overview_backup_pending">waiting to start</string>
+    <string name="overview_backup_running">in progress</string>
+    <string name="overview_backup_failed">failed</string>
+    <string name="overview_no_backup">No backup yet</string>
+    <string name="overview_backups_owner_only">Backups are visible to the archive owner.</string>
+    <string name="overview_no_untagged">0 without tags</string>
+    <string name="overview_monthly">Documents added per month</string>
+    <string name="overview_monthly_chart">Documents added per month over the last year, up to %1$d in one month.</string>
+    <string name="overview_nothing_added">Nothing added in the last year.</string>
+    <string name="overview_nothing_yet">Nothing yet.</string>
+    <string name="overview_types">Document types</string>
+    <string name="overview_tags">Most used tags</string>
+    <string name="overview_sources">Where documents come from</string>
+    <string name="overview_source_folder">Mounted folder</string>
+    <string name="overview_source_email">Email</string>
+    <string name="overview_source_s3">S3 bucket</string>
+    <string name="overview_collections">Your dashboard</string>
+    <string name="overview_collections_empty">No collections yet. Pin a saved search to see it here.</string>
+    <string name="overview_collection_failed">Could not load this collection</string>
+    <string name="overview_collection_no_matches">No matching documents yet.</string>
+    <string name="overview_open_all">Open all in Library</string>
+    <string name="overview_manage_saved">Manage saved searches</string>
+    <string name="saved_views">Saved searches</string>
+    <string name="saved_views_intro">Tap one to apply it to the Library. Pin up to six to the Overview.</string>
+    <string name="saved_views_yours">Your saved searches</string>
+    <string name="saved_views_shared">Shared with you</string>
+    <string name="saved_views_empty">No saved searches yet. Set a search or filters in the Library, then save them here.</string>
+    <string name="saved_views_load_failed">Could not load saved searches</string>
+    <string name="saved_views_shared_failed">Could not load saved searches shared with you</string>
+    <string name="saved_view_save_heading">Save the current Library search</string>
+    <string name="saved_view_sort_not_saved">The sort order is not saved.</string>
+    <string name="saved_view_name">Saved search name</string>
+    <string name="saved_view_save">Save current search</string>
+    <string name="saved_view_invalid">Enter a name of up to 100 characters, and valid filters</string>
+    <string name="saved_view_saved">%1$s saved.</string>
+    <string name="saved_view_save_failed">Could not save search</string>
+    <string name="saved_view_opened">%1$s opened.</string>
+    <string name="saved_view_apply">Apply %1$s</string>
+    <string name="saved_view_pin">Pin to Overview</string>
+    <string name="saved_view_unpin">Unpin</string>
+    <string name="saved_view_pinned">%1$s is now on the Overview.</string>
+    <string name="saved_view_unpinned">%1$s removed from the Overview.</string>
+    <string name="saved_view_on_overview">On the Overview</string>
+    <string name="saved_view_shared_by">Shared by %1$s</string>
+    <string name="saved_view_delete_title">Delete saved search “%1$s”?</string>
+    <string name="saved_view_delete_help">The documents stay as they are. Only the saved search is removed.</string>
+    <string name="saved_view_deleted">%1$s deleted. The current Library results are unchanged.</string>
+    <string name="saved_view_delete_failed">Could not delete saved search</string>
+    <string name="saved_view_gap_custom_field">Its custom field filter is not available in the app yet, so it was left out.</string>
+    <string name="saved_view_gap_shared_filing">Its sender, type, or tag filters belong to the person who shared it, so they were left out.</string>
+    <string name="saved_view_gap_invalid">Some of its filters are no longer valid and were left out.</string>
+    <string name="saved_view_summary_search">“%1$s”</string>
+    <string name="saved_view_summary_dates">%1$s – %2$s</string>
+    <string name="saved_view_summary_everything">All documents</string>
+    <plurals name="overview_collection_count">
+        <item quantity="one">%1$d document</item>
+        <item quantity="other">%1$d documents</item>
+    </plurals>
+    <plurals name="overview_attention_failed">
+        <item quantity="one">%1$d could not be read</item>
+        <item quantity="other">%1$d could not be read</item>
+    </plurals>
+    <plurals name="overview_attention_warnings">
+        <item quantity="one">%1$d was only partly readable: check its pages</item>
+        <item quantity="other">%1$d were only partly readable: check their pages</item>
+    </plurals>
+    <plurals name="overview_attention_overdue">
+        <item quantity="one">%1$d follow-up is overdue</item>
+        <item quantity="other">%1$d follow-ups are overdue</item>
+    </plurals>
+    <plurals name="overview_attention_duplicates">
+        <item quantity="one">%1$d exact copy to review</item>
+        <item quantity="other">%1$d exact copies to review</item>
+    </plurals>
+    <plurals name="overview_attention_mailboxes">
+        <item quantity="one">%1$d mailbox has a problem</item>
+        <item quantity="other">%1$d mailboxes have a problem</item>
+    </plurals>
+    <plurals name="overview_attention_workflows">
+        <item quantity="one">%1$d workflow run failed this week</item>
+        <item quantity="other">%1$d workflow runs failed this week</item>
+    </plurals>
+    <plurals name="overview_mailboxes">
+        <item quantity="one">%1$d mailbox</item>
+        <item quantity="other">%1$d mailboxes</item>
+    </plurals>
+    <plurals name="overview_workflows">
+        <item quantity="one">%1$d active workflow</item>
+        <item quantity="other">%1$d active workflows</item>
+    </plurals>
+    <plurals name="overview_untagged">
+        <item quantity="one">%1$d without tags · View in Library</item>
+        <item quantity="other">%1$d without tags · View in Library</item>
+    </plurals>
 </resources>

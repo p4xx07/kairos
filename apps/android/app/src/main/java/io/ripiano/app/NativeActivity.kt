@@ -39,6 +39,8 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
@@ -89,6 +91,9 @@ class NativeActivity : ComponentActivity() {
     private var documentGeneration = 0
     private var libraryChoicesGeneration = 0
     private var selectionGeneration = 0
+    private var overviewGeneration = 0
+    private var savedViewsGeneration = 0
+    private var previewsGeneration = 0
     private var previewGeneration = 0
     private var previewDownload: NativeDownload? = null
     private var saveGeneration = 0
@@ -143,7 +148,10 @@ class NativeActivity : ComponentActivity() {
             ::trashDocument, ::restoreDocument, ::retryProcessing,
             ::loadFilingOptions, ::createFilingItem, ::loadNotes, ::addNote, ::openLibraryFilters, ::loadLibraryChoices,
             ::reloadList, ::enterSelection, ::toggleSelection, ::selectLoaded, ::clearSelection, ::openBulkActions, ::runBulk,
-            ::signOut, ::changeServer, ::bindUnassigned, ::retryShared, ::startScan, ::pickFiles, ::pickPhotos) }
+            ::signOut, ::changeServer, ::bindUnassigned, ::retryShared, ::startScan, ::pickFiles, ::pickPhotos,
+            NativeOverviewActions(::openOverview, ::loadOverview, ::openOverviewList, ::openUntagged, ::applySavedView,
+                ::openOverviewDocument, ::openSavedViews, { loadSavedViews(previews = false) }, ::saveCurrentView,
+                ::setSavedViewPinned, ::deleteSavedView)) }
         if (api.origin.isNotEmpty()) refreshSession()
         if (shared.pending("", "").isNotEmpty()) state.notice = getString(R.string.share_queued)
         if (savedInstanceState == null) receiveShare(intent)
@@ -369,6 +377,7 @@ class NativeActivity : ComponentActivity() {
     private fun loadList(view: String, keepSelection: Boolean) {
         if (!keepSelection || view != state.view || state.search != state.appliedSearch) clearSelection()
         listGeneration += 1
+        state.detailReturn = "list"
         state.view = view
         state.appliedSearch = state.search
         state.screen = "list"
@@ -682,7 +691,7 @@ class NativeActivity : ComponentActivity() {
         state.notes = emptyList()
         state.noteDraft = ""
         state.detailTab = "preview"
-        state.screen = "list"
+        state.screen = if (state.detailReturn == "overview") "overview" else "list"
     }
 
     private fun saveDocument() {
@@ -847,6 +856,156 @@ class NativeActivity : ComponentActivity() {
         }
     }
 
+    private fun openOverview() {
+        if (state.selectionMode || state.bulkBusy) return
+        state.error = ""
+        state.screen = "overview"
+        loadOverview()
+    }
+
+    private fun loadOverview() {
+        overviewGeneration += 1
+        val generation = overviewGeneration
+        val account = accountGeneration
+        state.overviewLoading = true
+        state.overviewError = ""
+        api.async({ NativeOverview.fromJson(api.request("/api/overview")) }) { result ->
+            if (generation != overviewGeneration || account != accountGeneration) return@async
+            state.overviewLoading = false
+            result.onSuccess { state.overview = it }
+                .onFailure { state.overviewError = it.message?.ifBlank { null } ?: getString(R.string.overview_load_failed) }
+        }
+        loadSavedViews(previews = true)
+    }
+
+    /** Own saved views, the ones others shared, and (on the Overview) a preview of each pinned collection. */
+    private fun loadSavedViews(previews: Boolean) {
+        savedViewsGeneration += 1
+        val generation = savedViewsGeneration
+        val account = accountGeneration
+        state.savedViewsLoading = true
+        state.savedViewsError = ""
+        api.async({
+            val own = NativeSavedView.list(api.request("/api/saved-views"), "views", owned = true)
+            val shared = runCatching { NativeSavedView.list(api.request("/api/shared-filing"), "saved_views", owned = false) }
+            own to shared
+        }) { result ->
+            if (generation != savedViewsGeneration || account != accountGeneration) return@async
+            state.savedViewsLoading = false
+            result.onSuccess { (own, shared) ->
+                state.savedViews = own
+                state.sharedSavedViews = shared.getOrDefault(emptyList())
+                state.sharedSavedViewsError = if (shared.isFailure) getString(R.string.saved_views_shared_failed) else ""
+                if (previews) loadCollectionPreviews(own.filter { it.dashboardPinned })
+            }.onFailure { state.savedViewsError = it.message?.ifBlank { null } ?: getString(R.string.saved_views_load_failed) }
+        }
+    }
+
+    private fun loadCollectionPreviews(views: List<NativeSavedView>) {
+        previewsGeneration += 1
+        val generation = previewsGeneration
+        val account = accountGeneration
+        state.collectionPreviews = emptyMap()
+        if (views.isEmpty()) return
+        api.async({
+            views.associate { view ->
+                view.id to runCatching { NativeCollectionPreview.fromJson(api.request(nativeCollectionPath(view))) }
+            }
+        }) { result ->
+            if (generation != previewsGeneration || account != accountGeneration) return@async
+            state.collectionPreviews = result.getOrDefault(emptyMap())
+        }
+    }
+
+    private fun openOverviewList(view: String) {
+        if (view !in setOf("documents", "exceptions", "actions", "shared", "trash")) return
+        showList(view)
+    }
+
+    private fun openUntagged() {
+        state.search = "is:untagged"
+        state.libraryFilters = NativeLibraryFilters(sort = state.libraryFilters.sort)
+        showList("documents")
+    }
+
+    private fun openOverviewDocument(id: String) {
+        state.detailReturn = "overview"
+        showDocument(id)
+    }
+
+    private fun openSavedViews() {
+        if (state.selectionMode || state.bulkBusy) return
+        state.error = ""
+        state.savedViewName = ""
+        state.confirmDeleteView = null
+        state.screen = "savedViews"
+        loadSavedViews(previews = false)
+    }
+
+    private fun applySavedView(view: NativeSavedView) {
+        val applied = view.toLibrary(state.libraryFilters.sort)
+        state.search = applied.search
+        state.libraryFilters = applied.filters
+        val parts = mutableListOf(getString(R.string.saved_view_opened, view.name))
+        if (NativeSavedViewGap.CUSTOM_FIELD in applied.gaps) parts += getString(R.string.saved_view_gap_custom_field)
+        if (NativeSavedViewGap.OTHER_PERSON_FILING in applied.gaps) parts += getString(R.string.saved_view_gap_shared_filing)
+        if (NativeSavedViewGap.INVALID in applied.gaps) parts += getString(R.string.saved_view_gap_invalid)
+        showList("documents")
+        state.notice = parts.joinToString(" ")
+    }
+
+    private fun saveCurrentView() {
+        if (state.savedViewBusy) return
+        val body = nativeSavedViewPayload(state.savedViewName, state.appliedSearch, state.libraryFilters)
+        if (body == null) {
+            state.error = getString(R.string.saved_view_invalid)
+            return
+        }
+        val account = accountGeneration
+        state.savedViewBusy = true
+        state.error = ""
+        api.async({ NativeSavedView.fromJson(api.request("/api/saved-views", "POST", body)) }) { result ->
+            if (account != accountGeneration) return@async
+            state.savedViewBusy = false
+            result.onSuccess { created ->
+                state.savedViewName = ""
+                state.notice = getString(R.string.saved_view_saved, created?.name ?: body.optString("name"))
+                loadSavedViews(previews = false)
+            }.onFailure { state.error = it.message?.ifBlank { null } ?: getString(R.string.saved_view_save_failed) }
+        }
+    }
+
+    private fun setSavedViewPinned(view: NativeSavedView, pinned: Boolean) {
+        if (state.savedViewBusy || !view.owned) return
+        val account = accountGeneration
+        state.savedViewBusy = true
+        state.error = ""
+        api.async({ api.request(nativeSavedViewPath(view), "PATCH", JSONObject().put("dashboard_pinned", pinned)) }) { result ->
+            if (account != accountGeneration) return@async
+            state.savedViewBusy = false
+            result.onSuccess {
+                state.notice = getString(if (pinned) R.string.saved_view_pinned else R.string.saved_view_unpinned, view.name)
+                loadSavedViews(previews = state.screen == "overview")
+            }.onFailure { state.error = it.message?.ifBlank { null } ?: getString(R.string.saved_view_save_failed) }
+        }
+    }
+
+    private fun deleteSavedView(view: NativeSavedView) {
+        if (state.savedViewBusy || !view.owned) return
+        val account = accountGeneration
+        state.savedViewBusy = true
+        state.error = ""
+        api.async({ api.request(nativeSavedViewPath(view), "DELETE") }) { result ->
+            if (account != accountGeneration) return@async
+            state.savedViewBusy = false
+            result.onSuccess {
+                state.savedViews = state.savedViews.filter { it.id != view.id }
+                state.notice = getString(R.string.saved_view_deleted, view.name)
+                loadSavedViews(previews = false)
+            }.onFailure { state.error = it.message?.ifBlank { null } ?: getString(R.string.saved_view_delete_failed) }
+        }
+    }
+
     private fun signOut() {
         invalidateAccountUi()
         state.accountName = ""
@@ -927,6 +1086,22 @@ class NativeActivity : ComponentActivity() {
         state.noteSaving = false
         state.notesError = ""
         state.noteDraft = ""
+        overviewGeneration += 1
+        savedViewsGeneration += 1
+        previewsGeneration += 1
+        state.detailReturn = "list"
+        state.overview = null
+        state.overviewLoading = false
+        state.overviewError = ""
+        state.savedViews = emptyList()
+        state.sharedSavedViews = emptyList()
+        state.savedViewsLoading = false
+        state.savedViewsError = ""
+        state.sharedSavedViewsError = ""
+        state.collectionPreviews = emptyMap()
+        state.savedViewName = ""
+        state.savedViewBusy = false
+        state.confirmDeleteView = null
         state.notice = ""
         state.error = ""
     }
@@ -939,7 +1114,7 @@ class NativeActivity : ComponentActivity() {
     }
 }
 
-private class NativeState {
+internal class NativeState {
     var screen by mutableStateOf("server")
     var server by mutableStateOf("")
     var username by mutableStateOf("")
@@ -1006,6 +1181,19 @@ private class NativeState {
     var notesError by mutableStateOf("")
     var noteDraft by mutableStateOf("")
     var detailTab by mutableStateOf("preview")
+    var detailReturn by mutableStateOf("list")
+    var overview by mutableStateOf<NativeOverview?>(null)
+    var overviewLoading by mutableStateOf(false)
+    var overviewError by mutableStateOf("")
+    var savedViews by mutableStateOf<List<NativeSavedView>>(emptyList())
+    var sharedSavedViews by mutableStateOf<List<NativeSavedView>>(emptyList())
+    var savedViewsLoading by mutableStateOf(false)
+    var savedViewsError by mutableStateOf("")
+    var sharedSavedViewsError by mutableStateOf("")
+    var collectionPreviews by mutableStateOf<Map<String, Result<NativeCollectionPreview>>>(emptyMap())
+    var savedViewName by mutableStateOf("")
+    var savedViewBusy by mutableStateOf(false)
+    var confirmDeleteView by mutableStateOf<NativeSavedView?>(null)
 }
 
 private val paper = Color(0xFFF8F7F2)
@@ -1049,6 +1237,7 @@ private fun NativeApp(
     startScan: () -> Unit,
     pickFiles: () -> Unit,
     pickPhotos: () -> Unit,
+    overviewActions: NativeOverviewActions,
 ) {
     MaterialTheme(colorScheme = lightColorScheme(primary = forest, secondary = forest,
         secondaryContainer = Color(0xFFE2EFE1), onSecondaryContainer = ink, background = paper, surface = Color.White,
@@ -1139,6 +1328,9 @@ private fun NativeApp(
                                 verticalAlignment = Alignment.CenterVertically) {
                                 Text(stringResource(R.string.archive), style = MaterialTheme.typography.headlineMedium,
                                     fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                                IconButton(overviewActions.open, Modifier.size(48.dp)) {
+                                    Icon(painterResource(R.drawable.nav_dashboard), contentDescription = stringResource(R.string.overview))
+                                }
                                 TextButton({ reloadList(state.view) }) { Text(stringResource(R.string.refresh)) }
                                 TextButton(signOut) { Text(stringResource(R.string.sign_out)) }
                             }
@@ -1168,6 +1360,9 @@ private fun NativeApp(
                                     selected = state.libraryFilters != NativeLibraryFilters(),
                                     onClick = openLibraryFilters, enabled = !state.selectionMode,
                                     label = { Text(stringResource(R.string.library_filters)) })
+                                if (!state.selectionMode) TextButton(overviewActions.openSaved) {
+                                    Text(stringResource(R.string.saved_views))
+                                }
                                 if (!state.selectionMode && state.documents.any { it.access == "owner" })
                                     TextButton({ enterSelection(null) }) { Text(stringResource(R.string.bulk_select)) }
                             }
@@ -1336,6 +1531,19 @@ private fun NativeApp(
                             }, Modifier.weight(1f)) { Text(stringResource(R.string.apply_filters)) }
                             }
                         }
+                    }
+                    "overview" -> {
+                        BackHandler { state.screen = "list" }
+                        OverviewScreen(state, onBack = { state.screen = "list" }, onRefresh = overviewActions.reload,
+                            onOpenList = overviewActions.openList, onOpenUntagged = overviewActions.openUntagged,
+                            onOpenCollection = overviewActions.apply, onOpenDocument = overviewActions.openDocument,
+                            onManageSaved = overviewActions.openSaved)
+                    }
+                    "savedViews" -> {
+                        BackHandler { state.confirmDeleteView = null; state.screen = "list" }
+                        SavedViewsScreen(state, onBack = { state.screen = "list" }, onRetry = overviewActions.reloadSaved,
+                            onApply = overviewActions.apply, onSave = overviewActions.save, onPin = overviewActions.pin,
+                            onDelete = overviewActions.delete)
                     }
                     "detail" -> {
                         BackHandler(onBack = backFromDocument)
@@ -1628,3 +1836,18 @@ private fun EntryForm(title: String, hint: String, content: @Composable () -> Un
         content()
     }
 }
+
+/** Overview and saved-view entry points, grouped so the root composable keeps a readable signature. */
+internal class NativeOverviewActions(
+    val open: () -> Unit,
+    val reload: () -> Unit,
+    val openList: (String) -> Unit,
+    val openUntagged: () -> Unit,
+    val apply: (NativeSavedView) -> Unit,
+    val openDocument: (String) -> Unit,
+    val openSaved: () -> Unit,
+    val reloadSaved: () -> Unit,
+    val save: () -> Unit,
+    val pin: (NativeSavedView, Boolean) -> Unit,
+    val delete: (NativeSavedView) -> Unit,
+)

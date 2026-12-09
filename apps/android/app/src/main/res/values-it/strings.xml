@@ -227,4 +227,126 @@
         <item quantity="many">%1$d documenti spostati nel Cestino. Puoi ripristinarli dal Cestino se serve.</item>
         <item quantity="other">%1$d documenti spostati nel Cestino. Puoi ripristinarli dal Cestino se serve.</item>
     </plurals>
+    <string name="delete">Elimina</string>
+    <string name="overview">Panoramica</string>
+    <string name="overview_intro">Come cresce il tuo archivio e cosa richiede la tua attenzione.</string>
+    <string name="overview_load_failed">Impossibile caricare la panoramica</string>
+    <string name="overview_tile_documents">documenti</string>
+    <string name="overview_tile_originals">di originali</string>
+    <string name="overview_tile_need_action">da fare</string>
+    <string name="overview_tile_processing">in attesa o in elaborazione</string>
+    <string name="overview_tile_processing_detail">In coda: %1$s · in elaborazione: %2$s</string>
+    <string name="overview_needs_look">Da controllare</string>
+    <string name="overview_all_calm">Tutto tranquillo</string>
+    <string name="overview_nothing_waiting">Niente ti aspetta.</string>
+    <string name="overview_web_only">%1$s (apri l\'app web per controllare)</string>
+    <string name="overview_problem_worker">Ci sono documenti in attesa: il riconoscimento del testo non è attivo sul server. Verranno elaborati da soli quando ripartirà.</string>
+    <string name="overview_problem_queue">Ci sono documenti in attesa: il server delle code non è raggiungibile. Verranno inviati appena torna disponibile.</string>
+    <string name="overview_maintenance_down">I backup e i controlli programmati non sono attivi: il worker di manutenzione non dà più segnali.</string>
+    <string name="overview_last_backup">Ultimo backup: %1$s %2$s</string>
+    <string name="overview_backup_complete">completato</string>
+    <string name="overview_backup_pending">in attesa di partire</string>
+    <string name="overview_backup_running">in corso</string>
+    <string name="overview_backup_failed">non riuscito</string>
+    <string name="overview_no_backup">Ancora nessun backup</string>
+    <string name="overview_backups_owner_only">I backup sono visibili al proprietario dell\'archivio.</string>
+    <string name="overview_no_untagged">0 senza etichette</string>
+    <string name="overview_monthly">Documenti aggiunti ogni mese</string>
+    <string name="overview_monthly_chart">Documenti aggiunti ogni mese nell\'ultimo anno, fino a %1$d in un mese.</string>
+    <string name="overview_nothing_added">Niente aggiunto nell\'ultimo anno.</string>
+    <string name="overview_nothing_yet">Ancora niente.</string>
+    <string name="overview_types">Tipi di documento</string>
+    <string name="overview_tags">Etichette più usate</string>
+    <string name="overview_sources">Da dove arrivano i documenti</string>
+    <string name="overview_source_folder">Cartella montata</string>
+    <string name="overview_source_email">Email</string>
+    <string name="overview_source_s3">Bucket S3</string>
+    <string name="overview_collections">La tua dashboard</string>
+    <string name="overview_collections_empty">Nessuna raccolta. Fissa una ricerca salvata per vederla qui.</string>
+    <string name="overview_collection_failed">Impossibile caricare questa raccolta</string>
+    <string name="overview_collection_no_matches">Ancora nessun documento corrispondente.</string>
+    <string name="overview_open_all">Apri tutti nella Libreria</string>
+    <string name="overview_manage_saved">Gestisci le ricerche salvate</string>
+    <string name="saved_views">Ricerche salvate</string>
+    <string name="saved_views_intro">Toccane una per applicarla alla Libreria. Fissane fino a sei nella Panoramica.</string>
+    <string name="saved_views_yours">Le tue ricerche salvate</string>
+    <string name="saved_views_shared">Condivise con te</string>
+    <string name="saved_views_empty">Nessuna ricerca salvata. Imposta una ricerca o dei filtri nella Libreria, poi salvali qui.</string>
+    <string name="saved_views_load_failed">Impossibile caricare le ricerche salvate</string>
+    <string name="saved_views_shared_failed">Impossibile caricare le ricerche salvate condivise con te</string>
+    <string name="saved_view_save_heading">Salva la ricerca attuale della Libreria</string>
+    <string name="saved_view_sort_not_saved">L\'ordinamento non viene salvato.</string>
+    <string name="saved_view_name">Nome della ricerca salvata</string>
+    <string name="saved_view_save">Salva ricerca attuale</string>
+    <string name="saved_view_invalid">Inserisci un nome di massimo 100 caratteri e filtri validi</string>
+    <string name="saved_view_saved">%1$s salvata.</string>
+    <string name="saved_view_save_failed">Impossibile salvare la ricerca</string>
+    <string name="saved_view_opened">%1$s aperta.</string>
+    <string name="saved_view_apply">Applica %1$s</string>
+    <string name="saved_view_pin">Fissa in Panoramica</string>
+    <string name="saved_view_unpin">Togli</string>
+    <string name="saved_view_pinned">%1$s ora è nella Panoramica.</string>
+    <string name="saved_view_unpinned">%1$s tolta dalla Panoramica.</string>
+    <string name="saved_view_on_overview">Nella Panoramica</string>
+    <string name="saved_view_shared_by">Condivisa da %1$s</string>
+    <string name="saved_view_delete_title">Eliminare la ricerca salvata “%1$s”?</string>
+    <string name="saved_view_delete_help">I documenti restano come sono. Viene tolta solo la ricerca salvata.</string>
+    <string name="saved_view_deleted">%1$s eliminata. I risultati attuali della Libreria non cambiano.</string>
+    <string name="saved_view_delete_failed">Impossibile eliminare la ricerca salvata</string>
+    <string name="saved_view_gap_custom_field">Il suo filtro per campo personalizzato non è ancora disponibile nell\'app, quindi è stato escluso.</string>
+    <string name="saved_view_gap_shared_filing">I suoi filtri per mittente, tipo o etichetta appartengono a chi l\'ha condivisa, quindi sono stati esclusi.</string>
+    <string name="saved_view_gap_invalid">Alcuni suoi filtri non sono più validi e sono stati esclusi.</string>
+    <string name="saved_view_summary_search">“%1$s”</string>
+    <string name="saved_view_summary_dates">%1$s – %2$s</string>
+    <string name="saved_view_summary_everything">Tutti i documenti</string>
+    <plurals name="overview_collection_count">
+        <item quantity="one">%1$d documento</item>
+        <item quantity="many">%1$d documenti</item>
+        <item quantity="other">%1$d documenti</item>
+    </plurals>
+    <plurals name="overview_attention_failed">
+        <item quantity="one">%1$d non leggibile</item>
+        <item quantity="many">%1$d non leggibili</item>
+        <item quantity="other">%1$d non leggibili</item>
+    </plurals>
+    <plurals name="overview_attention_warnings">
+        <item quantity="one">%1$d leggibile solo in parte: controllane le pagine</item>
+        <item quantity="many">%1$d leggibili solo in parte: controllane le pagine</item>
+        <item quantity="other">%1$d leggibili solo in parte: controllane le pagine</item>
+    </plurals>
+    <plurals name="overview_attention_overdue">
+        <item quantity="one">%1$d cosa da fare scaduta</item>
+        <item quantity="many">%1$d cose da fare scadute</item>
+        <item quantity="other">%1$d cose da fare scadute</item>
+    </plurals>
+    <plurals name="overview_attention_duplicates">
+        <item quantity="one">%1$d copia identica da controllare</item>
+        <item quantity="many">%1$d copie identiche da controllare</item>
+        <item quantity="other">%1$d copie identiche da controllare</item>
+    </plurals>
+    <plurals name="overview_attention_mailboxes">
+        <item quantity="one">%1$d casella di posta con un problema</item>
+        <item quantity="many">%1$d caselle di posta con un problema</item>
+        <item quantity="other">%1$d caselle di posta con un problema</item>
+    </plurals>
+    <plurals name="overview_attention_workflows">
+        <item quantity="one">%1$d esecuzione di flusso di lavoro non riuscita questa settimana</item>
+        <item quantity="many">%1$d esecuzioni di flussi di lavoro non riuscite questa settimana</item>
+        <item quantity="other">%1$d esecuzioni di flussi di lavoro non riuscite questa settimana</item>
+    </plurals>
+    <plurals name="overview_mailboxes">
+        <item quantity="one">%1$d casella di posta</item>
+        <item quantity="many">%1$d caselle di posta</item>
+        <item quantity="other">%1$d caselle di posta</item>
+    </plurals>
+    <plurals name="overview_workflows">
+        <item quantity="one">%1$d flusso di lavoro attivo</item>
+        <item quantity="many">%1$d flussi di lavoro attivi</item>
+        <item quantity="other">%1$d flussi di lavoro attivi</item>
+    </plurals>
+    <plurals name="overview_untagged">
+        <item quantity="one">%1$d senza etichette · Vedi nella Libreria</item>
+        <item quantity="many">%1$d senza etichette · Vedi nella Libreria</item>
+        <item quantity="other">%1$d senza etichette · Vedi nella Libreria</item>
+    </plurals>
 </resources>
