@@ -13,12 +13,25 @@ internal data class NativeLibraryFilters(
     val correspondentId: String = "",
     val documentTypeId: String = "",
     val tagId: String = "",
+    /** One custom field with an exact value (text contains; yes/no; number or date equals) or a number/date range. */
+    val customFieldId: String = "",
+    val customValue: String = "",
+    val customMin: String = "",
+    val customMax: String = "",
 ) {
-    fun normalized(): NativeLibraryFilters = copy(dateFrom = dateFrom.trim(), dateTo = dateTo.trim())
+    fun normalized(): NativeLibraryFilters = copy(dateFrom = dateFrom.trim(), dateTo = dateTo.trim(),
+        customValue = customValue.trim(), customMin = customMin.trim(), customMax = customMax.trim())
 
+    val usesCustomField: Boolean get() = customFieldId.isNotEmpty()
+
+    /** Shape checks the server makes without knowing the field's type; [nativeCheckCustomFilter] adds the type rules. */
     fun valid(): Boolean {
         if (sort !in SORTS || copyStatus !in COPY_STATUSES) return false
-        if (listOf(correspondentId, documentTypeId, tagId).any { it.isNotEmpty() && !isUuid(it) }) return false
+        if (listOf(correspondentId, documentTypeId, tagId, customFieldId).any { it.isNotEmpty() && !isUuid(it) }) return false
+        val custom = listOf(customValue, customMin, customMax)
+        if (customFieldId.isEmpty() && custom.any { it.isNotBlank() }) return false
+        if (custom.any { it.trim().length > 500 }) return false
+        if (customValue.isNotBlank() && (customMin.isNotBlank() || customMax.isNotBlank())) return false
         val from = parseDate(dateFrom) ?: if (dateFrom.isNotBlank()) return false else null
         val to = parseDate(dateTo) ?: if (dateTo.isNotBlank()) return false else null
         return from == null || to == null || !from.isAfter(to)
@@ -54,6 +67,12 @@ internal fun nativeListPath(view: String, search: String, cursor: String, filter
         if (selected.correspondentId.isNotEmpty()) params += "correspondent_id=${encode(selected.correspondentId)}"
         if (selected.documentTypeId.isNotEmpty()) params += "document_type_id=${encode(selected.documentTypeId)}"
         if (selected.tagId.isNotEmpty()) params += "tag_id=${encode(selected.tagId)}"
+        if (selected.customFieldId.isNotEmpty()) {
+            params += "custom_field_id=${encode(selected.customFieldId)}"
+            if (selected.customValue.isNotEmpty()) params += "custom_value=${encode(selected.customValue)}"
+            if (selected.customMin.isNotEmpty()) params += "custom_min=${encode(selected.customMin)}"
+            if (selected.customMax.isNotEmpty()) params += "custom_max=${encode(selected.customMax)}"
+        }
     }
     if (cursor.isNotEmpty()) params += "cursor=${encode(cursor)}"
     return "/api/documents?${params.joinToString("&")}"
@@ -64,14 +83,73 @@ internal data class NativeLibraryChoices(
     val correspondents: List<NativeFilingItem> = emptyList(),
     val documentTypes: List<NativeFilingItem> = emptyList(),
     val tags: List<NativeFilingItem> = emptyList(),
+    val customFields: List<NativeCustomField> = emptyList(),
 )
 
-/** Drops a chosen sender, type, or tag that no longer exists in this account (deleted, or another account's). */
-internal fun NativeLibraryFilters.keepKnown(choices: NativeLibraryChoices): NativeLibraryFilters = copy(
-    correspondentId = correspondentId.takeIf { id -> choices.correspondents.any { it.id == id } }.orEmpty(),
-    documentTypeId = documentTypeId.takeIf { id -> choices.documentTypes.any { it.id == id } }.orEmpty(),
-    tagId = tagId.takeIf { id -> choices.tags.any { it.id == id } }.orEmpty(),
-)
+/** Drops a chosen sender, type, tag, or custom field that no longer exists in this account (deleted, or another account's). */
+internal fun NativeLibraryFilters.keepKnown(choices: NativeLibraryChoices): NativeLibraryFilters {
+    val kept = copy(
+        correspondentId = correspondentId.takeIf { id -> choices.correspondents.any { it.id == id } }.orEmpty(),
+        documentTypeId = documentTypeId.takeIf { id -> choices.documentTypes.any { it.id == id } }.orEmpty(),
+        tagId = tagId.takeIf { id -> choices.tags.any { it.id == id } }.orEmpty(),
+    )
+    return if (customFieldId.isEmpty() || choices.customFields.any { it.id == customFieldId }) kept else kept.withCustomField("")
+}
+
+/** Choosing another custom field (or none) starts with no value, as in the PWA. */
+internal fun NativeLibraryFilters.withCustomField(id: String): NativeLibraryFilters =
+    copy(customFieldId = id, customValue = "", customMin = "", customMax = "")
+
+/** An exact value replaces a range and a range replaces an exact value, as in the PWA. */
+internal fun NativeLibraryFilters.withCustomValue(value: String): NativeLibraryFilters =
+    if (value.isNotEmpty()) copy(customValue = value, customMin = "", customMax = "") else copy(customValue = "")
+
+internal fun NativeLibraryFilters.withCustomRange(min: String, max: String): NativeLibraryFilters =
+    copy(customMin = min, customMax = max, customValue = if (min.isNotEmpty() || max.isNotEmpty()) "" else customValue)
+
+internal enum class NativeCustomFilterProblem { FIELD_MISSING, EXACT_AND_RANGE, VALUE, RANGE_KIND, RANGE_ORDER }
+
+/** [filters] is ready to send (a number with a decimal comma gets a dot), or [problem] says what to fix. */
+internal data class NativeCustomFilterCheck(val filters: NativeLibraryFilters?, val problem: NativeCustomFilterProblem?)
+
+/**
+ * Mirrors the server's custom-field filter rules (normalize_filter_value / normalize_filter_range): yes or no for
+ * a yes/no field, text up to 500 characters, numbers and dates checked like stored values, and ranges only for
+ * numbers and dates, start not after end. [field] is the chosen definition, or null when it is not known.
+ */
+internal fun nativeCheckCustomFilter(filters: NativeLibraryFilters, field: NativeCustomField?): NativeCustomFilterCheck {
+    val selected = filters.normalized()
+    fun bad(problem: NativeCustomFilterProblem) = NativeCustomFilterCheck(null, problem)
+    if (selected.customFieldId.isEmpty()) return NativeCustomFilterCheck(selected.withCustomField(""), null)
+    if (field == null || field.id != selected.customFieldId) return bad(NativeCustomFilterProblem.FIELD_MISSING)
+    val value = selected.customValue
+    val min = selected.customMin
+    val max = selected.customMax
+    if (value.isNotEmpty() && (min.isNotEmpty() || max.isNotEmpty())) return bad(NativeCustomFilterProblem.EXACT_AND_RANGE)
+    if (listOf(value, min, max).any { it.length > 500 }) return bad(NativeCustomFilterProblem.VALUE)
+    return when (field.kind) {
+        "boolean", "text" -> when {
+            min.isNotEmpty() || max.isNotEmpty() -> bad(NativeCustomFilterProblem.RANGE_KIND)
+            field.kind == "boolean" && value.isNotEmpty() && value.lowercase() !in setOf("yes", "no", "true", "false") ->
+                bad(NativeCustomFilterProblem.VALUE)
+            else -> NativeCustomFilterCheck(selected, null)
+        }
+        "number", "date" -> {
+            fun checked(raw: String): String? = if (raw.isEmpty()) "" else
+                nativeCheckCustomField(field.kind, raw).takeIf { it.problem == null }?.value?.toString()
+            val exact = checked(value) ?: return bad(NativeCustomFilterProblem.VALUE)
+            val low = checked(min) ?: return bad(NativeCustomFilterProblem.VALUE)
+            val high = checked(max) ?: return bad(NativeCustomFilterProblem.VALUE)
+            if (low.isNotEmpty() && high.isNotEmpty()) {
+                val reversed = if (field.kind == "number") java.math.BigDecimal(low) > java.math.BigDecimal(high)
+                    else LocalDate.parse(low).isAfter(LocalDate.parse(high))
+                if (reversed) return bad(NativeCustomFilterProblem.RANGE_ORDER)
+            }
+            NativeCustomFilterCheck(selected.copy(customValue = exact, customMin = low, customMax = high), null)
+        }
+        else -> bad(NativeCustomFilterProblem.VALUE)
+    }
+}
 
 /** "Parent › Child" labels for nested tags, sorted by that label; a broken or looping parent chain stops safely. */
 internal fun nativeTagPaths(tags: List<NativeFilingItem>): List<NativeFilingItem> {

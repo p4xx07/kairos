@@ -42,7 +42,22 @@ internal data class NativeDocument(
     val tags: List<NativeFilingItem> = emptyList(),
     val paymentNotices: List<NativePaymentNotice> = emptyList(),
     val asn: Long? = null, val isSplitSource: Boolean = false, val versionNumber: Int = 0,
+    /** Inbox details: OCR error, a partly-readable warning, and an exact copy of another document. */
+    val error: String = "", val warning: String = "", val processingWarning: String = "",
+    val warningReviewed: Boolean = false, val duplicateOfTitle: String = "", val duplicateOf: Boolean = false,
+    val duplicateReviewed: Boolean = false,
+    /** Shared with me: the owner's username. */
+    val sharedBy: String = "",
 ) {
+    /** A processed document with a caveat the owner has not checked yet (the PWA's hasOpenWarning). */
+    val openWarning: Boolean get() = processingWarning.isNotBlank() && !warningReviewed
+
+    /** An exact copy of another document that nobody has reviewed. */
+    val openCopy: Boolean get() = duplicateOf && !duplicateReviewed
+
+    /** Not waiting for or in OCR. */
+    val settled: Boolean get() = status != "pending" && status != "processing"
+
     fun patch(draft: NativeDocumentDraft): JSONObject {
         require(access != "view") { "Document is read-only" }
         val body = JSONObject().put("base_version", editVersion)
@@ -76,7 +91,11 @@ internal data class NativeDocument(
             json.optJSONObject("document_type")?.let(NativeFilingItem::fromJson),
             NativeFilingItem.list(json, "tags"), NativePaymentNotice.list(json),
             if (json.isNull("asn") || !json.has("asn")) null else json.optLong("asn").takeIf { it > 0 },
-            json.optBoolean("is_split_source"), json.optInt("version_number"))
+            json.optBoolean("is_split_source"), json.optInt("version_number"),
+            json.text("error"), json.text("warning"), json.text("processing_warning"),
+            json.text("processing_warning_reviewed_at").isNotBlank(),
+            json.optJSONObject("duplicate_of")?.text("title").orEmpty(), json.optJSONObject("duplicate_of") != null,
+            json.text("duplicate_reviewed_at").isNotBlank(), json.text("shared_by"))
     }
 }
 
@@ -100,14 +119,14 @@ internal fun nativeAsnCheck(text: String): NativeAsnCheck {
     return if (value in 1..999_999_999) NativeAsnCheck(true, value) else NativeAsnCheck(false, null)
 }
 
-internal data class NativePage(val documents: List<NativeDocument>, val nextCursor: String) {
+internal data class NativePage(val documents: List<NativeDocument>, val nextCursor: String, val suggestion: String = "") {
     companion object {
         fun fromJson(json: JSONObject): NativePage {
             val array = json.optJSONArray("documents")
             val documents = (0 until (array?.length() ?: 0)).mapNotNull { index ->
                 array?.optJSONObject(index)?.let(NativeDocument::fromJson)
             }
-            return NativePage(documents, json.text("next_cursor"))
+            return NativePage(documents, json.text("next_cursor"), json.text("suggestion").trim().take(200))
         }
     }
 }

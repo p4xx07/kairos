@@ -70,6 +70,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.input.ImeAction
@@ -110,6 +111,9 @@ class NativeActivity : ComponentActivity() {
     private val review by lazy { NativePhotoReview(this, shared, ::photosQueued, ::photosCancelled, ::photosIdle) }
     private val qrReader by lazy {
         NativeQrReader(this, api, state, NativeNoticeQueue(filesDir), ::openDocumentAt) { reloadList(state.view) }
+    }
+    private val libraryActions by lazy {
+        NativeLibraryWork(api, state, this, ::showList, ::reloadList) { loadSavedViews(previews = false) }
     }
     private var systemBarsDark: Boolean? = null
     private var listGeneration = 0
@@ -195,7 +199,7 @@ class NativeActivity : ComponentActivity() {
                 ::openOverviewDocument, ::openSavedViews, { loadSavedViews(previews = false) }, ::saveCurrentView,
                 ::setSavedViewPinned, ::deleteSavedView), extras, filing, account,
             NativeSettingsActions(::openSettings, ::closeSettings, ::setTheme, ::setLanguage, ::setSystemBars), review,
-            qrReader, automation, emailDocument, sharing, pages, paper, copyActions) }
+            qrReader, automation, emailDocument, sharing, pages, paper, copyActions, libraryActions, ::exportSelected) }
         if (api.origin.isNotEmpty()) refreshSession()
         if (shared.pending("", "").isNotEmpty()) state.notice = getString(R.string.share_queued)
         // Photos waiting for review were copied durably; reopen them after a restart or recreation.
@@ -489,6 +493,10 @@ class NativeActivity : ComponentActivity() {
 
     private fun loadList(view: String, keepSelection: Boolean) {
         if (!keepSelection || view != state.view || state.search != state.appliedSearch) clearSelection()
+        val work = state.libraryWork
+        if (view == "shared" && (view != state.view || !work.sharedChipsLoaded)) libraryActions.loadSharedChips()
+        if (view == "documents") libraryActions.checkSemantic()
+        work.suggestion = ""
         listGeneration += 1
         state.detailReturn = "list"
         state.view = view
@@ -510,7 +518,8 @@ class NativeActivity : ComponentActivity() {
     }
 
     private fun loadPage(view: String, search: String, cursor: String, generation: Int, append: Boolean) {
-        val path = nativeListPath(view, search, cursor, state.libraryFilters)
+        val path = if (view == "shared") nativeSharedListPath(search, cursor, state.libraryWork.sharedChip)
+            else nativeListPath(view, search, cursor, state.libraryFilters)
         api.async({ api.request(path) }) { result ->
             if (generation != listGeneration) return@async
             state.busy = false
@@ -519,6 +528,7 @@ class NativeActivity : ComponentActivity() {
                 val next = NativePage.fromJson(response)
                 state.documents = if (append) appendNativePage(state.documents, next) else next.documents
                 state.nextCursor = next.nextCursor
+                if (!append) state.libraryWork.suggestion = next.suggestion.takeIf { it != search.trim() }.orEmpty()
             }.onFailure { state.error = it.message ?: "Could not load documents" }
         }
     }
@@ -621,7 +631,8 @@ class NativeActivity : ComponentActivity() {
         api.async({
             NativeLibraryChoices(NativeFilingItem.list(api.request("/api/correspondents"), "correspondents"),
                 NativeFilingItem.list(api.request("/api/document-types"), "document_types"),
-                nativeTagPaths(NativeFilingItem.list(api.request("/api/tags"), "tags")))
+                nativeTagPaths(NativeFilingItem.list(api.request("/api/tags"), "tags")),
+                NativeCustomField.list(api.request("/api/custom-fields")))
         }) { result ->
             if (generation != libraryChoicesGeneration || account != accountGeneration) return@async
             state.libraryChoicesLoading = false
@@ -816,6 +827,7 @@ class NativeActivity : ComponentActivity() {
                     "application/pdf" -> "pdf"
                     "image/png" -> "png"
                     "image/jpeg" -> "jpg"
+                    "application/zip" -> "zip"
                     else -> ""
                 }
                 val name = if (extension.isEmpty() || fileName.endsWith(".$extension", ignoreCase = true)) fileName
@@ -1021,9 +1033,32 @@ class NativeActivity : ComponentActivity() {
             NativeBulkAction.RetryOcr -> if (count == 0) getString(R.string.bulk_ocr_none) else
                 resources.getQuantityString(R.plurals.bulk_ocr_started, count, count) +
                     if (result.skipped > 0) " " + resources.getQuantityString(R.plurals.bulk_ocr_skipped, result.skipped, result.skipped) else ""
+            NativeBulkAction.RebuildPdf -> if (count == 0) getString(R.string.bulk_ocr_none) else
+                resources.getQuantityString(R.plurals.bulk_rebuild_started, count, count) +
+                    if (result.skipped > 0) " " + resources.getQuantityString(R.plurals.bulk_ocr_skipped, result.skipped, result.skipped) else ""
+            is NativeBulkAction.SetDate -> action.date?.let {
+                resources.getQuantityString(R.plurals.bulk_date_set_done, count, it, count)
+            } ?: resources.getQuantityString(R.plurals.bulk_date_cleared, count, count)
+            NativeBulkAction.LearnedFiling -> if (count == 0) getString(R.string.bulk_learned_none) else
+                resources.getQuantityString(R.plurals.bulk_learned_done, count, result.assignments, count) +
+                    if (result.skipped > 0) " " + resources.getQuantityString(R.plurals.bulk_learned_skipped, result.skipped, result.skipped) else ""
             NativeBulkAction.Trash -> resources.getQuantityString(R.plurals.bulk_trashed, count, count)
             NativeBulkAction.Merge -> getString(R.string.bulk_merge_created, result.title)
         }
+    }
+
+    /** "Export selected": one ZIP from the server, then the system save dialog. The selection stays. */
+    private fun exportSelected() {
+        val selected = state.selectedIds
+        if (!state.selectionMode || state.view != "documents" || state.bulkBusy) return
+        val path = try { nativeExportPath(selected) } catch (_: IllegalArgumentException) {
+            state.error = getString(R.string.bulk_export_too_many)
+            return
+        }
+        state.bulkStep = ""
+        state.notice = ""
+        saveDownload({ api.download(path, "application/zip,application/json", setOf("application/zip"), 1024L * 1024 * 1024) },
+            "ripiano-documents.zip")
     }
 
     /** Light or dark status and navigation bar icons over the app's own background, drawn edge to edge. */
@@ -1148,7 +1183,6 @@ class NativeActivity : ComponentActivity() {
         state.search = applied.search
         state.libraryFilters = applied.filters
         val parts = mutableListOf(getString(R.string.saved_view_opened, view.name))
-        if (NativeSavedViewGap.CUSTOM_FIELD in applied.gaps) parts += getString(R.string.saved_view_gap_custom_field)
         if (NativeSavedViewGap.OTHER_PERSON_FILING in applied.gaps) parts += getString(R.string.saved_view_gap_shared_filing)
         if (NativeSavedViewGap.INVALID in applied.gaps) parts += getString(R.string.saved_view_gap_invalid)
         showList("documents")
@@ -1291,6 +1325,7 @@ class NativeActivity : ComponentActivity() {
         state.noteDraft = ""
         state.extras = NativeExtrasState()
         state.bundle = NativeBundleState()
+        state.libraryWork = NativeLibraryWorkState()
         state.filing = NativeFilingState()
         state.security = NativeSecurityState()
         state.people = NativePeopleState()
@@ -1426,6 +1461,7 @@ internal class NativeState {
     var qr by mutableStateOf<NativeQrState?>(null)
     var pendingNotices by mutableIntStateOf(0)
     var bundle by mutableStateOf(NativeBundleState())
+    var libraryWork by mutableStateOf(NativeLibraryWorkState())
 }
 
 
@@ -1479,6 +1515,8 @@ private fun NativeApp(
     pages: NativePagesActions,
     paper: NativePaperManager,
     copyActions: NativeCopyActions,
+    libraryActions: NativeLibraryWork,
+    exportSelected: () -> Unit,
 ) {
     val colors = nativeRipianoColors(state.theme, isSystemInDarkTheme())
     LaunchedEffect(colors.dark) { settings.systemBars(colors.dark) }
@@ -1531,7 +1569,7 @@ private fun NativeApp(
                         if (step == "bundle") sharing.openBundle(state.selectedIds)
                         state.bulkStep = step
                     }, onRetryChoices = retryLibraryChoices,
-                    onRun = runBulk, onDismiss = { state.bulkStep = "" })
+                    onRun = runBulk, onExport = exportSelected, onDismiss = { state.bulkStep = "" })
                 state.qr?.let { if (state.screen == "list" || state.screen == "detail") QrResultDialog(it, qrReader) }
                 if (review.session != null) PhotoReviewScreen(review, Modifier.weight(1f))
                 else when (state.screen) {
@@ -1572,88 +1610,78 @@ private fun NativeApp(
                     }
                     "list" -> {
                         BackHandler(enabled = state.selectionMode) { if (!state.bulkBusy) clearSelection() }
+                        val work = state.libraryWork
+                        // With large text the header actions stack and everything above the list scrolls with it.
+                        val fontScale = LocalDensity.current.fontScale
+                        val largeText = fontScale >= NATIVE_LARGE_TEXT_SCALE
                         Column(Modifier.weight(1f)) {
                             if (state.selectionMode) LibrarySelectionBar(state.selectedIds.size,
                                 state.documents.count { it.access == "owner" }, state.bulkBusy,
                                 selectLoaded, openBulkActions, clearSelection)
-                            else Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp),
-                                verticalAlignment = Alignment.CenterVertically) {
-                                Text(stringResource(R.string.archive), style = MaterialTheme.typography.headlineMedium,
-                                    fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-                                IconButton(overviewActions.open, Modifier.size(48.dp)) {
-                                    Icon(painterResource(R.drawable.nav_dashboard), contentDescription = stringResource(R.string.overview))
+                            else LibraryHeader(state, largeText, overviewActions.open, { reloadList(state.view) }) {
+                                DropdownMenu(state.menuOpen, onDismissRequest = { state.menuOpen = false }) {
+                                    DropdownMenuItem(text = { Text(stringResource(R.string.filing_manage_title)) },
+                                        onClick = { state.menuOpen = false; filing.open() })
+                                    DropdownMenuItem(text = { Text(stringResource(R.string.security_title)) },
+                                        onClick = { state.menuOpen = false; account.openSecurity() })
+                                    if (account.access.people) DropdownMenuItem(text = { Text(stringResource(R.string.people_title)) },
+                                        onClick = { state.menuOpen = false; account.openPeople() })
+                                    DropdownMenuItem(text = { Text(stringResource(R.string.automation_title)) },
+                                        onClick = { state.menuOpen = false; automation.open() })
+                                    DropdownMenuItem(text = { Text(stringResource(R.string.paper_archive_title)) },
+                                        onClick = { state.menuOpen = false; paper.open() })
+                                    DropdownMenuItem(text = { Text(stringResource(R.string.work_title)) },
+                                        onClick = { state.menuOpen = false; account.openWork() })
+                                    DropdownMenuItem(text = { Text(stringResource(R.string.settings_title)) },
+                                        onClick = { state.menuOpen = false; settings.open() })
+                                    DropdownMenuItem(text = { Text(stringResource(R.string.sign_out)) },
+                                        onClick = { state.menuOpen = false; signOut() })
                                 }
-                                TextButton({ reloadList(state.view) }) { Text(stringResource(R.string.refresh)) }
-                                Box {
-                                    IconButton({ state.menuOpen = true }, Modifier.size(48.dp)) {
-                                        Icon(painterResource(R.drawable.nav_more_vert),
-                                            contentDescription = stringResource(R.string.more_options))
-                                    }
-                                    DropdownMenu(state.menuOpen, onDismissRequest = { state.menuOpen = false }) {
-                                        DropdownMenuItem(text = { Text(stringResource(R.string.filing_manage_title)) },
-                                            onClick = { state.menuOpen = false; filing.open() })
-                                        DropdownMenuItem(text = { Text(stringResource(R.string.security_title)) },
-                                            onClick = { state.menuOpen = false; account.openSecurity() })
-                                        if (account.access.people) DropdownMenuItem(text = { Text(stringResource(R.string.people_title)) },
-                                            onClick = { state.menuOpen = false; account.openPeople() })
-                                        DropdownMenuItem(text = { Text(stringResource(R.string.automation_title)) },
-                                            onClick = { state.menuOpen = false; automation.open() })
-                                        DropdownMenuItem(text = { Text(stringResource(R.string.paper_archive_title)) },
-                                            onClick = { state.menuOpen = false; paper.open() })
-                                        DropdownMenuItem(text = { Text(stringResource(R.string.work_title)) },
-                                            onClick = { state.menuOpen = false; account.openWork() })
-                                        DropdownMenuItem(text = { Text(stringResource(R.string.settings_title)) },
-                                            onClick = { state.menuOpen = false; settings.open() })
-                                        DropdownMenuItem(text = { Text(stringResource(R.string.sign_out)) },
-                                            onClick = { state.menuOpen = false; signOut() })
+                            }
+                            LazyColumn(Modifier.fillMaxWidth().weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                item(key = "intake") {
+                                    LibraryIntakeRow(state.intakeBusy, fontScale >= NATIVE_INTAKE_GRID_SCALE, startScan, pickFiles, pickPhotos) {
+                                        ReadQrButton(qrReader::scan, it)
                                     }
                                 }
-                            }
-                            Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                // Narrow padding keeps four actions readable on a ~410dp-wide phone in both languages.
-                                val intakePadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp)
-                                Button(startScan, Modifier.weight(1f), enabled = !state.intakeBusy,
-                                    contentPadding = intakePadding) {
-                                    Text(stringResource(R.string.scan_pages), textAlign = TextAlign.Center)
+                                item(key = "search") {
+                                    Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp)) {
+                                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                                            OutlinedTextField(state.search, { state.search = it.take(200) }, Modifier.weight(1f),
+                                                label = { Text(stringResource(if (state.view == "shared") R.string.shared_search
+                                                    else R.string.search_documents)) }, singleLine = true,
+                                                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                                                keyboardActions = KeyboardActions(onSearch = { showList(state.view) }))
+                                            TextButton({ showList(state.view) }, Modifier.heightIn(min = 48.dp)) {
+                                                Text(stringResource(R.string.search))
+                                            }
+                                        }
+                                        if (state.view == "documents") {
+                                            if (nativeMeaningSearch(work.semanticAvailable, state.search, state.libraryFilters.sort))
+                                                Text(stringResource(R.string.search_meaning_on), style = MaterialTheme.typography.bodySmall,
+                                                    color = Tone.muted)
+                                            SearchTips(work, state.search) { state.search = it }
+                                        }
+                                        if (work.suggestion.isNotBlank() && !state.busy && state.documents.isEmpty())
+                                            TextButton(libraryActions::useSuggestion, Modifier.heightIn(min = 48.dp)) {
+                                                Text(stringResource(R.string.search_did_you_mean, work.suggestion))
+                                            }
+                                        if (state.view == "shared") SharedChipsRow(work, !state.busy, libraryActions::chooseChip)
+                                    }
                                 }
-                                OutlinedButton(pickFiles, Modifier.weight(1f), enabled = !state.intakeBusy,
-                                    contentPadding = intakePadding) {
-                                    Text(stringResource(R.string.add_pdfs), textAlign = TextAlign.Center)
+                                if (state.view == "documents") item(key = "filters") {
+                                    LibraryFilterRow(state.libraryFilters != NativeLibraryFilters(), state.selectionMode,
+                                        state.documents.any { it.access == "owner" }, openLibraryFilters,
+                                        overviewActions.openSaved) { enterSelection(null) }
                                 }
-                                OutlinedButton(pickPhotos, Modifier.weight(1f), enabled = !state.intakeBusy,
-                                    contentPadding = intakePadding) {
-                                    Text(stringResource(R.string.add_photos), textAlign = TextAlign.Center)
+                                if (state.busy) item(key = "loading") { Text(stringResource(R.string.loading), Modifier.padding(24.dp)) }
+                                else if (state.documents.isEmpty() && state.error.isBlank()) item(key = "empty") {
+                                    Text(stringResource(
+                                        if (state.appliedSearch.isNotBlank() || (state.view == "shared" && work.sharedChip != null) ||
+                                            (state.view == "documents" && state.libraryFilters != NativeLibraryFilters()))
+                                            R.string.no_matching_documents else R.string.no_documents), Modifier.padding(24.dp))
                                 }
-                                ReadQrButton(qrReader::scan)
-                            }
-                            Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically) {
-                                OutlinedTextField(state.search, { state.search = it }, Modifier.weight(1f),
-                                    label = { Text(stringResource(R.string.search_documents)) }, singleLine = true,
-                                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                                    keyboardActions = KeyboardActions(onSearch = { showList(state.view) }))
-                                TextButton({ showList(state.view) }) { Text(stringResource(R.string.search)) }
-                            }
-                            if (state.view == "documents") Row(Modifier.padding(horizontal = 20.dp),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                verticalAlignment = Alignment.CenterVertically) {
-                                FilterChip(
-                                    selected = state.libraryFilters != NativeLibraryFilters(),
-                                    onClick = openLibraryFilters, enabled = !state.selectionMode,
-                                    label = { Text(stringResource(R.string.library_filters)) })
-                                if (!state.selectionMode) TextButton(overviewActions.openSaved) {
-                                    Text(stringResource(R.string.saved_views))
-                                }
-                                if (!state.selectionMode && state.documents.any { it.access == "owner" })
-                                    TextButton({ enterSelection(null) }) { Text(stringResource(R.string.bulk_select)) }
-                            }
-                            if (state.busy) Text(stringResource(R.string.loading), Modifier.padding(24.dp))
-                            else if (state.documents.isEmpty() && state.error.isBlank()) Text(stringResource(
-                                if (state.appliedSearch.isNotBlank() ||
-                                    (state.view == "documents" && state.libraryFilters != NativeLibraryFilters()))
-                                    R.string.no_matching_documents else R.string.no_documents), Modifier.padding(24.dp))
-                            else LazyColumn(Modifier.fillMaxWidth().weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                                items(state.documents, key = { it.id }) { document ->
+                                else items(state.documents, key = { it.id }) { document ->
                                     val cardModifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp)
                                     if (state.view == "trash") {
                                         Card(modifier = cardModifier, shape = RoundedCornerShape(18.dp),
@@ -1691,41 +1719,24 @@ private fun NativeApp(
                                                 }
                                             }
                                         }
-                                    } else Card(onClick = { showDocument(document.id) }, modifier = cardModifier,
-                                        shape = RoundedCornerShape(18.dp),
-                                        colors = CardDefaults.cardColors(containerColor = Tone.card)) {
-                                        Column(Modifier.padding(18.dp)) {
-                                            Text(document.title, fontWeight = FontWeight.SemiBold,
-                                                style = MaterialTheme.typography.titleMedium)
-                                            if (document.date.isNotBlank()) Text(document.date,
-                                                style = MaterialTheme.typography.bodySmall, color = Tone.muted)
-                                            if (document.snippet.isNotBlank()) Text(document.snippet,
-                                                style = MaterialTheme.typography.bodyMedium, maxLines = 2)
-                                        }
-                                    }
+                                    } else WorkDocumentCard(document, state.view, work, cardModifier,
+                                        onOpen = { showDocument(document.id) },
+                                        onRun = { libraryActions.run(document, it) },
+                                        onCalendar = { libraryActions.addToCalendar(document) })
                                 }
-                                if (state.nextCursor.isNotEmpty()) item(key = "load-more") {
-                                    TextButton(loadMore, Modifier.fillMaxWidth(), enabled = !state.loadingMore) {
+                                if (state.nextCursor.isNotEmpty() && !state.busy) item(key = "load-more") {
+                                    TextButton(loadMore, Modifier.fillMaxWidth().heightIn(min = 48.dp), enabled = !state.loadingMore) {
                                         Text(stringResource(if (state.loadingMore) R.string.loading else R.string.load_more))
                                     }
                                 }
                             }
                         }
-                        NavigationBar(containerColor = Tone.card) {
-                            listOf(Triple("documents", R.string.library, R.drawable.nav_folder),
-                                Triple("exceptions", R.string.inbox, R.drawable.nav_inbox),
-                                Triple("actions", R.string.needs_action, R.drawable.nav_task_alt),
-                                Triple("shared", R.string.shared, R.drawable.nav_group),
-                                Triple("trash", R.string.trash, R.drawable.nav_delete)).forEach { (view, label, icon) ->
-                                NavigationBarItem(selected = state.view == view, enabled = !state.bulkBusy, onClick = { showList(view) },
-                                    icon = { Icon(painterResource(icon), contentDescription = null) },
-                                    label = { Text(stringResource(label)) })
-                            }
-                        }
+                        LibraryNavigationBar(state.view, !state.bulkBusy, showList)
                     }
                     "filters" -> {
                         BackHandler { state.libraryPicker = ""; state.screen = "list" }
                         val invalidFilters = stringResource(R.string.library_filters_invalid)
+                        val customMessages = NativeCustomFilterProblem.entries.associateWith { customFilterMessage(it) }
                         Column(Modifier.fillMaxSize()) {
                         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(24.dp),
                             verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -1792,6 +1803,7 @@ private fun NativeApp(
                             }
                             if (draft.tagId.isNotEmpty()) Text(stringResource(R.string.library_tag_includes_children),
                                 style = MaterialTheme.typography.bodySmall, color = Tone.accent)
+                            CustomFieldFilter(state)
                         }
                             if (state.filterError.isNotBlank()) Text(state.filterError,
                                 Modifier.padding(horizontal = 24.dp), color = Tone.danger)
@@ -1802,8 +1814,12 @@ private fun NativeApp(
                                 Text(stringResource(R.string.clear_filters))
                             }
                             Button({
-                                val selected = state.draftLibraryFilters.normalized()
-                                if (!selected.valid()) state.filterError = invalidFilters
+                                val draft = state.draftLibraryFilters.normalized()
+                                val custom = nativeCheckCustomFilter(draft,
+                                    state.libraryChoices.customFields.firstOrNull { it.id == draft.customFieldId })
+                                val selected = custom.filters
+                                if (custom.problem != null) state.filterError = customMessages.getValue(custom.problem)
+                                else if (selected == null || !selected.valid()) state.filterError = invalidFilters
                                 else {
                                     state.libraryFilters = selected
                                     state.filterError = ""
@@ -1832,10 +1848,10 @@ private fun NativeApp(
                             onManageSaved = overviewActions.openSaved)
                     }
                     "savedViews" -> {
-                        BackHandler { state.confirmDeleteView = null; state.screen = "list" }
+                        BackHandler { state.confirmDeleteView = null; state.libraryWork.edit = null; state.screen = "list" }
                         SavedViewsScreen(state, onBack = { state.screen = "list" }, onRetry = overviewActions.reloadSaved,
                             onApply = overviewActions.apply, onSave = overviewActions.save, onPin = overviewActions.pin,
-                            onDelete = overviewActions.delete)
+                            onDelete = overviewActions.delete, work = libraryActions)
                     }
                     "detail" -> {
                         BackHandler(onBack = backFromDocument)
@@ -2080,16 +2096,19 @@ private fun LibraryChoiceDialog(state: NativeState) {
     val choices = when (kind) {
         "correspondent" -> state.libraryChoices.correspondents
         "type" -> state.libraryChoices.documentTypes
+        "field" -> state.libraryChoices.customFields.map { NativeFilingItem(it.id, it.name) }
         else -> state.libraryChoices.tags
     }
     val selectedId = when (kind) {
         "correspondent" -> state.draftLibraryFilters.correspondentId
         "type" -> state.draftLibraryFilters.documentTypeId
+        "field" -> state.draftLibraryFilters.customFieldId
         else -> state.draftLibraryFilters.tagId
     }
     val title = stringResource(when (kind) {
         "correspondent" -> R.string.library_filter_sender_title
         "type" -> R.string.library_filter_type_title
+        "field" -> R.string.library_filter_field_title
         else -> R.string.library_filter_tag_title
     })
     val filtered = choices.filter { it.name.contains(state.libraryPickerSearch.trim(), ignoreCase = true) }
@@ -2097,6 +2116,8 @@ private fun LibraryChoiceDialog(state: NativeState) {
         state.draftLibraryFilters = when (kind) {
             "correspondent" -> state.draftLibraryFilters.copy(correspondentId = id)
             "type" -> state.draftLibraryFilters.copy(documentTypeId = id)
+            "field" -> if (id == state.draftLibraryFilters.customFieldId) state.draftLibraryFilters
+                else state.draftLibraryFilters.withCustomField(id)
             else -> state.draftLibraryFilters.copy(tagId = id)
         }
         state.filterError = ""
@@ -2135,7 +2156,9 @@ private fun LibraryChoiceRow(label: String, selected: Boolean, onClick: () -> Un
 
 @Composable
 private fun EntryForm(title: String, hint: String, content: @Composable () -> Unit) {
-    Column(Modifier.fillMaxWidth().padding(24.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    // Scrolls so Connect and Sign in stay reachable with large text (they fell below the screen at 2× font size).
+    Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(24.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Spacer(Modifier.height(20.dp))
         Text(title, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.SemiBold)
         Text(hint, color = Tone.muted)

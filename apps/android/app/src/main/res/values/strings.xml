@@ -279,8 +279,7 @@
     <string name="saved_view_delete_help">The documents stay as they are. Only the saved search is removed.</string>
     <string name="saved_view_deleted">%1$s deleted. The current Library results are unchanged.</string>
     <string name="saved_view_delete_failed">Could not delete saved search</string>
-    <string name="saved_view_gap_custom_field">Its custom field filter is not available in the app yet, so it was left out.</string>
-    <string name="saved_view_gap_shared_filing">Its sender, type, or tag filters belong to the person who shared it, so they were left out.</string>
+    <string name="saved_view_gap_shared_filing">Its sender, type, tag, or custom field filters belong to the person who shared it, so they were left out.</string>
     <string name="saved_view_gap_invalid">Some of its filters are no longer valid and were left out.</string>
     <string name="saved_view_summary_search">“%1$s”</string>
     <string name="saved_view_summary_dates">%1$s – %2$s</string>
@@ -1769,4 +1768,116 @@
     <string name="label_print_failed">Could not start printing</string>
     <string name="label_share_failed">No app can share the code</string>
     <string name="label_location_brand">location</string>
+    <!-- Library and daily-work remainder -->
+    <string name="bulk_date">Change document date</string>
+    <string name="bulk_date_set">Set date</string>
+    <plurals name="bulk_date_clear">
+        <item quantity="one">Clear the date of %1$d document</item>
+        <item quantity="other">Clear the date of %1$d documents</item>
+    </plurals>
+    <plurals name="bulk_date_set_done">
+        <item quantity="one">Set document date to %1$s for %2$d document.</item>
+        <item quantity="other">Set document date to %1$s for %2$d documents.</item>
+    </plurals>
+    <plurals name="bulk_date_cleared">
+        <item quantity="one">Cleared document date for %1$d document.</item>
+        <item quantity="other">Cleared document date for %1$d documents.</item>
+    </plurals>
+    <string name="bulk_learned">File with local model</string>
+    <string name="bulk_learned_help">Try the local model on selected ready documents. It fills empty sender/type fields and adds up to 3 tags only when its confidence checks pass. Your choices stay in place. This does not turn on automatic filing for future documents.</string>
+    <plurals name="bulk_learned_button">
+        <item quantity="one">File %1$d selected</item>
+        <item quantity="other">File %1$d selected</item>
+    </plurals>
+    <plurals name="bulk_learned_done">
+        <item quantity="one">The local model added %1$d filing details to %2$d document.</item>
+        <item quantity="other">The local model added %1$d filing details to %2$d documents.</item>
+    </plurals>
+    <plurals name="bulk_learned_skipped">
+        <item quantity="one">%1$d still selected with no new confident change.</item>
+        <item quantity="other">%1$d still selected with no new confident change.</item>
+    </plurals>
+    <string name="bulk_learned_none">No selected documents received a confident new filing detail. File a few examples yourself, then use Learn now in Automation.</string>
+    <string name="bulk_rebuild_pdf">Rebuild searchable PDFs</string>
+    <plurals name="bulk_rebuild_started">
+        <item quantity="one">Started rebuilding %1$d searchable PDF.</item>
+        <item quantity="other">Started rebuilding %1$d searchable PDFs.</item>
+    </plurals>
+    <string name="bulk_export">Export selected</string>
+    <string name="bulk_export_help">Download originals, searchable PDFs, OCR text, and metadata in one ZIP. Select up to 20 documents.</string>
+    <string name="bulk_export_too_many">Choose 20 or fewer documents for one export.</string>
+    <plurals name="bulk_export_button">
+        <item quantity="one">Download %1$d document</item>
+        <item quantity="other">Download %1$d documents</item>
+    </plurals>
+    <string name="daily_ocr_restarted">OCR started again.</string>
+    <string name="daily_warning_checked">%1$s marked as checked.</string>
+    <string name="daily_copy_kept">Both copies kept.</string>
+    <string name="daily_copy_trashed">%1$s moved to Trash.</string>
+    <string name="daily_done">%1$s marked as done.</string>
+    <string name="daily_action_failed">Could not change this document</string>
+    <string name="daily_no_calendar">No calendar app is available</string>
+    <string name="daily_due">Due %1$s</string>
+    <string name="daily_no_due">No due date</string>
+    <string name="daily_ocr_failed">OCR failed: %1$s</string>
+    <string name="daily_unknown_error">unknown error</string>
+    <string name="daily_processing">Waiting for OCR…</string>
+    <string name="daily_partly_readable">Partly readable. Check the pages.</string>
+    <string name="daily_exact_copy">Exact copy of %1$s</string>
+    <string name="daily_retry_ocr">Try OCR again</string>
+    <string name="daily_mark_checked">Mark as checked</string>
+    <string name="daily_keep_both">Keep both</string>
+    <string name="daily_trash_copy">Move copy to Trash</string>
+    <string name="daily_mark_done">Done</string>
+    <string name="daily_action_for">%1$s: %2$s</string>
+    <string name="daily_calendar">Add to calendar</string>
+    <string name="daily_calendar_for">Add %1$s to calendar</string>
+    <string name="shared_search">Search shared documents</string>
+    <string name="shared_filters">Shared filters</string>
+    <string name="shared_kind_saved_view">Saved search</string>
+    <string name="shared_chip_description">%1$s %2$s, shared by %3$s</string>
+    <string name="shared_by_person">Shared by %1$s</string>
+    <string name="shared_can_edit">Can edit</string>
+    <string name="search_tips">Search tips</string>
+    <string name="search_tips_hide">Hide search tips</string>
+    <string name="search_tips_examples">Use tag:tax, sender:"City office", date:%1$s, or is:untagged (no tags).</string>
+    <string name="search_tips_more">You can also search by title:, text:, note:, type:, sticker:, added:, or is:tagged. Combine fields and ordinary words to narrow results.</string>
+    <string name="search_tips_other_language">Italian field names work too (etichetta:, mittente:, data:…).</string>
+    <string name="search_tips_add">Add %1$s to the search</string>
+    <string name="search_meaning_on">Search by meaning is on: results also include documents with a similar meaning.</string>
+    <string name="search_did_you_mean">Did you mean “%1$s”?</string>
+    <string name="library_custom_field">Custom detail</string>
+    <string name="library_filter_field_title">Filter by custom detail</string>
+    <string name="library_custom_none">No custom details yet. Add them in Tags &amp; filing.</string>
+    <string name="library_custom_any_value">Any value</string>
+    <string name="library_custom_contains">%1$s contains</string>
+    <string name="library_custom_number_hint">A number, such as 12.50</string>
+    <string name="library_custom_exactly">%1$s exactly</string>
+    <string name="library_custom_or_range">Or choose a range:</string>
+    <string name="library_custom_from">%1$s from</string>
+    <string name="library_custom_to">%1$s to</string>
+    <string name="library_custom_missing">Choose the custom detail again; it was not found.</string>
+    <string name="library_custom_exact_or_range">Use an exact value or a range, not both.</string>
+    <string name="library_custom_bad_value">Check the custom detail value.</string>
+    <string name="library_custom_range_kind">Ranges work only for number and date details.</string>
+    <string name="library_custom_range_order">The range start must be before its end.</string>
+    <string name="saved_view_rename">Rename</string>
+    <string name="saved_view_update">Update with current filters</string>
+    <string name="saved_view_share">Share</string>
+    <string name="saved_view_action_for">%1$s: %2$s</string>
+    <string name="saved_view_rename_title">Rename “%1$s”</string>
+    <string name="saved_view_renamed">Renamed to %1$s.</string>
+    <string name="saved_view_update_title">Update “%1$s”?</string>
+    <string name="saved_view_update_help">Its search and filters will be replaced by the current Library search and filters. The name and Overview pin stay.</string>
+    <string name="saved_view_update_now">Current search: %1$s</string>
+    <string name="saved_view_updated">%1$s now uses the current filters.</string>
+    <string name="saved_view_share_title">Share “%1$s”</string>
+    <string name="saved_view_share_help">People you share with see this saved search under Shared with me. It finds only documents they can open.</string>
+    <string name="saved_view_share_load_failed">Could not load who can use this saved search</string>
+    <string name="saved_view_only_you">Only you can use this saved search.</string>
+    <string name="saved_view_level_edit">Can edit</string>
+    <string name="saved_view_shared_view">%1$s can now use it.</string>
+    <string name="saved_view_shared_edit">%1$s can now use and rename it.</string>
+    <string name="saved_view_unshared">%1$s can no longer use it.</string>
+    <string name="saved_view_unshare_help">They will no longer see this saved search.</string>
 </resources>

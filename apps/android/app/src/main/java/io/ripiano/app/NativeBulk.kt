@@ -2,10 +2,13 @@ package io.ripiano.app
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.AlertDialog
@@ -55,6 +58,12 @@ internal sealed class NativeBulkAction {
     data class SetSender(val sender: NativeFilingItem?) : NativeBulkAction()
     data class SetType(val type: NativeFilingItem?) : NativeBulkAction()
     data object RetryOcr : NativeBulkAction()
+    /** Rebuild the searchable PDF of ready or failed documents. */
+    data object RebuildPdf : NativeBulkAction()
+    /** A null date clears the document date. */
+    data class SetDate(val date: String?) : NativeBulkAction()
+    /** The owner's local model fills empty sender/type and adds confident tags on the selected documents. */
+    data object LearnedFiling : NativeBulkAction()
     data object Trash : NativeBulkAction()
     /** One new PDF from the selected documents, in selection order (2–50); the sources stay unchanged. */
     data object Merge : NativeBulkAction()
@@ -79,6 +88,12 @@ internal fun nativeBulkRequest(action: NativeBulkAction, ids: List<String>): Nat
         is NativeBulkAction.SetSender -> filingRequest(body, "correspondent", action.sender)
         is NativeBulkAction.SetType -> filingRequest(body, "document_type", action.type)
         NativeBulkAction.RetryOcr -> NativeBulkRequest("/api/documents/bulk-reprocess", body.put("mode", "retry"))
+        NativeBulkAction.RebuildPdf -> NativeBulkRequest("/api/documents/bulk-reprocess", body.put("mode", "rebuild"))
+        is NativeBulkAction.SetDate -> {
+            require(action.date == null || nativeIsIsoDate(action.date)) { "Use a valid date (YYYY-MM-DD)" }
+            NativeBulkRequest("/api/documents/bulk-date", body.put("document_date", action.date ?: JSONObject.NULL))
+        }
+        NativeBulkAction.LearnedFiling -> NativeBulkRequest("/api/documents/bulk-learned-filing", body)
         NativeBulkAction.Trash -> NativeBulkRequest("/api/documents/bulk-trash", body.put("action", "trash"))
         NativeBulkAction.Merge -> {
             require(ids.size in 2..NATIVE_MERGE_LIMIT) { "Choose 2–50 documents to merge" }
@@ -93,6 +108,20 @@ private fun filingRequest(body: JSONObject, field: String, item: NativeFilingIte
         body.put("field", field).put("value_id", item?.id ?: JSONObject.NULL))
 }
 
+/** A real calendar date written as YYYY-MM-DD, as the server's bulk-date route requires. */
+internal fun nativeIsIsoDate(value: String): Boolean = Regex("\\d{4}-\\d{2}-\\d{2}").matches(value) &&
+    runCatching { java.time.LocalDate.parse(value) }.isSuccess
+
+/** The server exports 1–20 distinct owned documents per ZIP. */
+internal const val NATIVE_EXPORT_LIMIT = 20
+
+/** GET route for "Export selected": originals, searchable PDFs, OCR text, and metadata in one ZIP. */
+internal fun nativeExportPath(ids: List<String>): String {
+    require(ids.size in 1..NATIVE_EXPORT_LIMIT) { "Choose 1–20 documents" }
+    require(ids.distinct().size == ids.size && ids.all(::isBulkUuid)) { "Invalid document selection" }
+    return "/api/documents/export?" + ids.joinToString("&") { "document_ids=$it" }
+}
+
 private fun isBulkUuid(value: String) = try {
     UUID.fromString(value).toString().equals(value, ignoreCase = true)
 } catch (_: IllegalArgumentException) {
@@ -100,17 +129,26 @@ private fun isBulkUuid(value: String) = try {
 }
 
 /** Server reply: documents changed (or OCR jobs started) and, for OCR retry, the documents that were not eligible. */
-internal data class NativeBulkResult(val count: Int, val skipped: Int, val skippedIds: List<String>, val title: String = "") {
-    /** OCR retry keeps not-eligible documents selected, as the PWA does; every other action clears the selection. */
+internal data class NativeBulkResult(
+    val count: Int, val skipped: Int, val skippedIds: List<String>, val title: String = "",
+    /** Learned filing only: how many filing details the model added in total. */
+    val assignments: Int = 0,
+) {
+    /** OCR retry/rebuild and learned filing keep the documents that did not change selected, as the PWA does. */
     fun remainingSelection(selected: List<String>): List<String> = selected.filter { it in skippedIds }
 
     companion object {
         fun fromJson(action: NativeBulkAction, json: JSONObject): NativeBulkResult {
             if (action == NativeBulkAction.Merge) return NativeBulkResult(1, 0, emptyList(), json.text("title"))
-            if (action != NativeBulkAction.RetryOcr) return NativeBulkResult(json.optInt("updated"), 0, emptyList())
             val array = json.optJSONArray("skipped_ids")
             val skippedIds = (0 until (array?.length() ?: 0)).mapNotNull { array?.optString(it)?.takeIf(String::isNotBlank) }
-            return NativeBulkResult(json.optInt("scheduled"), json.optInt("skipped", skippedIds.size), skippedIds)
+            return when (action) {
+                NativeBulkAction.RetryOcr, NativeBulkAction.RebuildPdf ->
+                    NativeBulkResult(json.optInt("scheduled"), json.optInt("skipped", skippedIds.size), skippedIds)
+                NativeBulkAction.LearnedFiling -> NativeBulkResult(json.optInt("updated"),
+                    json.optInt("skipped", skippedIds.size), skippedIds, assignments = json.optInt("assignments"))
+                else -> NativeBulkResult(json.optInt("updated"), 0, emptyList())
+            }
         }
     }
 }
@@ -129,8 +167,8 @@ internal fun LibrarySelectionBar(
                     style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                 TextButton(onCancel, enabled = !busy) { Text(stringResource(R.string.cancel)) }
             }
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically) {
+            // Wraps with large text instead of pushing Actions off the screen.
+            FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedButton(onSelectLoaded, enabled = !busy && loadedCount > 0) {
                     Text(stringResource(if (loadedCount > NATIVE_BULK_LIMIT) R.string.bulk_select_first_loaded
                         else R.string.bulk_select_loaded))
@@ -148,28 +186,37 @@ internal fun LibrarySelectionBar(
 }
 
 /**
- * Bulk action dialogs. [step] is "menu", "tag-add", "tag-remove", "sender", "type", "merge", or "trash" ("bundle" has its
- * own dialog). [mergeTitles] are the selected titles in selection order, the order a merge uses.
- * Tag, sender, and type choices come from the account's Library choices.
+ * Bulk action dialogs. [step] is "menu", "tag-add", "tag-remove", "sender", "type", "date", "learned", "export", "merge",
+ * or "trash" ("bundle" has its own dialog). [mergeTitles] are the selected titles in selection order, the order a merge
+ * uses. Tag, sender, and type choices come from the account's Library choices.
  */
 @Composable
 internal fun BulkActionDialog(
     step: String, count: Int, choices: NativeLibraryChoices, choicesReady: Boolean, choicesError: String, mergeTitles: List<String>,
-    onStep: (String) -> Unit, onRetryChoices: () -> Unit, onRun: (NativeBulkAction) -> Unit, onDismiss: () -> Unit,
+    onStep: (String) -> Unit, onRetryChoices: () -> Unit, onRun: (NativeBulkAction) -> Unit, onExport: () -> Unit,
+    onDismiss: () -> Unit,
 ) {
     when (step) {
         "menu" -> AlertDialog(onDismissRequest = onDismiss,
             title = { Text(pluralStringResource(R.plurals.bulk_actions_title, count, count)) },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                // Scrolls so every action stays reachable with large text.
+                Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     listOf("tag-add" to R.string.bulk_add_tag, "tag-remove" to R.string.bulk_remove_tag,
-                        "sender" to R.string.bulk_set_sender, "type" to R.string.bulk_set_type).forEach { (next, label) ->
+                        "sender" to R.string.bulk_set_sender, "type" to R.string.bulk_set_type,
+                        "date" to R.string.bulk_date, "learned" to R.string.bulk_learned).forEach { (next, label) ->
                         TextButton({ onStep(next) }, Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
                             Text(stringResource(label), Modifier.fillMaxWidth())
                         }
                     }
                     TextButton({ onRun(NativeBulkAction.RetryOcr) }, Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
                         Text(stringResource(R.string.bulk_retry_ocr), Modifier.fillMaxWidth())
+                    }
+                    TextButton({ onRun(NativeBulkAction.RebuildPdf) }, Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                        Text(stringResource(R.string.bulk_rebuild_pdf), Modifier.fillMaxWidth())
+                    }
+                    TextButton({ onStep("export") }, Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                        Text(stringResource(R.string.bulk_export), Modifier.fillMaxWidth())
                     }
                     TextButton({ onStep("merge") }, Modifier.fillMaxWidth().heightIn(min = 48.dp), enabled = count in 2..NATIVE_MERGE_LIMIT) {
                         Text(stringResource(R.string.bulk_merge), Modifier.fillMaxWidth())
@@ -198,6 +245,52 @@ internal fun BulkActionDialog(
             confirmButton = {
                 TextButton({ onRun(NativeBulkAction.Merge) }, enabled = count in 2..NATIVE_MERGE_LIMIT) {
                     Text(pluralStringResource(R.plurals.bulk_merge_button, count, count))
+                }
+            },
+            dismissButton = { TextButton({ onStep("menu") }) { Text(stringResource(R.string.back)) } })
+        "date" -> {
+            var date by remember { mutableStateOf("") }
+            val valid = nativeIsIsoDate(date.trim())
+            AlertDialog(onDismissRequest = onDismiss,
+                title = { Text(stringResource(R.string.bulk_date)) },
+                text = {
+                    Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedTextField(date, { if (it.length <= 10) date = it }, Modifier.fillMaxWidth(),
+                            label = { Text(stringResource(R.string.document_date_label)) },
+                            supportingText = { Text(stringResource(R.string.iso_date_hint)) }, singleLine = true,
+                            isError = date.isNotBlank() && !valid)
+                        TextButton({ onRun(NativeBulkAction.SetDate(null)) }, Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                            Text(pluralStringResource(R.plurals.bulk_date_clear, count, count), Modifier.fillMaxWidth())
+                        }
+                    }
+                },
+                confirmButton = {
+                    TextButton({ onRun(NativeBulkAction.SetDate(date.trim())) }, enabled = valid) {
+                        Text(stringResource(R.string.bulk_date_set))
+                    }
+                },
+                dismissButton = { TextButton({ onStep("menu") }) { Text(stringResource(R.string.back)) } })
+        }
+        "learned" -> AlertDialog(onDismissRequest = onDismiss,
+            title = { Text(stringResource(R.string.bulk_learned)) },
+            text = { Text(stringResource(R.string.bulk_learned_help), Modifier.verticalScroll(rememberScrollState())) },
+            confirmButton = {
+                TextButton({ onRun(NativeBulkAction.LearnedFiling) }) {
+                    Text(pluralStringResource(R.plurals.bulk_learned_button, count, count))
+                }
+            },
+            dismissButton = { TextButton({ onStep("menu") }) { Text(stringResource(R.string.back)) } })
+        "export" -> AlertDialog(onDismissRequest = onDismiss,
+            title = { Text(stringResource(R.string.bulk_export)) },
+            text = {
+                Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(stringResource(R.string.bulk_export_help))
+                    if (count > NATIVE_EXPORT_LIMIT) Text(stringResource(R.string.bulk_export_too_many), color = Tone.danger)
+                }
+            },
+            confirmButton = {
+                TextButton(onExport, enabled = count in 1..NATIVE_EXPORT_LIMIT) {
+                    Text(pluralStringResource(R.plurals.bulk_export_button, count, count))
                 }
             },
             dismissButton = { TextButton({ onStep("menu") }) { Text(stringResource(R.string.back)) } })

@@ -242,8 +242,6 @@ private fun Collections(
                         }
                     }
                 }
-                if (view.usesCustomField) Text(stringResource(R.string.saved_view_gap_custom_field),
-                    Modifier.padding(horizontal = 12.dp), style = MaterialTheme.typography.bodySmall, color = danger)
                 TextButton({ onOpen(view) }) { Text(stringResource(R.string.overview_open_all)) }
             }
         }

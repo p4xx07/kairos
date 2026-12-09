@@ -36,9 +36,9 @@ import androidx.compose.ui.unit.dp
 
 /** "Read QR" in the Library's intake row: a QR icon with a short label, described in full for screen readers. */
 @Composable
-internal fun ReadQrButton(onClick: () -> Unit) {
+internal fun ReadQrButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
     val description = stringResource(R.string.qr_read)
-    OutlinedButton(onClick, Modifier.heightIn(min = 48.dp).semantics { contentDescription = description },
+    OutlinedButton(onClick, modifier.heightIn(min = 48.dp).semantics { contentDescription = description },
         contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp)) {
         Icon(painterResource(R.drawable.qr_code), contentDescription = null, modifier = Modifier.size(18.dp))
         Spacer(Modifier.width(4.dp))

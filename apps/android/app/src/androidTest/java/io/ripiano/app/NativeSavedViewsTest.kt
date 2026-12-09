@@ -54,13 +54,25 @@ class NativeSavedViewsTest {
         assertTrue(applied.filters.valid())
     }
 
-    @Test fun customFieldIsReportedNotSilentlyDropped() {
-        val view = NativeSavedView.fromJson(json("custom_field_id" to field, "custom_value" to "42", "tag_id" to tag))!!
+    @Test fun customFieldFiltersNowApplyToTheLibrary() {
+        val view = NativeSavedView.fromJson(json("custom_field_id" to field, "custom_value" to " 42 ", "tag_id" to tag))!!
         assertTrue(view.usesCustomField)
         val applied = view.toLibrary()
-        assertEquals(setOf(NativeSavedViewGap.CUSTOM_FIELD), applied.gaps)
-        assertEquals("the rest still applies", tag, applied.filters.tagId)
-        assertTrue("a range alone also counts", NativeSavedView(viewId, "x", customMin = "1").usesCustomField)
+        assertTrue(applied.gaps.isEmpty())
+        assertEquals(field, applied.filters.customFieldId)
+        assertEquals("42", applied.filters.customValue)
+        assertEquals(tag, applied.filters.tagId)
+        val range = NativeSavedView(viewId, "Range", customFieldId = field, customMin = "10", customMax = "20").toLibrary()
+        assertEquals(listOf("10", "20"), listOf(range.filters.customMin, range.filters.customMax))
+        // An exact value together with a range, or a value without a field, is not something the server stores; leave it out.
+        val broken = NativeSavedView(viewId, "Broken", customFieldId = field, customValue = "1", customMin = "2").toLibrary()
+        assertEquals(setOf(NativeSavedViewGap.INVALID), broken.gaps)
+        assertEquals("", broken.filters.customFieldId)
+        assertEquals(setOf(NativeSavedViewGap.INVALID), NativeSavedView(viewId, "Orphan", customValue = "1").toLibrary().gaps)
+        // Someone else's custom field belongs to them.
+        val shared = view.copy(owned = false).toLibrary()
+        assertEquals(setOf(NativeSavedViewGap.OTHER_PERSON_FILING), shared.gaps)
+        assertEquals(NativeLibraryFilters(), shared.filters)
     }
 
     @Test fun sharedViewLeavesOutTheOwnersFilingButKeepsTextAndDates() {
@@ -102,6 +114,12 @@ class NativeSavedViewsTest {
         assertTrue(body.isNull("date_to"))
         assertFalse(body.has("sort"))
         assertFalse("pinning is a separate choice", body.has("dashboard_pinned"))
+        assertTrue(body.isNull("custom_field_id"))
+        assertEquals("", body.getString("custom_value"))
+        val custom = nativeSavedViewPayload("Big", "", NativeLibraryFilters(customFieldId = field, customMin = " 100 "))!!
+        assertEquals(field, custom.getString("custom_field_id"))
+        assertEquals("100", custom.getString("custom_min"))
+        assertEquals("", custom.getString("custom_max"))
     }
 
     @Test fun payloadRejectsBadNamesSearchesAndFilters() {
@@ -119,7 +137,7 @@ class NativeSavedViewsTest {
     }
 
     @Test fun savedViewRoundTripsThroughLibraryAndPayload() {
-        val filters = NativeLibraryFilters("", "2026-01-01", "2026-03-31", "paper", sender, type, tag)
+        val filters = NativeLibraryFilters("", "2026-01-01", "2026-03-31", "paper", sender, type, tag, field, "", "5", "9.5")
         val body = nativeSavedViewPayload("Q1", "acqua", filters)!!.put("id", viewId)
         val applied = NativeSavedView.fromJson(body)!!.toLibrary()
         assertEquals(filters, applied.filters)
