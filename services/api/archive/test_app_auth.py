@@ -408,3 +408,144 @@ def test_api_tokens_keep_working_beside_device_credentials(owner):
     personal = session.post("/api/account/tokens", {"name": "Script", "password": PASSWORD}, content_type="application/json").json()["token"]
     assert _phone(personal).get("/api/tags").status_code == 200
     assert ApiToken.objects.count() == 1 and DeviceCredential.objects.count() == 1
+
+
+# --- Independent review 2026-12-09 (Lows L2-L4 and missing revocation tests) ----------------------------------------
+
+@pytest.mark.django_db
+def test_consent_page_says_where_the_approval_goes_and_when_to_cancel(owner):
+    _, challenge = _pkce()
+    browser = _browser(owner)
+    html = browser.get("/api/app-auth/authorize?" + urlencode(_params(challenge))).content.decode()
+    assert "Ripiano app on this phone, through the io.ripiano.app link" in html
+    assert ("Only approve if you just tapped “Sign in with the browser” in the Ripiano app on your own phone; "
+            "if you didn’t, choose Cancel.") in html
+    italian = browser.get("/api/app-auth/authorize?" + urlencode(_params(challenge)), HTTP_ACCEPT_LANGUAGE="it").content.decode()
+    assert "app Ripiano su questo telefono, tramite il collegamento io.ripiano.app" in italian
+    assert "se non l&#x27;hai fatto, scegli Annulla" in italian or "se non l'hai fatto, scegli Annulla" in italian
+
+
+@pytest.mark.django_db
+def test_failed_exchanges_never_block_password_sign_in(owner):
+    for _ in range(40):
+        _exchange("unknown-code-unknown-code", secrets.token_urlsafe(48))
+    assert _exchange("unknown-code-unknown-code", secrets.token_urlsafe(48)).status_code == 429
+    signed_in = Client().post("/api/session", {"username": "owner", "password": PASSWORD}, content_type="application/json")
+    assert signed_in.status_code == 200 and signed_in.json()["authenticated"] is True
+
+
+@pytest.mark.django_db
+def test_failed_password_sign_ins_never_block_the_exchange(owner):
+    # The consent page's password check is a password attempt and shares the sign-in buckets; the exchange does not.
+    verifier, challenge = _pkce()
+    code = _code(_allow(_browser(owner), challenge))
+    for index in range(35):
+        Client().post("/api/session", {"username": f"nobody{index}", "password": "wrong"}, content_type="application/json")
+    assert Client().post("/api/session", {"username": "owner", "password": PASSWORD}, content_type="application/json").status_code == 429
+    assert _exchange(code, verifier).status_code == 201
+
+
+@pytest.mark.django_db
+def test_exchange_throttle_is_per_address(owner):
+    other = {"REMOTE_ADDR": "198.51.100.7"}
+    for _ in range(10):
+        _exchange("unknown-code-unknown-code", secrets.token_urlsafe(48))
+    assert _exchange("unknown-code-unknown-code", secrets.token_urlsafe(48)).status_code == 429
+    response = Client(**other).post("/api/app-auth/token", {"grant_type": "x"}, content_type="application/json")
+    assert response.status_code == 400
+
+
+def _share_from(client, document, django_capture_on_commit_callbacks, scan):
+    from archive.test_bundles import create_bundle
+
+    link = client.post(f"/api/documents/{document.id}/shares", {"expires_in_days": 7}, content_type="application/json")
+    assert link.status_code == 201, link.content
+    bundle = create_bundle(client, [scan.id], django_capture_on_commit_callbacks)
+    assert bundle.status_code == 201, bundle.content
+    return link.json(), bundle.json()
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("how", ["removed", "signed_out"])
+def test_removing_or_signing_out_a_phone_ends_the_links_it_created(owner, tmp_path, django_capture_on_commit_callbacks, how):
+    from django.test import override_settings
+
+    from archive.models import ShareBundle, ShareLink
+    from archive.test_bundles import png, upload
+    from archive.test_share_links import make_document
+
+    media = tmp_path / "media"
+    lost = _sign_in(owner, "Lost phone")
+    kept = _sign_in(owner, "Other phone")
+    with override_settings(MEDIA_ROOT=media, PUBLIC_ORIGIN="https://archive.example"):
+        document, _, _ = make_document(owner, media, "lease.pdf")
+        scan = upload(owner, media, "scan.png", png("red"))
+        lost_link, lost_bundle = _share_from(_phone(lost["token"]), document, django_capture_on_commit_callbacks, scan)
+        kept_link, kept_bundle = _share_from(_phone(kept["token"]), document, django_capture_on_commit_callbacks, scan)
+        browser = Client()
+        browser.force_login(owner)
+        web_link, web_bundle = _share_from(browser, document, django_capture_on_commit_callbacks, scan)
+        assert str(ShareLink.objects.get(pk=lost_link["id"]).device_id) == lost["id"]
+        assert ShareLink.objects.get(pk=web_link["id"]).device_id is None
+        lost_zip = ShareBundle.objects.get(pk=lost_bundle["id"]).zip_path
+        assert lost_zip and (media / lost_zip).exists()
+
+        with django_capture_on_commit_callbacks(execute=True):
+            if how == "removed":
+                assert browser.delete(f"/api/account/devices/{lost['id']}").status_code == 200
+            else:
+                assert _phone(lost["token"]).delete("/api/app-auth/token").status_code == 200
+        reason = "device_removed" if how == "removed" else "device_signed_out"
+        assert ShareLink.objects.get(pk=lost_link["id"]).revoked_reason == reason
+        ended_bundle = ShareBundle.objects.get(pk=lost_bundle["id"])
+        assert ended_bundle.revoked_reason == reason and ended_bundle.zip_path == "" and not (media / lost_zip).exists()
+        anonymous = Client()
+        assert anonymous.get(lost_link["url"].replace("https://archive.example", "")).status_code == 404
+        assert anonymous.get(lost_bundle["url"].replace("https://archive.example", "")).status_code == 404
+        # Links from the other phone and from the browser keep working.
+        for item in (kept_link, web_link):
+            assert ShareLink.objects.get(pk=item["id"]).revoked_at is None
+            assert anonymous.get(item["url"].replace("https://archive.example", "")).status_code == 200
+        for item in (kept_bundle, web_bundle):
+            assert ShareBundle.objects.get(pk=item["id"]).revoked_at is None
+    assert _phone(kept["token"]).get("/api/tags").status_code == 200
+
+
+@pytest.mark.django_db
+def test_admin_password_reset_signs_out_that_persons_phones(owner):
+    person = get_user_model().objects.create_user("person", password=PASSWORD)
+    theirs = _sign_in(person)["token"]
+    mine = _sign_in(owner)["token"]
+    admin = Client()
+    admin.force_login(owner)
+    response = admin.patch(f"/api/people/{person.pk}", {"password": "another-secure-password-9", "current_password": PASSWORD},
+                           content_type="application/json")
+    assert response.status_code == 200, response.content
+    refused = _phone(theirs).get("/api/tags")
+    assert refused.status_code == 401 and refused.json()["error"] == "Invalid or expired app sign-in"
+    assert DeviceCredential.objects.get(user=person).revoked_reason == "password_changed"
+    assert _phone(mine).get("/api/tags").status_code == 200
+
+
+@pytest.mark.django_db
+def test_turning_an_account_off_signs_out_its_phones_and_ends_their_links(owner, tmp_path):
+    from django.test import override_settings
+
+    from archive.models import ShareLink
+    from archive.test_share_links import make_document
+
+    person = get_user_model().objects.create_user("person", password=PASSWORD)
+    first, second = _sign_in(person, "First")["token"], _sign_in(person, "Second")["token"]
+    media = tmp_path / "media"
+    with override_settings(MEDIA_ROOT=media):
+        document, _, _ = make_document(person, media, "lease.pdf")
+        assert _phone(first).post(f"/api/documents/{document.id}/shares", {"expires_in_days": 3},
+                                  content_type="application/json").status_code == 201
+    admin = Client()
+    admin.force_login(owner)
+    assert admin.patch(f"/api/people/{person.pk}", {"is_active": False, "current_password": PASSWORD},
+                       content_type="application/json").status_code == 200
+    for token in (first, second):
+        assert _phone(token).get("/api/tags").status_code == 401
+    assert set(DeviceCredential.objects.filter(user=person).values_list("revoked_reason", flat=True)) == {"account_off"}
+    assert ShareLink.objects.get().revoked_reason == "account_off"

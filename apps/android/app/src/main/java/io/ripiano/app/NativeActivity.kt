@@ -245,15 +245,18 @@ class NativeActivity : ComponentActivity() {
         val data = intent?.data ?: return
         if (intent.action != Intent.ACTION_VIEW || data.scheme != NATIVE_APP_AUTH_SCHEME) return
         intent.data = null // handled once, also if the activity is recreated
-        val pending = api.takePendingAuthorization()
-        if (pending == null || pending.expired(System.currentTimeMillis())) {
-            state.error = getString(R.string.browser_sign_in_expired)
-            return
-        }
-        when (val redirect = nativeParseAppAuthRedirect(data.toString(), pending.state)) {
-            NativeAppAuthRedirect.Invalid -> state.error = getString(R.string.browser_sign_in_invalid)
-            NativeAppAuthRedirect.Denied -> { state.error = ""; state.notice = getString(R.string.browser_sign_in_cancelled) }
-            is NativeAppAuthRedirect.Code -> exchangeAuthorization(pending, redirect.code)
+        // Peek, don't take: a forged io.ripiano.app:/auth link from another app must not end the real sign-in.
+        val pending = api.peekPendingAuthorization()
+        val reply = nativeReceiveAppAuthReply(data.toString(), pending, System.currentTimeMillis())
+        if (reply.removesPending) api.clearPendingAuthorization()
+        when (reply) {
+            is NativeAppAuthReply.Expired -> state.error = getString(R.string.browser_sign_in_expired)
+            NativeAppAuthReply.Ignored -> state.notice = getString(R.string.browser_sign_in_ignored)
+            is NativeAppAuthReply.Matched -> when (val redirect = reply.redirect) {
+                NativeAppAuthRedirect.Denied -> { state.error = ""; state.notice = getString(R.string.browser_sign_in_cancelled) }
+                is NativeAppAuthRedirect.Code -> pending?.let { exchangeAuthorization(it, redirect.code) }
+                else -> state.error = getString(R.string.browser_sign_in_invalid)
+            }
         }
     }
 

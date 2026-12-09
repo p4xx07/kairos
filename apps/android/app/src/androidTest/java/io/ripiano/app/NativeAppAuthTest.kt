@@ -59,20 +59,80 @@ class NativeAppAuthTest {
         assertEquals(NativeAppAuthRedirect.Code(code), nativeParseAppAuthRedirect("io.ripiano.app:/auth?code=$code&state=$state", state))
         assertEquals(NativeAppAuthRedirect.Code(code), nativeParseAppAuthRedirect("io.ripiano.app:/auth?state=$state&code=$code", state))
         assertEquals(NativeAppAuthRedirect.Denied, nativeParseAppAuthRedirect("io.ripiano.app:/auth?error=access_denied&state=$state", state))
+        // Not a reply to this phone's sign-in.
         for (address in listOf(
             "io.ripiano.app:/auth?code=$code&state=other-state-value-0000",
             "io.ripiano.app:/auth?code=$code",
             "io.ripiano.app:/auth?code=$code&state=$state&state=$state",
-            "io.ripiano.app:/auth?code=$code&code=$code&state=$state",
             "io.ripiano.app:/other?code=$code&state=$state",
             "io.ripiano.app://auth?code=$code&state=$state",
             "https://ripiano.example/auth?code=$code&state=$state",
+            "not a uri at all",
+        )) assertEquals(address, NativeAppAuthRedirect.Unexpected, nativeParseAppAuthRedirect(address, state))
+        assertEquals(NativeAppAuthRedirect.Unexpected, nativeParseAppAuthRedirect("io.ripiano.app:/auth?code=$code&state=", ""))
+        // This phone's state, but no usable code.
+        for (address in listOf(
+            "io.ripiano.app:/auth?code=$code&code=$code&state=$state",
             "io.ripiano.app:/auth?code=short&state=$state",
             "io.ripiano.app:/auth?code=${"bad%20code".repeat(4)}&state=$state",
             "io.ripiano.app:/auth?state=$state",
-            "not a uri at all",
         )) assertEquals(address, NativeAppAuthRedirect.Invalid, nativeParseAppAuthRedirect(address, state))
-        assertEquals(NativeAppAuthRedirect.Invalid, nativeParseAppAuthRedirect("io.ripiano.app:/auth?code=$code&state=", ""))
+    }
+
+    @Test fun forgedReplyLeavesTheWaitingSignInAlone() {
+        val now = 1_800_000_000_000L
+        val pending = NativePendingAuthorization("https://native-test.example", "abcdefghijklmnopqrstuvwxyz012345", "v".repeat(43), now)
+        val code = "c0de_-" + "x".repeat(30)
+        for (forged in listOf(
+            "io.ripiano.app:/auth?state=x&code=$code",
+            "io.ripiano.app:/auth?code=$code",
+            "io.ripiano.app:/auth?error=access_denied&state=someone-else-0000",
+            "io.ripiano.app:/elsewhere?state=${pending.state}&code=$code",
+        )) {
+            val reply = nativeReceiveAppAuthReply(forged, pending, now + 1000)
+            assertEquals(forged, NativeAppAuthReply.Ignored, reply)
+            assertFalse(forged, reply.removesPending)
+        }
+        val real = nativeReceiveAppAuthReply("io.ripiano.app:/auth?state=${pending.state}&code=$code", pending, now + 2000)
+        assertEquals(NativeAppAuthReply.Matched(NativeAppAuthRedirect.Code(code)), real)
+        assertTrue(real.removesPending)
+        val denied = nativeReceiveAppAuthReply("io.ripiano.app:/auth?error=access_denied&state=${pending.state}", pending, now)
+        assertEquals(NativeAppAuthReply.Matched(NativeAppAuthRedirect.Denied), denied)
+        assertTrue(denied.removesPending)
+        val broken = nativeReceiveAppAuthReply("io.ripiano.app:/auth?state=${pending.state}", pending, now)
+        assertEquals(NativeAppAuthReply.Matched(NativeAppAuthRedirect.Invalid), broken)
+        assertTrue(broken.removesPending)
+        // Expired: removed whatever the reply says. Nothing waiting: nothing to remove.
+        val late = now + NATIVE_APP_AUTH_PENDING_MS + 1
+        assertEquals(NativeAppAuthReply.Expired(removesPending = true), nativeReceiveAppAuthReply("io.ripiano.app:/auth?state=x&code=$code", pending, late))
+        assertEquals(NativeAppAuthReply.Expired(removesPending = false), nativeReceiveAppAuthReply("io.ripiano.app:/auth?state=${pending.state}&code=$code", null, now))
+    }
+
+    @Test fun peekKeepsTheWaitingSignInUntilItIsUsed() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val api = NativeApi(context)
+        try {
+            val now = System.currentTimeMillis()
+            val pending = NativePendingAuthorization.start("https://native-test.example", now)
+            api.savePendingAuthorization(pending)
+            // A forged reply arrives first: the activity peeks, sees it is not ours, and keeps the sign-in.
+            val forged = nativeReceiveAppAuthReply("io.ripiano.app:/auth?state=x&code=${"y".repeat(30)}", api.peekPendingAuthorization(), now)
+            if (forged.removesPending) api.clearPendingAuthorization()
+            assertEquals(pending, api.peekPendingAuthorization())
+            assertEquals(pending, NativeApi(context).let { other -> try { other.peekPendingAuthorization() } finally { other.close() } })
+            // Then the real reply: matched, removed, and a second delivery finds nothing.
+            val real = nativeReceiveAppAuthReply("io.ripiano.app:/auth?state=${pending.state}&code=${"z".repeat(30)}", api.peekPendingAuthorization(), now)
+            if (real.removesPending) api.clearPendingAuthorization()
+            assertEquals(NativeAppAuthReply.Matched(NativeAppAuthRedirect.Code("z".repeat(30))), real)
+            assertNull(api.peekPendingAuthorization())
+            // Unreadable stored data is dropped instead of waiting forever.
+            context.getSharedPreferences("native_session", 0).edit().putString("app_auth_pending", "not encrypted").commit()
+            assertNull(api.peekPendingAuthorization())
+            assertEquals("", context.getSharedPreferences("native_session", 0).getString("app_auth_pending", "") ?: "")
+        } finally {
+            api.clearPendingAuthorization()
+            api.close()
+        }
     }
 
     @Test fun exchangeBodyAndGrant() {

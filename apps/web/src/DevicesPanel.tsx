@@ -41,6 +41,7 @@ export default function DevicesPanel() {
         <div>
           <h2 id="devices-heading">{m.heading}</h2>
           <p>{m.intro}</p>
+          <p>{m.lost}</p>
         </div>
       </div>
       {error && <div className="inline-error" role="alert">{error}</div>}

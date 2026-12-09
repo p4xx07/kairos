@@ -703,8 +703,12 @@ DISPLAY = {
     "Open this page in a browser where you are signed in to Ripiano.": "Apri questa pagina in un browser in cui hai effettuato l'accesso a Ripiano.",
     "Allow this phone?": "Consentire questo telefono?",
     "Allow “{0}” to use Ripiano as {1}?": "Consentire a “{0}” di usare Ripiano come {1}?",
-    "Allow only a phone where you just chose Sign in with the browser. It stays signed in until you sign out on it or remove it under Security.":
-        "Consenti solo un telefono su cui hai appena scelto Accedi con il browser. Resta connesso finché non esci dall'app o lo rimuovi in Sicurezza.",
+    "Allow sends this approval to the Ripiano app on this phone, through the {0} link.":
+        "Consenti invia questa approvazione all'app Ripiano su questo telefono, tramite il collegamento {0}.",
+    "Only approve if you just tapped “Sign in with the browser” in the Ripiano app on your own phone; if you didn’t, choose Cancel.":
+        "Approva solo se hai appena toccato “Accedi con il browser” nell'app Ripiano sul tuo telefono; se non l'hai fatto, scegli Annulla.",
+    "The phone stays signed in until you sign out on it or remove it under Security.":
+        "Il telefono resta connesso finché non esci dall'app o lo rimuovi in Sicurezza.",
     "Your Ripiano password": "La tua password di Ripiano",
     "Allow": "Consenti",
     "Cancel": "Annulla",

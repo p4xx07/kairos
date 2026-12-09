@@ -77,26 +77,57 @@ internal sealed class NativeAppAuthRedirect {
     data class Code(val code: String) : NativeAppAuthRedirect()
     /** The person chose Cancel on the page. */
     object Denied : NativeAppAuthRedirect()
-    /** Not ours: wrong address, missing or changed state, or no code. Nothing is sent to the server. */
+    /** It carries this phone's state but no usable code. Nothing is sent to the server. */
     object Invalid : NativeAppAuthRedirect()
+    /**
+     * Not a reply to this phone's sign-in: wrong address, or a missing, repeated or different state. Any app can send
+     * io.ripiano.app:/auth, so such a reply must not end the sign-in that is waiting for the real one.
+     */
+    object Unexpected : NativeAppAuthRedirect()
 }
 
 /** Reads io.ripiano.app:/auth?code=…&state=… and accepts it only with the state this phone sent. */
 internal fun nativeParseAppAuthRedirect(address: String, expectedState: String): NativeAppAuthRedirect {
-    val uri = try { URI(address) } catch (_: Exception) { return NativeAppAuthRedirect.Invalid }
-    if (uri.scheme != NATIVE_APP_AUTH_SCHEME || uri.rawPath != "/auth" || uri.rawAuthority != null) return NativeAppAuthRedirect.Invalid
+    val uri = try { URI(address) } catch (_: Exception) { return NativeAppAuthRedirect.Unexpected }
+    if (uri.scheme != NATIVE_APP_AUTH_SCHEME || uri.rawPath != "/auth" || uri.rawAuthority != null) return NativeAppAuthRedirect.Unexpected
     val query = (uri.rawQuery ?: "").split("&").filter { it.isNotEmpty() }.mapNotNull { part ->
         val name = part.substringBefore('=')
         val value = part.substringAfter('=', "")
         try { URLDecoder.decode(name, "UTF-8") to URLDecoder.decode(value, "UTF-8") } catch (_: Exception) { null }
     }
     fun single(name: String): String? = query.filter { it.first == name }.map { it.second }.singleOrNull()
-    val state = single("state") ?: return NativeAppAuthRedirect.Invalid
-    if (expectedState.isEmpty() || !MessageDigest.isEqual(state.toByteArray(), expectedState.toByteArray())) return NativeAppAuthRedirect.Invalid
+    val state = single("state") ?: return NativeAppAuthRedirect.Unexpected
+    if (expectedState.isEmpty() || !MessageDigest.isEqual(state.toByteArray(), expectedState.toByteArray())) return NativeAppAuthRedirect.Unexpected
     if (single("error") == "access_denied") return NativeAppAuthRedirect.Denied
     val code = single("code") ?: return NativeAppAuthRedirect.Invalid
     if (code.length !in 20..100 || !code.all { it.isLetterOrDigit() || it == '-' || it == '_' }) return NativeAppAuthRedirect.Invalid
     return NativeAppAuthRedirect.Code(code)
+}
+
+/** What to do with a reply that reached io.ripiano.app:/auth, given the sign-in waiting on this phone (if any). */
+internal sealed class NativeAppAuthReply {
+    /** Whether the waiting sign-in (state and verifier) is removed now. */
+    abstract val removesPending: Boolean
+
+    /** No sign-in is waiting, or it took too long. An expired one is removed. */
+    data class Expired(override val removesPending: Boolean) : NativeAppAuthReply()
+    /** Not for the waiting sign-in (a forged or stale reply): the waiting sign-in stays as it is. */
+    object Ignored : NativeAppAuthReply() { override val removesPending = false }
+    /** The reply to the waiting sign-in: it is used once, so it is removed. */
+    data class Matched(val redirect: NativeAppAuthRedirect) : NativeAppAuthReply() { override val removesPending = true }
+}
+
+/**
+ * Looks at the waiting sign-in without using it up: only a reply with its state (or its expiry) removes it, so a
+ * forged io.ripiano.app:/auth link from another app cannot cancel a sign-in in progress.
+ */
+internal fun nativeReceiveAppAuthReply(address: String, pending: NativePendingAuthorization?, now: Long): NativeAppAuthReply {
+    if (pending == null) return NativeAppAuthReply.Expired(removesPending = false)
+    if (pending.expired(now)) return NativeAppAuthReply.Expired(removesPending = true)
+    return when (val redirect = nativeParseAppAuthRedirect(address, pending.state)) {
+        NativeAppAuthRedirect.Unexpected -> NativeAppAuthReply.Ignored
+        else -> NativeAppAuthReply.Matched(redirect)
+    }
 }
 
 /** POST /api/app-auth/token: the code and the verifier. */

@@ -13,8 +13,8 @@ An OAuth-style authorization code with PKCE (RFC 7636, RFC 8252 "native apps"):
 
 A device credential acts like the person's own session: the same permission and admin checks apply, and actions
 that ask for the current password still ask for it. It ends after 90 days without use (and at most a year after the
-sign-in), when the phone signs out (``DELETE /api/app-auth/token``), when it is removed under Security, when the
-password changes, when two-step sign-in is turned on from elsewhere, and when the account is turned off.
+sign-in), when the phone signs out (``DELETE /api/app-auth/token``), when it is removed under Security (both also end the
+public share links and bundles made from that phone), when the password changes, when two-step sign-in is turned on from elsewhere, and when the account is turned off.
 """
 
 import base64
@@ -71,10 +71,10 @@ def s256(verifier):
 
 
 def _throttle_keys(request):
-    from .throttle import sign_in_throttle_key
+    # Separate from the password sign-in buckets: failed exchanges must not lock people out of signing in.
+    from .throttle import app_auth_exchange_throttle_keys
 
-    address = request.META.get("HTTP_X_REAL_IP") or request.META.get("REMOTE_ADDR", "")
-    return sign_in_throttle_key(request, "app-auth:" + address)
+    return app_auth_exchange_throttle_keys(request)
 
 
 # --- Authenticating requests -------------------------------------------------------------------------------------
@@ -99,6 +99,33 @@ def authenticate(request, token):
     return None
 
 
+def revoke_device(device_filter, reason):
+    """End the matching active phone(s) and the public share links and bundles they created. Returns how many phones.
+
+    Used when a phone is removed under Signed-in devices or signs itself out. (Password changes and turning an account
+    off already end all of the person's links.)
+    """
+    from django.db import transaction
+
+    from .models import ShareBundle, ShareLink
+
+    now = timezone.now()
+    with transaction.atomic():
+        ids = list(DeviceCredential.objects.select_for_update().filter(revoked_at__isnull=True, **device_filter).values_list("pk", flat=True))
+        if not ids:
+            return 0
+        DeviceCredential.objects.filter(pk__in=ids).update(revoked_at=now, revoked_reason=reason)
+        link_reason = "device_signed_out" if reason == "signed_out" else "device_removed"
+        ShareLink.objects.filter(device_id__in=ids, revoked_at__isnull=True).update(revoked_at=now, revoked_reason=link_reason)
+        bundles = list(ShareBundle.objects.filter(device_id__in=ids, revoked_at__isnull=True))
+        if bundles:
+            ShareBundle.objects.filter(pk__in=[item.pk for item in bundles]).update(revoked_at=now, revoked_reason=link_reason)
+            from .bundle_views import remove_bundle_files
+
+            transaction.on_commit(lambda: remove_bundle_files(bundles))  # their ZIPs go at once, not at the next sweep
+    return len(ids)
+
+
 def end_device_credentials(user_id, reason, keep=None):
     """Sign out every phone of this person (except `keep`) and drop their unused sign-in codes."""
     now = timezone.now()
@@ -119,7 +146,7 @@ PAGE_CSS = (
     ".actions{display:flex;gap:.75rem;margin-top:1.25rem;flex-wrap:wrap}"
     "button{min-height:48px;min-width:48px;padding:0 1.25rem;font:inherit;border-radius:8px;border:1px solid #183e32;cursor:pointer}"
     ".allow{background:#183e32;color:#fff}.cancel{background:#fff;color:#183e32}"
-    ".problem{color:#a0201b;font-weight:600}.hint{color:#4a554f;font-size:.95rem}"
+    ".problem{color:#a0201b;font-weight:600}.warning{border-left:4px solid #a05a00;padding:.25rem 0 .25rem .75rem}.hint{color:#4a554f;font-size:.95rem}"
     "@media (prefers-color-scheme:dark){body{background:#121614;color:#e6ebe7}main{background:#1d2320}"
     "input{background:#121614;color:#e6ebe7}.cancel{background:#1d2320;color:#e6ebe7;border-color:#e6ebe7}"
     ".allow{background:#a8d5bf;color:#102a20;border-color:#a8d5bf}.hint{color:#b4beb8}.problem{color:#ff9b94}}"
@@ -163,7 +190,12 @@ def _consent_page(request, params, problem="", status=200):
     problem_html = f'<p class="problem" role="alert">{escape(problem)}</p>' if problem else ""
     body = (
         f"<h1>{escape(title)}</h1><p>{question}</p>"
-        f"<p class=\"hint\">{escape(display(request, 'Allow only a phone where you just chose Sign in with the browser. It stays signed in until you sign out on it or remove it under Security.'))}</p>"
+        # RFC 8252 §8.1: another app on the phone could claim the io.ripiano.app address. PKCE keeps a stolen code
+        # useless, but a page someone else opened could still be approved by mistake, so the page says plainly what
+        # Allow does and when to choose Cancel (residual risk accepted in docs/DECISIONS.md D16).
+        f'<p class="warning" role="note"><strong>{escape(display(request, "Allow sends this approval to the Ripiano app on this phone, through the {0} link.", "io.ripiano.app"))}</strong> '
+        f"{escape(display(request, 'Only approve if you just tapped “Sign in with the browser” in the Ripiano app on your own phone; if you didn’t, choose Cancel.'))}</p>"
+        f"<p class=\"hint\">{escape(display(request, 'The phone stays signed in until you sign out on it or remove it under Security.'))}</p>"
         f'<form method="post" action="/api/app-auth/authorize">'
         f'<input type="hidden" name="csrfmiddlewaretoken" value="{escape(get_token(request))}">{hidden}'
         f'<label for="password">{escape(display(request, "Your Ripiano password"))}</label>'
@@ -277,7 +309,7 @@ def token(request):
     device = getattr(request, "ripiano_device", None)
     if device is None:
         return JsonResponse({"error": APP_AUTH_ERRORS["not_app"]}, status=401)
-    DeviceCredential.objects.filter(pk=device.pk, revoked_at__isnull=True).update(revoked_at=timezone.now(), revoked_reason="signed_out")
+    revoke_device({"pk": device.pk}, "signed_out")
     return JsonResponse({"revoked": True})
 
 
@@ -296,8 +328,6 @@ def device_detail(request, device_id):
     """Sign a phone out from anywhere the person is signed in."""
     if not request.user.is_authenticated:
         return JsonResponse({"error": "Sign in required"}, status=401)
-    updated = DeviceCredential.objects.filter(pk=device_id, user=request.user, revoked_at__isnull=True).update(
-        revoked_at=timezone.now(), revoked_reason="removed")
-    if not updated:
+    if not revoke_device({"pk": device_id, "user": request.user}, "removed"):
         return JsonResponse({"error": APP_AUTH_ERRORS["not_found"]}, status=404)
     return JsonResponse({"revoked": True})

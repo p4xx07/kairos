@@ -168,6 +168,7 @@ internal fun SecurityScreen(state: NativeState, actions: NativeAccountManager) {
 private fun DevicesCard(security: NativeSecurityState, actions: NativeAccountManager) {
     SectionCard(stringResource(R.string.devices_title)) {
         Text(stringResource(R.string.devices_intro), color = Tone.muted)
+        Text(stringResource(R.string.devices_lost), color = Tone.muted)
         if (security.devices.isEmpty()) Text(stringResource(R.string.devices_empty), color = Tone.muted)
         security.devices.forEach { device ->
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {

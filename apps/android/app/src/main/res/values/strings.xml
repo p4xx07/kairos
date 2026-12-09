@@ -588,13 +588,15 @@
     <string name="browser_sign_in_opened">Allow this phone in the browser, then come back here.</string>
     <string name="browser_sign_in_no_browser">No browser is installed to open the sign-in page.</string>
     <string name="browser_sign_in_expired">This browser sign-in took too long or was already used. Try again.</string>
-    <string name="browser_sign_in_invalid">The browser sent back a sign-in this phone did not start. Nothing was saved. Try again.</string>
+    <string name="browser_sign_in_invalid">The browser sent back an incomplete sign-in. Nothing was saved. Try again.</string>
+    <string name="browser_sign_in_ignored">Ignored an unexpected sign-in reply.</string>
     <string name="browser_sign_in_cancelled">Sign-in cancelled in the browser.</string>
     <string name="browser_sign_in_failed">Could not finish the browser sign-in. Try again.</string>
     <string name="browser_sign_in_done">Signed in as %1$s.</string>
     <string name="browser_sign_in_ended">This phone was signed out of Ripiano. Sign in again.</string>
     <string name="devices_title">Signed-in devices</string>
     <string name="devices_intro">Phones that signed in with the browser. Each works like your own sign-in. A new password signs them all out.</string>
+    <string name="devices_lost">Signing a phone out here also ends the share links and bundles made on it. If the phone was lost, remove it here and also change your password.</string>
     <string name="devices_empty">No phone is signed in with the browser.</string>
     <string name="device_this_phone">%1$s (this phone)</string>
     <string name="device_detail">Signed in %1$s · %2$s</string>

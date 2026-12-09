@@ -129,6 +129,9 @@ class ShareLink(models.Model):
     revoked_at = models.DateTimeField(null=True, blank=True)
     # Why the link ended when Ripiano ended it, not the owner: "account_off" (the owner's account was turned off, D9) or "password_changed" (the owner's password was changed or reset, D11).
     revoked_reason = models.CharField(max_length=20, blank=True, default="")
+    # The signed-in phone (D16) that created the link, if any: removing that phone or signing it out ends the link
+    # too ("device_removed" / "device_signed_out"), so a lost phone does not leave public links behind.
+    device = models.ForeignKey("DeviceCredential", on_delete=models.SET_NULL, null=True, blank=True, related_name="share_links")
 
     class Meta:
         ordering = ["-created_at", "-id"]
@@ -911,6 +914,7 @@ class ShareBundle(models.Model):
     expires_at = models.DateTimeField()
     revoked_at = models.DateTimeField(null=True, blank=True)
     revoked_reason = models.CharField(max_length=20, blank=True, default="")  # as ShareLink.revoked_reason
+    device = models.ForeignKey("DeviceCredential", on_delete=models.SET_NULL, null=True, blank=True, related_name="share_bundles")  # as ShareLink.device
     downloads = models.PositiveIntegerField(default=0)
     # The ZIP is built once, verified, and served as a file; it is deleted when the link ends.
     zip_status = models.CharField(max_length=10, default="building")

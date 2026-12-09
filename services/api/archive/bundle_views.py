@@ -162,7 +162,7 @@ def share_bundles(request):
         return JsonResponse({"error": "Revoke an active bundle before creating another"}, status=409)
     token = secrets.token_urlsafe(32)
     with transaction.atomic():
-        bundle = ShareBundle.objects.create(owner=request.user, title=title.strip() or f"{len(documents)} documents",
+        bundle = ShareBundle.objects.create(owner=request.user, device=getattr(request, "ripiano_device", None), title=title.strip() or f"{len(documents)} documents",
                                             token_hash=hashlib.sha256(token.encode("ascii")).hexdigest(),
                                             expires_at=timezone.now() + timedelta(days=days))
         bundle.documents.set(documents)

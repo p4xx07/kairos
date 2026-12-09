@@ -614,13 +614,15 @@
     <string name="browser_sign_in_opened">Consenti questo telefono nel browser, poi torna qui.</string>
     <string name="browser_sign_in_no_browser">Non è installato nessun browser per aprire la pagina di accesso.</string>
     <string name="browser_sign_in_expired">Questo accesso con il browser ha richiesto troppo tempo o è già stato usato. Riprova.</string>
-    <string name="browser_sign_in_invalid">Il browser ha restituito un accesso non avviato da questo telefono. Non è stato salvato nulla. Riprova.</string>
+    <string name="browser_sign_in_invalid">Il browser ha restituito un accesso incompleto. Non è stato salvato nulla. Riprova.</string>
+    <string name="browser_sign_in_ignored">Ignorata una risposta di accesso inattesa.</string>
     <string name="browser_sign_in_cancelled">Accesso annullato nel browser.</string>
     <string name="browser_sign_in_failed">Impossibile completare l’accesso con il browser. Riprova.</string>
     <string name="browser_sign_in_done">Accesso effettuato come %1$s.</string>
     <string name="browser_sign_in_ended">Questo telefono è stato disconnesso da Ripiano. Accedi di nuovo.</string>
     <string name="devices_title">Dispositivi connessi</string>
     <string name="devices_intro">Telefoni che hanno effettuato l’accesso con il browser. Ognuno funziona come il tuo accesso. Una nuova password li disconnette tutti.</string>
+    <string name="devices_lost">Disconnettere qui un telefono revoca anche i link e i pacchetti condivisi creati da quel telefono. Se il telefono è stato perso, rimuovilo qui e cambia anche la password.</string>
     <string name="devices_empty">Nessun telefono ha effettuato l’accesso con il browser.</string>
     <string name="device_this_phone">%1$s (questo telefono)</string>
     <string name="device_detail">Accesso il %1$s · %2$s</string>

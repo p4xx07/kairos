@@ -33,10 +33,25 @@ _fallback = LocMemCache("ripiano-sign-in-fallback", {"TIMEOUT": WINDOW_SECONDS, 
 _cache_down_until = 0.0
 
 
+def client_address(request):
+    """The client address the web server in front of Ripiano passes in X-Real-IP (apps/web/nginx.conf), else the peer."""
+    return request.META.get("HTTP_X_REAL_IP") or request.META.get("REMOTE_ADDR", "")
+
+
 def sign_in_throttle_key(request, username):
-    address = request.META.get("HTTP_X_REAL_IP") or request.META.get("REMOTE_ADDR", "")
+    address = client_address(request)
     name = hashlib.sha256(str(username or "").strip().casefold().encode()).hexdigest()[:24]
     return f"signin:u:{name}", f"signin:a:{address}"
+
+
+def app_auth_exchange_throttle_keys(request):
+    """Failed browser sign-in code exchanges (D16), per client address, in their own buckets.
+
+    They never count against password sign-in (``signin:…``), so abusing the exchange cannot lock anyone out of the
+    sign-in form. The first key carries the tighter limit (LIMIT_PER_USERNAME failures per address and window).
+    """
+    address = client_address(request)
+    return f"appauth:x:{address}", f"appauth:a:{address}"
 
 
 def _store():

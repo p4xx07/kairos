@@ -90,13 +90,21 @@ internal class NativeApi(context: Context) {
         preferences.edit { putString("app_auth_pending", encrypt(pending.toJson().toString())) }
     }
 
-    /** The started browser sign-in, removed as it is read: a redirect is accepted once. */
-    fun takePendingAuthorization(): NativePendingAuthorization? {
+    /** The started browser sign-in, left in place: only a reply with its state (or its expiry) removes it. */
+    fun peekPendingAuthorization(): NativePendingAuthorization? {
         val stored = preferences.getString("app_auth_pending", "") ?: ""
-        preferences.edit { remove("app_auth_pending") }
         if (stored.isEmpty()) return null
-        return try { NativePendingAuthorization.fromJson(JSONObject(decrypt(stored))) } catch (_: Exception) { null }
+        val pending = try { NativePendingAuthorization.fromJson(JSONObject(decrypt(stored))) } catch (_: Exception) { null }
+        if (pending == null) clearPendingAuthorization() // unreadable (e.g. a new key): nothing to wait for
+        return pending
     }
+
+    fun clearPendingAuthorization() {
+        preferences.edit { remove("app_auth_pending") }
+    }
+
+    /** The started browser sign-in, removed as it is read. */
+    fun takePendingAuthorization(): NativePendingAuthorization? = peekPendingAuthorization().also { clearPendingAuthorization() }
 
     fun close() { executor.shutdown() }
 

@@ -56,7 +56,7 @@ def document_shares(request, document_id):
             return JsonResponse({"error": "Revoke an active link before creating another"}, status=409)
         token = secrets.token_urlsafe(32)
         share = ShareLink.objects.create(
-            document=document, owner=request.user,
+            document=document, owner=request.user, device=getattr(request, "ripiano_device", None),
             token_hash=hashlib.sha256(token.encode("ascii")).hexdigest(),
             expires_at=timezone.now() + timedelta(days=days),
         )
