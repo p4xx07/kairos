@@ -95,6 +95,7 @@ class NativeActivity : ComponentActivity() {
     private val extras by lazy { NativeDocumentExtras(api, state, this) { loadNotes(0) } }
     private val filing by lazy { NativeFilingManager(api, state, this) }
     private val account by lazy { NativeAccountManager(api, state, this) }
+    private val automation by lazy { NativeAutomationManager(api, state, this, ::showDocument) }
     private val appearance by lazy { NativeAppearanceStore(this) }
     private val review by lazy { NativePhotoReview(this, shared, ::photosQueued, ::photosCancelled, ::photosIdle) }
     private val qrReader by lazy {
@@ -178,7 +179,7 @@ class NativeActivity : ComponentActivity() {
                 ::openOverviewDocument, ::openSavedViews, { loadSavedViews(previews = false) }, ::saveCurrentView,
                 ::setSavedViewPinned, ::deleteSavedView), extras, filing, account,
             NativeSettingsActions(::openSettings, ::closeSettings, ::setTheme, ::setLanguage, ::setSystemBars), review,
-            qrReader) }
+            qrReader, automation) }
         if (api.origin.isNotEmpty()) refreshSession()
         if (shared.pending("", "").isNotEmpty()) state.notice = getString(R.string.share_queued)
         // Photos waiting for review were copied durably; reopen them after a restart or recreation.
@@ -793,7 +794,10 @@ class NativeActivity : ComponentActivity() {
         state.noteDraft = ""
         state.detailTab = "preview"
         state.extras = NativeExtrasState()
-        state.screen = if (state.detailReturn == "overview") "overview" else "list"
+        state.screen = when (state.detailReturn) {
+            "overview", "automation" -> state.detailReturn
+            else -> "list"
+        }
     }
 
     private fun saveDocument() {
@@ -1225,6 +1229,7 @@ class NativeActivity : ComponentActivity() {
         state.security = NativeSecurityState()
         state.people = NativePeopleState()
         state.work = NativeWorkState()
+        state.automation = NativeAutomationState()
         state.usingToken = false
         state.sessionOwner = false
         state.menuOpen = false
@@ -1348,6 +1353,7 @@ internal class NativeState {
     var security by mutableStateOf(NativeSecurityState())
     var people by mutableStateOf(NativePeopleState())
     var work by mutableStateOf(NativeWorkState())
+    var automation by mutableStateOf(NativeAutomationState())
     var qr by mutableStateOf<NativeQrState?>(null)
     var pendingNotices by mutableIntStateOf(0)
 }
@@ -1397,6 +1403,7 @@ private fun NativeApp(
     settings: NativeSettingsActions,
     review: NativePhotoReview,
     qrReader: NativeQrReader,
+    automation: NativeAutomationManager,
 ) {
     val colors = nativeRipianoColors(state.theme, isSystemInDarkTheme())
     LaunchedEffect(colors.dark) { settings.systemBars(colors.dark) }
@@ -1508,6 +1515,8 @@ private fun NativeApp(
                                             onClick = { state.menuOpen = false; account.openSecurity() })
                                         if (account.access.people) DropdownMenuItem(text = { Text(stringResource(R.string.people_title)) },
                                             onClick = { state.menuOpen = false; account.openPeople() })
+                                        DropdownMenuItem(text = { Text(stringResource(R.string.automation_title)) },
+                                            onClick = { state.menuOpen = false; automation.open() })
                                         DropdownMenuItem(text = { Text(stringResource(R.string.work_title)) },
                                             onClick = { state.menuOpen = false; account.openWork() })
                                         DropdownMenuItem(text = { Text(stringResource(R.string.settings_title)) },
@@ -1729,6 +1738,7 @@ private fun NativeApp(
                     "security" -> SecurityScreen(state, account)
                     "people" -> PeopleScreen(state, account)
                     "work" -> WorkScreen(state, account)
+                    "automation" -> AutomationScreen(state, automation)
                     "settings" -> AppearanceScreen(state.theme, state.language, settings)
                     "overview" -> {
                         BackHandler { state.screen = "list" }
