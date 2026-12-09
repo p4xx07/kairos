@@ -75,6 +75,10 @@ def scenario(tmp_path, monkeypatch):
         api.call("get", "/api/documents", tag_id=tag["id"])
         api.call("post", "/api/documents/{document_id}/notes", f"{detail}/notes", body={"body": "Signed copy is in the blue folder"}, status=201)
         api.call("get", "/api/documents/{document_id}/notes", f"{detail}/notes")
+        notice_document = api.call("post", "/api/payment-notices", body={"payload": "PAGOPA|002|302000000000012345|80012345678|8200", "title": "TARI 2026"}, status=201)
+        paid_path = f"/api/documents/{notice_document['id']}/payment-notices/{notice_document['payment_notices'][0]['id']}/paid"
+        api.call("post", "/api/documents/{document_id}/payment-notices/{notice_id}/paid", paid_path, body={"paid": True})
+        api.call("delete", "/api/documents/{document_id}/payment-notices/{notice_id}/paid", paid_path)
         api.call("get", "/api/documents/{document_id}/similar", f"{detail}/similar")
         api.call("post", "/api/documents/{document_id}/access", f"{detail}/access", body={"user_id": reader.pk, "level": "edit"}, status=201)
         api.call("get", "/api/documents/{document_id}/access", f"{detail}/access")

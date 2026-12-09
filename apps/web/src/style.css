@@ -6043,3 +6043,72 @@ button:disabled {
 }
 .custom-create form .custom-kind-choice { flex: 1 1 100%; }
 .custom-create .custom-kind-choice .segmented-label { color: var(--color-heading); }
+
+/* pagoPA payment notices in the document panel. */
+.payment-notices {
+  margin-top: 0;
+  margin-bottom: var(--space-5);
+}
+.payment-notice {
+  display: grid;
+  gap: var(--space-3);
+  margin-top: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-medium);
+  background: var(--color-surface-warm);
+}
+.payment-notice dl {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+}
+.payment-notice-row {
+  display: grid;
+  gap: 2px;
+}
+.payment-notice-row dt {
+  color: var(--color-muted);
+  font-size: var(--type-small);
+}
+.payment-notice-row dd {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  min-width: 0;
+}
+.payment-notice-value {
+  color: var(--color-heading);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+.payment-notice-copy {
+  display: inline-grid;
+  place-items: center;
+  min-width: 44px;
+  min-height: 44px;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--color-muted);
+  cursor: pointer;
+}
+.payment-notice-copy:hover,
+.payment-notice-copy:focus-visible {
+  background: var(--color-surface-tint);
+  color: var(--color-heading);
+}
+.payment-notice-status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  color: var(--color-heading);
+  font-size: var(--type-small);
+}
+.payment-notice-paid .payment-notice-value {
+  color: var(--color-muted);
+}

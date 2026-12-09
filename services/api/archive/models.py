@@ -162,6 +162,28 @@ class DocumentLink(models.Model):
         ]
 
 
+class PaymentNotice(models.Model):
+    """An Italian pagoPA payment notice found on a document's QR code or entered from one (archive/pagopa.py)."""
+
+    class Source(models.TextChoices):
+        BARCODE = "barcode", "Read from the scan"
+        MANUAL_QR = "manual_qr", "Created from a QR code"
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    document = models.ForeignKey(Document, on_delete=models.CASCADE, related_name="payment_notices")
+    notice_code = models.CharField(max_length=18)
+    creditor_fiscal_code = models.CharField(max_length=11)
+    amount_cents = models.PositiveBigIntegerField(null=True, blank=True)
+    source = models.CharField(max_length=10, choices=Source.choices, default=Source.BARCODE)
+    paid_at = models.DateTimeField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["created_at", "id"]
+        constraints = [models.UniqueConstraint(fields=["document", "notice_code"], name="unique_payment_notice_per_document")]
+        indexes = [models.Index(fields=["notice_code"], name="payment_notice_code_idx")]
+
+
 class CustomField(models.Model):
     class Kind(models.TextChoices):
         TEXT = "text", "Text"

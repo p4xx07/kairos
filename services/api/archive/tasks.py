@@ -367,6 +367,14 @@ def _after_processing(document, first_run, unlocked_by):
             apply_document_details(document, first_run=first_run)
         except Exception:
             logger.exception("Date and sender detection failed for document %s", document.id)
+    if not document.is_split_source:
+        try:
+            from .payment_notices import apply_payment_due_date
+
+            # A follow-up opened for a pagoPA notice takes an explicit due date from the text.
+            apply_payment_due_date(document)
+        except Exception:
+            logger.exception("Payment due date detection failed for document %s", document.id)
     if first_run and not document.is_split_source:
         try:
             from .auto_filing import apply_learned_filing
@@ -945,6 +953,12 @@ def _apply_barcode_filing(document, scan, history):
             tag = mapped_tags.get(code.lower())
             if tag and tag.id not in suppressed:
                 DocumentTag.objects.get_or_create(document=document, tag=tag, defaults={"origin": DocumentTag.Origin.SOURCE})
+    payment_changes = []
+    if scan.codes:
+        from .payment_notices import record_scanned_notices
+
+        # pagoPA payment notices: recorded on the document, and a "to do" follow-up when it has none.
+        payment_changes = record_scanned_notices(document, scan.codes)
     # An incomplete or unsplit batch must not be labelled with one of its document numbers.
     if scan.asn and not scan.truncated and not asn_split_ranges(scan) and document.asn is None:
         try:
@@ -952,7 +966,7 @@ def _apply_barcode_filing(document, scan, history):
                 Document.objects.filter(pk=document.pk, asn__isnull=True).update(asn=scan.asn)
         except IntegrityError:
             _note(document, f"Barcode ASN {scan.asn} is already used by another document, so it was not assigned here.")
-    history.record(document, before, action=history.Action.FILED_AUTOMATICALLY, actor_kind=history.Kind.BARCODES)
+    history.record(document, before, action=history.Action.FILED_AUTOMATICALLY, actor_kind=history.Kind.BARCODES, extra=payment_changes)
 
 
 @shared_task(name="archive.tasks.send_workflow_notifications", soft_time_limit=40, time_limit=60)

@@ -160,6 +160,20 @@ export type Document = {
   processing_warning_reviewed_at?: string | null;
   /** Opaque token of the editable details as loaded; sent back as `base_version` so a stale save gets a 409. */
   edit_version?: string;
+  /** pagoPA payment notices; only in the single-document answers (detail, save, Mark paid), not in lists. */
+  payment_notices?: PaymentNotice[];
+};
+
+export type PaymentNotice = {
+  id: string;
+  /** 18 digits; shown grouped 4-4-4-4-2. */
+  notice_code: string;
+  creditor_fiscal_code: string;
+  /** Euro cents; null when the QR code carries no amount. */
+  amount_cents: number | null;
+  source: "barcode" | "manual_qr";
+  paid_at: string | null;
+  created_at: string;
 };
 
 /** A processing warning the owner has not marked as checked yet. */

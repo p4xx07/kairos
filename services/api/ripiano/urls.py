@@ -9,7 +9,7 @@ admin.site.login = never_cache(lambda request, extra_context=None: redirect("/")
 admin.site.has_permission = admin_has_permission
 from django.urls import path
 
-from archive import object_access_views, source_views, semantic_views, agent_views, learning_views, people_views, storage_path_views, similar_views, stats_views, api_tokens, attention_views, bundle_views, mail_views, security_views, version_views, workflow_views, browse_views, custom_field_views, export_views, job_views, link_views, metadata_views, physical_views, purge_views, share_views, views
+from archive import object_access_views, payment_notices, source_views, semantic_views, agent_views, learning_views, people_views, storage_path_views, similar_views, stats_views, api_tokens, attention_views, bundle_views, mail_views, security_views, version_views, workflow_views, browse_views, custom_field_views, export_views, job_views, link_views, metadata_views, physical_views, purge_views, share_views, views
 
 urlpatterns = [
     path("healthz", views.health),
@@ -97,6 +97,8 @@ urlpatterns = [
     path("api/purge-jobs", purge_views.purge_jobs),
     path("api/trash-retention", purge_views.trash_retention),
     path("api/purge-jobs/<uuid:job_id>/retry", purge_views.retry_purge_job),
+    path("api/payment-notices", payment_notices.create_from_qr),
+    path("api/documents/<uuid:document_id>/payment-notices/<uuid:notice_id>/paid", payment_notices.mark_paid),
     path("api/documents/<uuid:document_id>/notes", views.document_notes),
     path("api/documents/<uuid:document_id>/history", views.document_history),
     path("api/documents/<uuid:document_id>/notes/<uuid:note_id>", views.document_note_detail),
