@@ -103,6 +103,26 @@ def scenario(tmp_path, monkeypatch):
         api.call("get", "/api/trash-retention")
         token = api.call("post", "/api/account/tokens", body={"name": "Scanner script", "expires_in_days": 30, "password": "secure-password-1"}, status=201)
         api.call("get", "/api/account/tokens")
+        # A phone signed in through the browser (D16): the code comes from the browser page, which is HTML.
+        from archive import app_auth
+        from archive.models import AppAuthorizationCode
+
+        verifier = "contract-verifier-" + "x" * 40
+
+        def phone_sign_in(code):
+            AppAuthorizationCode.objects.create(user=owner, code_hash=app_auth.hash_secret(code), code_challenge=app_auth.s256(verifier),
+                                                device_name="Pixel 9a", expires_at=timezone.now() + timezone.timedelta(seconds=60))
+            return api.call("post", "/api/app-auth/token", body={"grant_type": "authorization_code", "code": code, "code_verifier": verifier,
+                                                                  "client_id": app_auth.CLIENT_ID, "redirect_uri": app_auth.REDIRECT_URI}, status=201)
+
+        device = phone_sign_in("contract-code-0123456789")
+        phone = Recorder(Client(HTTP_AUTHORIZATION=f"Token {device['token']}"))
+        phone.operations = api.operations
+        phone.call("get", "/api/account/devices")
+        api.call("delete", "/api/account/devices/{device_id}", f"/api/account/devices/{device['id']}")
+        phone = Recorder(Client(HTTP_AUTHORIZATION=f"Token {phone_sign_in('contract-code-9876543210')['token']}"))
+        phone.operations = api.operations
+        phone.call("delete", "/api/app-auth/token")
         api.call("post", "/api/documents/{document_id}/trash", f"{detail}/trash")
         api.call("post", "/api/documents/{document_id}/restore", f"{detail}/restore")
         api.call("get", "/api/documents/{document_id}/history", f"{detail}/history")

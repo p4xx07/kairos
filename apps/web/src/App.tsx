@@ -643,6 +643,13 @@ const VIEW_PATHS: Record<View, string> = {
 const OWNER_VIEWS: View[] = ["people", "backups"];
 const DOCUMENT_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
+/** "Sign in with the browser" from the Android app (D16): /?next=/api/app-auth/authorize?… returns there after sign-in.
+ * Only that Ripiano page is accepted, so the address can never send someone elsewhere. */
+function appAuthorizeReturn(search: string): string | null {
+  const next = new URLSearchParams(search).get("next") ?? "";
+  return next.startsWith("/api/app-auth/authorize?") && !/[\\\s]/.test(next) ? next : null;
+}
+
 function viewFromPath(pathname: string): View | null {
   const path = pathname.length > 1 ? pathname.replace(/\/+$/, "") : pathname;
   return (Object.keys(VIEW_PATHS) as View[]).find((view) => VIEW_PATHS[view] === path) ?? null;
@@ -830,6 +837,7 @@ function App() {
   // Links from workflow emails and webhooks open one document: /?document=<id>. Read before the
   // address is tidied up below.
   const [initialDocumentId] = useState(() => new URLSearchParams(window.location.search).get("document") ?? "");
+  const [appAuthReturn] = useState(() => appAuthorizeReturn(window.location.search));
   const [initialMailNotice] = useState(() => {
     const params = new URLSearchParams(window.location.search);
     const connected = params.get("mail_connected");
@@ -1696,6 +1704,11 @@ function App() {
   useEffect(() => {
     if (session?.authenticated) window.RipianoAndroid?.postMessage("retry");
   }, [session?.authenticated]);
+
+  // Signed in (or already signed in) on the way to letting a phone in: go back to that page.
+  useEffect(() => {
+    if (session?.authenticated && appAuthReturn) window.location.replace(appAuthReturn);
+  }, [session?.authenticated, appAuthReturn]);
 
   // Owner-only screens opened from an address by someone else fall back to the Library.
   useEffect(() => {

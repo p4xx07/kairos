@@ -58,6 +58,12 @@ def _sign_out_other_sessions(request):
     from django.contrib.sessions.models import Session
     from django.utils import timezone
 
+    from .app_auth import end_device_credentials
+
+    # Signed-in phones too (D16); the phone that turned it on stays signed in, like this browser session.
+    device = getattr(request, "ripiano_device", None)
+    end_device_credentials(request.user.pk, "two_factor_on", keep=device.pk if device else None)
+
     current = request.session.session_key
     user_id = str(request.user.pk)
     for session in Session.objects.filter(expire_date__gt=timezone.now()).iterator():
@@ -156,5 +162,6 @@ def change_password(request):
         return JsonResponse({"error": problem}, status=400)
     request.user.set_password(new)
     request.user.save(update_fields=["password"])
-    update_session_auth_hash(request, request.user)
+    if not getattr(request, "ripiano_auth", None):
+        update_session_auth_hash(request, request.user)  # a signed-in phone (D16) has no session to keep
     return JsonResponse({"changed": True})

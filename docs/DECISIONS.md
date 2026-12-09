@@ -167,6 +167,12 @@ Ripiano requires a server, but no particular server hardware or storage applianc
 
 A paper copy keeps its sticker code when moved, including to a newly created location. Creating `Shelf / Top / Row / Box` in one action reuses matching existing levels and creates missing levels. New paper stickers omit the current location so a move cannot make their printed text stale. Existing stickers with an old printed location can be reprinted if desired.
 
+## D16 — Browser sign-in for the Android app (2026-12-09) — Implemented, review pending
+
+The native app signs in through the system browser with an OAuth-style authorization code and PKCE (RFC 7636, RFC 8252), never a WebView and never by copying browser cookies. The app opens `/api/app-auth/authorize` in the browser; the browser passes the optional D3 gateway like any page and needs a Ripiano session (with two-step sign-in). The person confirms with their password; Ripiano redirects to the fixed address `io.ripiano.app:/auth` with a single-use code (120 seconds, bound to the person and the S256 challenge). The app exchanges code and verifier at `POST /api/app-auth/token` for a device credential `ripd_…` (hashed on the server, named after the phone, encrypted with Android Keystore on the phone).
+
+A device credential is sent only as `Authorization: Token ripd_…`, so it needs no CSRF token and passes the gateway exactly like a personal API token. Unlike a personal API token it acts like the person's session: the same permission and admin checks apply, and actions that need the current password still ask for it. It ends after 90 days without use (at most a year after sign-in), on sign-out from the phone, when removed under **Security → Signed-in devices** (PWA and Android), on a password change (except on the phone that changed it), when two-step sign-in is turned on from another device, and when the account is turned off. The gateway gains one direct route, `POST /api/app-auth/token`, which carries no credential yet; the authorize page itself stays behind Authelia. Direct sign-in and personal API tokens remain alternatives. See [USER_GUIDE.md "Signed-in devices"](USER_GUIDE.md#signed-in-devices) and [the gateway README](../deploy/gateway/README.md).
+
 ## Remaining work that needs no further decision
 
 In the owner's suggested order:

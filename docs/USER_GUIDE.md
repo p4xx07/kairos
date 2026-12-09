@@ -81,6 +81,7 @@ The stack is a Docker Compose set of services (Django API, OCR workers, PostgreS
 - [Overview](#overview)
 - [Security](#security)
   - [Two-step sign-in](#two-step-sign-in)
+  - [Signed-in devices](#signed-in-devices)
   - [API tokens](#api-tokens)
 - [Backups and moving](#backups-and-moving)
   - [Browse copy](#browse-copy)
@@ -495,10 +496,18 @@ Open **Security**, confirm your password, and scan the QR code with any authenti
 - **Throttling:** failed sign-ins are limited per username and per client address. The counters live in the queue server (Valkey); while it is unreachable, sign-in keeps working, each web process counts failures itself with the same limits, and the api log says `Sign-in throttle unavailable`.
 - **Lost phone, no recovery codes:** run `manage.py reset_two_factor <username>`.
 
+### Signed-in devices
+
+The Android app can sign in with **Sign in with the browser** (decision D16), with or without the optional sign-in gateway. It opens Ripiano in your phone's browser. Sign in there if asked (with your 6-digit code when two-step sign-in is on), check the phone's name, enter your password, and choose **Allow**. The browser returns to the app, which is then signed in like a direct sign-in: Security, People (admins), Backups, Automation, and sharing all work.
+- **What the phone keeps:** a device credential (`ripd_…`), stored encrypted on the phone and only as a hash on the server. It is never a browser cookie, and your password never reaches the app.
+- **List and sign out:** **Security → Signed-in devices** in the app and on the web lists each phone with its sign-in date and last use. **Sign out** ends it at once. Signing out in the app ends it on the server too.
+- **When it ends by itself:** after 90 days without use, and at most a year after it signed in. A password change signs out every phone except the one you changed it on; turning on two-step sign-in signs out the other phones; turning an account off signs out all of them.
+- **Safety:** the code the browser hands to the app works once, for 2 minutes, and only together with a secret the app created for that sign-in. Allow only a phone where you just chose **Sign in with the browser**. Actions that ask for your password (password change, two-step sign-in, new API tokens) still ask for it in the app.
+
 ### API tokens
 
 Under **Security → API tokens**, create a personal token for your scripts. It is shown once, and you choose an expiry of 7–365 days. Send it as `Authorization: Token rip_…` on `/api/` requests.
-- **Access:** the token acts with your access to read, upload, and file documents, and needs no CSRF token. To limit the damage of a leaked token, it cannot: sign in or change account security, other tokens, or agents; manage people or groups; share documents, tags, senders, types, or saved views with other people, or create public links; or send documents out of Ripiano or change what does (document email, mail accounts and rules, Sources, workflows, backups, semantic-search and Trash-retention settings). Those requests get 403 with an explanation; do them in the app.
+- **Access:** the token acts with your access to read, upload, and file documents, and needs no CSRF token. To limit the damage of a leaked token, it cannot: sign in or change account security, other tokens, or agents; manage people or groups; share documents, tags, senders, types, or saved views with other people, or create public links; or send documents out of Ripiano or change what does (document email, mail accounts and rules, Sources, workflows, backups, semantic-search and Trash-retention settings). Those requests get 403 with an explanation; do them in the app (in the Android app, use **Sign in with the browser**).
 - **Revoking:** revoke a token at any time. Last use is shown next to each token.
 - **Editing from a stale copy:** every document carries an `edit_version`. Send it back on `PATCH /api/documents/<id>` as `base_version` in the body (or as an `If-Match` header). If a detail you are changing was changed by someone else in the meantime, the change is refused with 409, `code: "edit_conflict"`, the changed details in `conflicting_fields` and `changed_fields`, and the current `document`; details nobody else touched still save. Requests without it work as before.
 - **Reference:** `/api/schema.json` is OpenAPI 3.1 for every route. The 40 most-used operations (documents, upload, notes, tags, senders, types, saved views, sharing, workflows, sources, jobs, overview, tokens, and others) include request and response body schemas and are marked `x-ripiano-contract: v1`.

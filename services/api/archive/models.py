@@ -960,6 +960,37 @@ class ApiToken(models.Model):
         ordering = ["-created_at", "-id"]
 
 
+class AppAuthorizationCode(models.Model):
+    """A single-use code from the browser sign-in for the native app (D16). Only its hash is stored."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="app_authorization_codes")
+    code_hash = models.CharField(max_length=64, unique=True)
+    code_challenge = models.CharField(max_length=64)
+    device_name = models.CharField(max_length=100)
+    created_at = models.DateTimeField(auto_now_add=True)
+    expires_at = models.DateTimeField()
+    used_at = models.DateTimeField(null=True, blank=True)
+
+
+class DeviceCredential(models.Model):
+    """A signed-in phone (D16): acts like the person's session through `Authorization: Token ripd_…`. Only its hash is stored."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="device_credentials")
+    name = models.CharField(max_length=100)
+    token_hash = models.CharField(max_length=64, unique=True)
+    prefix = models.CharField(max_length=12)
+    created_at = models.DateTimeField(auto_now_add=True)
+    expires_at = models.DateTimeField()
+    last_used_at = models.DateTimeField(null=True, blank=True)
+    revoked_at = models.DateTimeField(null=True, blank=True)
+    revoked_reason = models.CharField(max_length=32, blank=True)
+
+    class Meta:
+        ordering = ["-created_at", "-id"]
+
+
 class StoragePath(models.Model):
     """A named folder template for the NAS browse copy, e.g. "{correspondent}/{year}"."""
 

@@ -569,6 +569,14 @@ EXACT = {
     "You already own this saved search": "Questa ricerca salvata è già tua",
     "You already own this sender": "Questo mittente è già tuo",
     "You already own this tag": "Questa etichetta è già tua",
+    # Browser sign-in for the app (D16).
+    "Device not found": "Dispositivo non trovato",
+    "Invalid or expired app sign-in": "Accesso dell'app non valido o scaduto",
+    "Only a signed-in app can sign itself out here": "Solo un'app con accesso attivo può disconnettersi qui",
+    "Remove a signed-in device under Security before adding another": "Rimuovi un dispositivo connesso in Sicurezza prima di aggiungerne un altro",
+    "This sign-in could not be verified. Start again from the app.": "Impossibile verificare questo accesso. Ricomincia dall'app.",
+    "This sign-in has expired or was already used. Start again from the app.": "Questo accesso è scaduto o è già stato usato. Ricomincia dall'app.",
+    "This sign-in request is not valid. Start again from the app.": "Questa richiesta di accesso non è valida. Ricomincia dall'app.",
 }
 
 TEMPLATES = {
@@ -688,6 +696,20 @@ DISPLAY = {
     "Ripiano location {0}": "Ripiano posizione {0}",
     "Ripiano sticker {0}": "Ripiano adesivo {0}",
     "Ripiano tag {0}": "Ripiano etichetta {0}",
+    # The browser page that lets a phone sign in (D16).
+    "This sign-in does not work": "Questo accesso non funziona",
+    "Start again from the Ripiano app.": "Ricomincia dall'app Ripiano.",
+    "The link from the app is incomplete or changed.": "Il collegamento dall'app è incompleto o è stato modificato.",
+    "Open this page in a browser where you are signed in to Ripiano.": "Apri questa pagina in un browser in cui hai effettuato l'accesso a Ripiano.",
+    "Allow this phone?": "Consentire questo telefono?",
+    "Allow “{0}” to use Ripiano as {1}?": "Consentire a “{0}” di usare Ripiano come {1}?",
+    "Allow only a phone where you just chose Sign in with the browser. It stays signed in until you sign out on it or remove it under Security.":
+        "Consenti solo un telefono su cui hai appena scelto Accedi con il browser. Resta connesso finché non esci dall'app o lo rimuovi in Sicurezza.",
+    "Your Ripiano password": "La tua password di Ripiano",
+    "Allow": "Consenti",
+    "Cancel": "Annulla",
+    "Too many attempts. Wait a few minutes and try again.": "Troppi tentativi. Attendi qualche minuto e riprova.",
+    "Your password is not correct.": "La password non è corretta.",
 }
 
 # Parts of a workflow run's detail (archive/workflows.py), stored in English and shown in the reader's language.

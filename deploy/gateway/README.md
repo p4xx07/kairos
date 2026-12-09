@@ -71,11 +71,12 @@ Internet ─80/443─▶ Router ─▶ Raspberry Pi 4
 ## Ripiano settings
 
 - In the Ripiano stack's environment, set `RIPIANO_PUBLIC_ORIGIN=https://ripiano.<domain>` and `RIPIANO_ALLOWED_HOSTS=ripiano.<domain>`.
-- **Android app:** on the server screen, enter the Ripiano address and, under **Sign-in address**, `https://auth.<domain>`. The Authelia page then opens inside the app and its cookie stays there. See [apps/android/README.md](../../apps/android/README.md).
+- **Android app:** on the server screen, enter the Ripiano address and choose **Sign in with the browser**. The phone's browser passes Authelia and the Ripiano sign-in as usual; after you allow the phone, the app gets its own device credential (`Token ripd_…`) and never sees a browser cookie (decision D16). See [apps/android/README.md](../../apps/android/README.md).
 - These requests **skip the Authelia sign-in**, because Ripiano checks them itself:
   - share links and share bundles (`/api/share-links/…`, `/api/share-bundles/…`), so people without an account can download what you shared;
   - the PWA manifests and icons, which browsers fetch without cookies;
-  - MCP agents (`/mcp` with `Authorization: Bearer …`) and personal API tokens (`/api/…` with `Authorization: Token rip_…`). A token header does not open any page.
+  - MCP agents (`/mcp` with `Authorization: Bearer …`), personal API tokens (`/api/…` with `Authorization: Token rip_…`), and phones signed in through the browser (`/api/…` with `Authorization: Token ripd_…`). A token header does not open any page;
+  - the app's sign-in exchange, `POST /api/app-auth/token` only. It carries no credential yet: Ripiano accepts only a single-use, 2-minute code created on the allow-this-phone page, which stays behind Authelia, plus a secret only the app that started the sign-in knows. Nothing else under `/api/app-auth/` skips Authelia.
 - Ripiano's sign-in throttling sees the Pi's address for every outside request, so all outside clients share one limit. Authelia's lockout (5 failures in 10 minutes → 30-minute ban) runs first.
 
 ## Jellyfin

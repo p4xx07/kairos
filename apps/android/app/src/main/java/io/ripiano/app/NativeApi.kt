@@ -4,6 +4,7 @@ import android.content.Context
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import android.util.Base64
+import androidx.core.content.edit
 import org.json.JSONObject
 import java.io.File
 import java.io.FileInputStream
@@ -56,10 +57,17 @@ internal class NativeApi(context: Context) {
         }
     }
 
-    val hasToken: Boolean get() = token.isNotEmpty()
+    /** A personal API token (`rip_…`): the server keeps privileged routes from it, so those screens explain instead. */
+    val hasToken: Boolean get() = nativeCredentialKind(token) == NativeCredentialKind.TOKEN
+
+    /** Signed in through the browser (`ripd_…`, D16): works like a direct sign-in. */
+    val hasDeviceCredential: Boolean get() = nativeCredentialKind(token) == NativeCredentialKind.DEVICE
+
+    /** Either credential: sent as `Authorization: Token …`, never as a cookie. */
+    private val hasCredential: Boolean get() = token.isNotEmpty()
 
     fun setToken(value: String) {
-        require(value.startsWith("rip_") && value.length in 30..99 && value.drop(4).all { it.isLetterOrDigit() || it == '-' || it == '_' })
+        require(nativeCredentialKind(value) != null)
         token = value
         cookies.clear()
         preferences.edit().putString("token", encrypt(value)).remove("cookies").apply()
@@ -75,6 +83,19 @@ internal class NativeApi(context: Context) {
         cookies.clear()
         token = ""
         preferences.edit().remove("cookies").remove("token").apply()
+    }
+
+    /** Keeps a started browser sign-in (with its PKCE verifier) encrypted until the browser comes back. */
+    fun savePendingAuthorization(pending: NativePendingAuthorization) {
+        preferences.edit { putString("app_auth_pending", encrypt(pending.toJson().toString())) }
+    }
+
+    /** The started browser sign-in, removed as it is read: a redirect is accepted once. */
+    fun takePendingAuthorization(): NativePendingAuthorization? {
+        val stored = preferences.getString("app_auth_pending", "") ?: ""
+        preferences.edit { remove("app_auth_pending") }
+        if (stored.isEmpty()) return null
+        return try { NativePendingAuthorization.fromJson(JSONObject(decrypt(stored))) } catch (_: Exception) { null }
     }
 
     fun close() { executor.shutdown() }
@@ -101,7 +122,7 @@ internal class NativeApi(context: Context) {
             requestMethod = method
             setRequestProperty("Accept", "application/json")
             setRequestProperty("Accept-Language", java.util.Locale.getDefault().language)
-            if (hasToken) setRequestProperty("Authorization", "Token $token")
+            if (hasCredential) setRequestProperty("Authorization", "Token $token")
             if (cookies.isNotEmpty()) setRequestProperty("Cookie", cookies.entries.joinToString("; ") { "${it.key}=${it.value}" })
             if (method != "GET") {
                 setRequestProperty("Origin", origin)
@@ -154,7 +175,7 @@ internal class NativeApi(context: Context) {
             doOutput = true
             setFixedLengthStreamingMode(opening.size.toLong() + file.length() + closing.size)
             setRequestProperty("Origin", origin)
-            if (hasToken) setRequestProperty("Authorization", "Token $token")
+            if (hasCredential) setRequestProperty("Authorization", "Token $token")
             setRequestProperty("Cookie", cookies.entries.joinToString("; ") { "${it.key}=${it.value}" })
             cookies["csrftoken"]?.let { setRequestProperty("X-CSRFToken", it) }
             setRequestProperty("X-Ripiano-Scan-ID", scanId)
@@ -200,7 +221,7 @@ internal class NativeApi(context: Context) {
             readTimeout = 60_000
             requestMethod = "GET"
             setRequestProperty("Accept", accept)
-            if (hasToken) setRequestProperty("Authorization", "Token $token")
+            if (hasCredential) setRequestProperty("Authorization", "Token $token")
             if (cookies.isNotEmpty()) setRequestProperty("Cookie", cookies.entries.joinToString("; ") { "${it.key}=${it.value}" })
         }
         try {
@@ -260,7 +281,7 @@ internal class NativeApi(context: Context) {
             if (length >= 0) setFixedLengthStreamingMode(opening.size.toLong() + length + closing.size)
             else setChunkedStreamingMode(64 * 1024)
             setRequestProperty("Origin", origin)
-            if (hasToken) setRequestProperty("Authorization", "Token $token")
+            if (hasCredential) setRequestProperty("Authorization", "Token $token")
             if (cookies.isNotEmpty()) setRequestProperty("Cookie", cookies.entries.joinToString("; ") { "${it.key}=${it.value}" })
             cookies["csrftoken"]?.let { setRequestProperty("X-CSRFToken", it) }
             setRequestProperty("Content-Type", "multipart/form-data; boundary=$boundary")

@@ -9,7 +9,7 @@ admin.site.login = never_cache(lambda request, extra_context=None: redirect("/")
 admin.site.has_permission = admin_has_permission
 from django.urls import path
 
-from archive import object_access_views, payment_notices, source_views, semantic_views, agent_views, learning_views, people_views, storage_path_views, similar_views, stats_views, api_tokens, attention_views, bundle_views, mail_views, security_views, version_views, workflow_views, browse_views, custom_field_views, export_views, job_views, link_views, metadata_views, physical_views, purge_views, share_views, views
+from archive import app_auth, object_access_views, payment_notices, source_views, semantic_views, agent_views, learning_views, people_views, storage_path_views, similar_views, stats_views, api_tokens, attention_views, bundle_views, mail_views, security_views, version_views, workflow_views, browse_views, custom_field_views, export_views, job_views, link_views, metadata_views, physical_views, purge_views, share_views, views
 
 urlpatterns = [
     path("healthz", views.health),
@@ -20,6 +20,10 @@ urlpatterns = [
     path("api/account/security", security_views.security),
     path("api/account/tokens", api_tokens.tokens),
     path("api/account/tokens/<uuid:token_id>", api_tokens.token_detail),
+    path("api/account/devices", app_auth.devices),
+    path("api/account/devices/<uuid:device_id>", app_auth.device_detail),
+    path("api/app-auth/authorize", app_auth.authorize),
+    path("api/app-auth/token", app_auth.token),
     path("api/schema.json", api_tokens.schema),
     path("api/account/password", security_views.change_password),
     path("api/account/security/setup", security_views.security_setup),

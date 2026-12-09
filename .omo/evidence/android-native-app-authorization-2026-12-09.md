@@ -1,0 +1,81 @@
+# Android native slice: app authorization (Sign in with the browser) — 2026-12-09
+
+Decision: D16 in `docs/DECISIONS.md`. Branch `codex/initial-implementation`.
+
+## 1. How app requests pass the gateway today (investigation before the change)
+
+Source: `deploy/gateway/traefik/dynamic/routes.yml`, `deploy/gateway/authelia/configuration.yml`.
+
+- Every request to `ripiano.<domain>` goes through the `ripiano` router (priority 10) with the `authelia` forwardAuth middleware. Authelia's only rule is `two_factor` for `*.<domain>` (default `deny`). No path or header is exempt inside Authelia; exemptions are Traefik routers with a higher priority (100) and without the `authelia` middleware.
+- `ripiano-direct-public` (no Authelia): `PathPrefix(/api/share-links/)`, `PathPrefix(/api/share-bundles/)`, the PWA manifests, and `/icon-N.png`.
+- `ripiano-direct-token` (no Authelia): `Path(/mcp)` with `Authorization: ^Bearer \S+$`, and `PathPrefix(/api/)` with `Authorization: ^Token \S+$`.
+- So a personal API token (`Authorization: Token rip_…`) on any `/api/` path skips Authelia; Ripiano's `ApiTokenMiddleware` then authenticates it (401 if unknown/expired/revoked/inactive) and refuses the security and outbound prefixes (403). A `Token` header on a page path (`/`), a `Bearer` header on `/api/`, or Basic auth still hit Authelia.
+
+Consequences for the new credential:
+
+- The device credential is sent the same way, `Authorization: Token ripd_…` on `/api/`, so it matches the existing `ripiano-direct-token` rule with no change. Ripiano rejects unknown, expired, revoked, or inactive ones (401).
+- The authorize page `GET/POST /api/app-auth/authorize` is a normal browser request without an `Authorization` header, so it stays behind Authelia (two-factor) and then needs a Ripiano session.
+- The code exchange `POST /api/app-auth/token` has no credential yet (the app holds only the code and the PKCE verifier), so behind the gateway it would be redirected to Authelia. **One gateway change was strictly needed:** `(Path(/api/app-auth/token) && Method(POST))` was added to `ripiano-direct-public`. Why this does not weaken the gateway: it is one exact path and one method; the endpoint reads no cookie or session, only a 256-bit single-use code that lives 120 s and can only be minted on the authorize page behind Authelia (and the Ripiano password), plus the verifier whose S256 hash was bound to that code; failures are throttled per client address. Nothing else under `/api/app-auth/` is exempt; `DELETE /api/app-auth/token` (sign-out) carries `Token ripd_…` and passes the existing token rule.
+
+## 2. Scope
+
+Server (`services/api`):
+
+- `archive/app_auth.py` (new): authorize page (server-rendered HTML, CSP `default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'`, `Referrer-Policy: no-referrer`, `Cache-Control: private, no-store`, X-Frame-Options DENY), code exchange, sign-out, Signed-in devices list and revoke, device-credential authentication, revocation helper.
+- `archive/models.py` + migration `0071_app_authorization.py` (additive: two new tables `AppAuthorizationCode`, `DeviceCredential`).
+- `archive/api_tokens.py`: the middleware hands `Token ripd_…` to `app_auth.authenticate`; personal tokens are additionally blocked from `/api/app-auth`; password change revokes device credentials (except the one making the change) and unused codes; schema security-scheme description mentions `ripd_`.
+- `archive/security_views.py`: turning on two-step sign-in also signs out other phones; a password change from a phone does not create a cookie session.
+- `archive/people_views.py`: turning an account off ends its phones.
+- `archive/messages_it.py`: Italian for 7 new API errors and the page copy (DISPLAY).
+- `ripiano/urls.py`, `archive/test_api_contract.py` + `api_contract_v1.json` (additions only: 4 operations recorded; `git diff` shows 184 added lines, 0 removed).
+
+PWA (`apps/web`): `DevicesPanel.tsx` + locale (Security → Signed-in devices with Sign out), `App.tsx` returns to the authorize page after signing in when opened as `/?next=/api/app-auth/authorize?…` (only that prefix is accepted, so it cannot redirect elsewhere).
+
+Android (`apps/android`): `NativeAppAuth.kt` (pure helpers), `NativeApi.kt` (credential kinds, encrypted pending sign-in taken once), `NativeActivity.kt` (button, browser launch with `ACTION_VIEW` + `CATEGORY_BROWSABLE`, redirect handling in `onCreate`/`onNewIntent`, exchange, 401 handling, sign-out revokes server-side), `NativeAccountManager.kt` / `NativeAccountUi.kt` (Signed-in devices card, `BrowserSignInButton`), manifest intent filter for scheme `io.ripiano.app`, strings EN/IT.
+
+Gateway: `routes.yml` (one exact route) and README. Docs: README, USER_GUIDE ("Signed-in devices"), DECISIONS (D16), FEATURE_PARITY, android-native-parity.md, Android README, HANDOFF_2026-12-09 note.
+
+## 3. API contract (new)
+
+| Method and path | Auth | Request | Success | Errors |
+| --- | --- | --- | --- | --- |
+| `GET /api/app-auth/authorize?response_type=code&client_id=ripiano-android&redirect_uri=io.ripiano.app:/auth&code_challenge=<43 b64url>&code_challenge_method=S256&state=<16–128 unreserved>&device_name=<1–100>` | browser session | query | 200 HTML consent page | 400 HTML (bad/missing field; never redirects), 302 to `/?next=<this path>` when signed out, 403 HTML with any header credential |
+| `POST /api/app-auth/authorize` | session + CSRF | form: same fields + `password`, `decision=allow\|cancel`, `csrfmiddlewaretoken` | 303 to `io.ripiano.app:/auth?code=<43>&state=<state>`; cancel: 303 to `…?error=access_denied&state=<state>` | 403 CSRF (JSON), 401 HTML signed out, 400 HTML wrong password, 429 throttled |
+| `POST /api/app-auth/token` | none (CSRF-exempt, no cookie read; refused if an `Authorization` header is sent) | JSON `{grant_type:"authorization_code", code, code_verifier (43–128 unreserved), client_id:"ripiano-android", redirect_uri:"io.ripiano.app:/auth"}` | 201 `{id, name, prefix, created_at, expires_at, last_used_at, current:false, token:"ripd_…", token_type:"Token", username, owner}` | 400 invalid request / expired or used code / verifier mismatch / inactive account, 409 20 active phones, 429 throttled |
+| `DELETE /api/app-auth/token` | `Token ripd_…` | — | 200 `{revoked:true}` (this phone only) | 401 without a device credential; 403 for a personal token |
+| `GET /api/account/devices` | session or `Token ripd_…` (personal tokens: 403) | — | 200 `{devices:[{id, name, prefix, created_at, expires_at, last_used_at, current}]}` | 401 |
+| `DELETE /api/account/devices/<uuid>` | session or `Token ripd_…` | — | 200 `{revoked:true}` | 404 not yours / already revoked, 401 |
+
+Device credential: `ripd_` + 43 base64url characters (256 bits), SHA-256 hash stored, prefix (10 chars) shown. Expiry slides to 90 days after the last use (written at most every 5 minutes), capped at 365 days after sign-in. CSRF: not applicable, it is header-only (`_dont_enforce_csrf_checks`, same as personal tokens); it is never read from a cookie, and a `Bearer` header is not accepted. Permissions: exactly the session's (same view checks, admin-only rules, password re-entry for password change / 2FA / token creation / agent and People password-confirmed actions). A phone cannot approve another phone (authorize refuses header-authenticated requests).
+
+Revocation: phone sign-out, Signed-in devices (PWA/Android), password change (all phones except the one that changed it; admin resets end all), turning on 2FA (all other phones), account turned off (all; inactive accounts are also refused at request time).
+
+## 4. Tests
+
+- `archive/test_app_auth.py`: 39 tests (with parameters): RFC 7636 S256 vector; full flow; credential acts like a session (CSRF-free POST, `/api/session`, people/workflows/mail/sources/backups/agents/security/tokens/devices = 200) while a personal token gets 403 on the same routes and cannot sign phones in/out; admin-only rules still apply to a non-admin's phone; authorize needs a session (anonymous GET → `/?next=`, POST without CSRF 403, POST without session 401, phone cannot approve); Allow needs CSRF and the password; Cancel returns `access_denied` without a code; 10 malformed requests never redirect (foreign/changed redirect URI, client, `plain`, response type, short challenge, bad state, empty/long name); device name escaped; single use and replay; wrong verifier burns the code; expiry; 6 malformed exchange bodies leave the code usable; throttling (11th failure 429); disabled person (revoked, inactive refused, exchange refused); removed and expired credentials refused; another person's device cannot be removed; sign-out ends only this phone; password change keeps the changing phone, ends the others, an admin-style change ends all and burns unused codes; 2FA on ends other phones; cookies (sessionid/csrftoken/others) and `Bearer` never authenticate; CSRF enforced for sessions but not for the header; sliding expiry with the one-year cap; 20-device limit; Italian page and errors; personal tokens keep working.
+- `test_api_language.py` passes (all new strings translated); `test_api_contract.py` passes with the regenerated contract (additions only).
+- Full server suite: `RIPIANO_DEBUG=1 .venv/bin/python -m pytest -q` → **570 passed, 18 skipped**.
+- Web: `npm run build` passes (`tsc -b` + Vite).
+- Android: `NativeAppAuthTest` 12 instrumented tests (PKCE verifier length/charset and randomness, S256 RFC vector, authorize URL fields and no verifier leak, redirect parsing and state check incl. duplicates/wrong path/authority/https/bad code, exchange body and grant parsing, credential kinds, pending expiry and JSON validation, device names, device list parsing and path, full access for a device credential vs token mode, encrypted credential round-trip and not token mode, pending sign-in encrypted and taken once). Full gradle command (`testDebugUnitTest connectedDebugAndroidTest lintDebug assembleDebug`) passes: 248 connected tests, 0 failures; lint 16 warnings and 1 hint, equal to the baseline (two `UseKtx` warnings from the first run were fixed with the KTX `edit {}`).
+
+Emulator (API 37, Pixel 9a size): the debug APK shows **Sign in with the browser** and its help under **Connect** on the server screen; a stray `io.ripiano.app:/auth?code=…&state=…` intent without a started sign-in shows "This browser sign-in took too long or was already used. Try again." and sends nothing.
+
+## 5. Not exercised
+
+- The flow through the real Traefik + Authelia gateway and Let's Encrypt, Chrome on a physical phone (custom-scheme redirect after the form POST), and the fixture backend (needs owner-created accounts). The Traefik rule syntax `Path(...) && Method(...)` is standard Traefik v3 but was not run here.
+- A malicious app registering the same custom scheme (see open questions).
+
+## 6. Resource impact
+
+No new dependencies. Two small tables; one indexed hash lookup per `ripd_` request and at most one UPDATE every 5 minutes per phone (same pattern as personal tokens). No measurable image size, RAM, or CPU change on the server.
+
+## 7. Open security questions for the owner / reviewer
+
+1. **Custom scheme vs App Links.** `io.ripiano.app:/auth` (RFC 8252 private-use scheme) can be claimed by another installed app. PKCE stops an app that only intercepts the redirect (it lacks the verifier), but a malicious app can start its own flow and the person could press Allow. Verified App Links would need `/.well-known/assetlinks.json` with the release signing fingerprint on every self-hosted server; left out for now. The page asks to allow only a phone where the person just chose Sign in with the browser, and asks for the password.
+2. **Throttle behind the gateway.** Exchange failures are throttled per client address (10 per 15 minutes). Without `RIPIANO_TRUSTED_PROXIES` all outside clients share the Pi's address, so a stranger could temporarily block the exchange for everyone (no access is gained). Same trade-off as the existing sign-in throttle.
+3. **Password on Allow.** Chosen so a stolen browser session alone cannot mint a year-long credential (matches personal token creation). If the owner prefers one tap, it could be dropped for sessions younger than a few minutes.
+4. **Device credential has session power.** A stolen phone credential can do anything the person can except password-confirmed actions. Mitigations: hashed storage, Keystore encryption, 90-day idle expiry, list and revoke in both clients, password change ends it.
+
+## 8. Independent review
+
+Pending.

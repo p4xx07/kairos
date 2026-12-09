@@ -51,12 +51,17 @@ internal class NativeSecurityState {
     var copied by mutableStateOf(false)
     var confirmRevoke by mutableStateOf<NativeApiTokenInfo?>(null)
 
+    var devices by mutableStateOf<List<NativeDeviceInfo>>(emptyList())
+    var deviceBusy by mutableStateOf(false)
+    var deviceError by mutableStateOf("")
+    var confirmDeviceRevoke by mutableStateOf<NativeDeviceInfo?>(null)
+
     /** Forget every secret typed or shown, e.g. when leaving the screen. */
     fun forgetSecrets() {
         currentPassword = ""; newPassword = ""; repeatPassword = ""
         twoFactorPassword = ""; twoFactorCode = ""; setup = null; recoveryCodes = emptyList()
         tokenPassword = ""; createdToken = ""; copied = false
-        confirmTurnOff = false; confirmRevoke = null
+        confirmTurnOff = false; confirmRevoke = null; confirmDeviceRevoke = null
         passwordNotice = ""; twoFactorNotice = ""
     }
 }
@@ -112,6 +117,8 @@ internal class NativeAccountManager(
     private val api: NativeApi,
     private val state: NativeState,
     private val context: Context,
+    /** Forgets this phone's sign-in and returns to the server screen (after it was removed from the server). */
+    private val signOutHere: () -> Unit = {},
 ) {
     private fun text(id: Int, vararg args: Any): String = context.getString(id, *args)
     private fun failure(error: Throwable, fallback: Int) = nativeAccountError(error, state.usingToken, text(fallback),
@@ -147,13 +154,14 @@ internal class NativeAccountManager(
         security.loadError = ""
         api.async({
             val status = NativeSecurityStatus.fromJson(api.request("/api/account/security"))
-            status to NativeApiTokenInfo.list(api.request("/api/account/tokens"))
+            Triple(status, NativeApiTokenInfo.list(api.request("/api/account/tokens")), NativeDeviceInfo.list(api.request("/api/account/devices")))
         }) { result ->
             if (state.security !== security) return@async
             security.loading = false
-            result.onSuccess { (status, tokens) ->
+            result.onSuccess { (status, tokens, devices) ->
                 security.status = status
                 security.tokens = tokens
+                security.devices = devices
                 security.loaded = true
             }.onFailure { security.loadError = failure(it, R.string.security_load_failed) }
         }
@@ -331,6 +339,23 @@ internal class NativeAccountManager(
                 security.tokens = security.tokens.filterNot { it.id == token.id }
                 loadTokens()
             }.onFailure { security.tokenError = failure(it, R.string.token_revoke_failed) }
+        }
+    }
+
+    /** Signs a phone out on the server. Signing out this phone also signs out here. */
+    fun revokeDevice() {
+        val security = state.security
+        val device = security.confirmDeviceRevoke ?: return
+        security.confirmDeviceRevoke = null
+        if (security.deviceBusy) return
+        security.deviceBusy = true
+        security.deviceError = ""
+        api.async({ api.request(nativeDevicePath(device.id), "DELETE") }) { result ->
+            if (state.security !== security) return@async
+            security.deviceBusy = false
+            result.onSuccess {
+                if (device.current) signOutHere() else security.devices = security.devices.filterNot { it.id == device.id }
+            }.onFailure { security.deviceError = failure(it, R.string.device_revoke_failed) }
         }
     }
 

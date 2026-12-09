@@ -1,7 +1,9 @@
 package io.ripiano.app
 
 import android.os.Bundle
+import android.content.ActivityNotFoundException
 import android.content.Intent
+import androidx.core.net.toUri
 import android.net.Uri
 import android.content.Context
 import androidx.activity.ComponentActivity
@@ -96,7 +98,7 @@ class NativeActivity : ComponentActivity() {
     private val state = NativeState()
     private val extras by lazy { NativeDocumentExtras(api, state, this) { loadNotes(0) } }
     private val filing by lazy { NativeFilingManager(api, state, this) }
-    private val account by lazy { NativeAccountManager(api, state, this) }
+    private val account by lazy { NativeAccountManager(api, state, this) { signOut() } }
     private val automation by lazy { NativeAutomationManager(api, state, this, ::showDocument) }
     private val emailDocument by lazy { NativeEmailDocumentActions(api, state, this) }
     private val sharing by lazy { NativeSharingActions(api, state, this) }
@@ -199,18 +201,97 @@ class NativeActivity : ComponentActivity() {
                 ::openOverviewDocument, ::openSavedViews, { loadSavedViews(previews = false) }, ::saveCurrentView,
                 ::setSavedViewPinned, ::deleteSavedView), extras, filing, account,
             NativeSettingsActions(::openSettings, ::closeSettings, ::setTheme, ::setLanguage, ::setSystemBars), review,
-            qrReader, automation, emailDocument, sharing, pages, paper, copyActions, libraryActions, ::exportSelected) }
+            qrReader, automation, emailDocument, sharing, pages, paper, copyActions, libraryActions, ::exportSelected,
+            ::startBrowserSignIn) }
         if (api.origin.isNotEmpty()) refreshSession()
         if (shared.pending("", "").isNotEmpty()) state.notice = getString(R.string.share_queued)
         // Photos waiting for review were copied durably; reopen them after a restart or recreation.
         review.restore()
         if (savedInstanceState == null) receiveShare(intent)
+        if (savedInstanceState == null) receiveAppAuth(intent)
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
         receiveShare(intent)
+        receiveAppAuth(intent)
+    }
+
+    // ---- Sign in with the browser (D16) ----
+
+    /** Opens Ripiano's allow-this-phone page in the system browser (never a WebView), with or without a gateway. */
+    private fun startBrowserSignIn() {
+        val validated = Origin.serverOrigin(state.server)
+        if (validated == null) {
+            state.error = getString(R.string.invalid_server)
+            return
+        }
+        val pending = NativePendingAuthorization.start(validated, System.currentTimeMillis())
+        api.savePendingAuthorization(pending)
+        val address = nativeAuthorizeUrl(pending, nativeDeviceName(android.os.Build.MANUFACTURER, android.os.Build.MODEL))
+        try {
+            startActivity(Intent(Intent.ACTION_VIEW, address.toUri()).addCategory(Intent.CATEGORY_BROWSABLE))
+            state.error = ""
+            state.notice = getString(R.string.browser_sign_in_opened)
+        } catch (_: ActivityNotFoundException) {
+            api.takePendingAuthorization()
+            state.error = getString(R.string.browser_sign_in_no_browser)
+        }
+    }
+
+    /** The browser came back to io.ripiano.app:/auth: check the state, then trade the code for this phone's sign-in. */
+    private fun receiveAppAuth(intent: Intent?) {
+        val data = intent?.data ?: return
+        if (intent.action != Intent.ACTION_VIEW || data.scheme != NATIVE_APP_AUTH_SCHEME) return
+        intent.data = null // handled once, also if the activity is recreated
+        val pending = api.takePendingAuthorization()
+        if (pending == null || pending.expired(System.currentTimeMillis())) {
+            state.error = getString(R.string.browser_sign_in_expired)
+            return
+        }
+        when (val redirect = nativeParseAppAuthRedirect(data.toString(), pending.state)) {
+            NativeAppAuthRedirect.Invalid -> state.error = getString(R.string.browser_sign_in_invalid)
+            NativeAppAuthRedirect.Denied -> { state.error = ""; state.notice = getString(R.string.browser_sign_in_cancelled) }
+            is NativeAppAuthRedirect.Code -> exchangeAuthorization(pending, redirect.code)
+        }
+    }
+
+    private fun exchangeAuthorization(pending: NativePendingAuthorization, code: String) {
+        invalidateAccountUi()
+        api.setOrigin(pending.origin)
+        api.clearSession() // the exchange carries no cookie and no older credential
+        state.server = pending.origin
+        state.accountName = ""
+        state.pendingCount = 0
+        state.screen = "loading"
+        state.busy = true
+        state.error = ""
+        state.notice = ""
+        val generation = accountGeneration
+        api.async({
+            shared.assignServer(api.origin)
+            NativeAppAuthGrant.fromJson(api.request("/api/app-auth/token", "POST", nativeAppAuthExchangeBody(code, pending.verifier)))
+                ?: throw NativeApiException(getString(R.string.browser_sign_in_failed), 0)
+        }) { result ->
+            if (generation != accountGeneration) return@async
+            state.busy = false
+            result.onSuccess { grant ->
+                api.setToken(grant.token)
+                state.accountName = grant.username
+                state.usingToken = false
+                state.sessionOwner = grant.owner
+                state.pendingCount = shared.pending(api.origin, state.accountName).size
+                state.notice = getString(R.string.browser_sign_in_done, grant.username)
+                state.screen = "list"
+                showList("documents")
+                offerUnassigned()
+                retryShared()
+            }.onFailure { error ->
+                state.screen = "server"
+                state.error = (error as? NativeApiException)?.message?.ifBlank { null } ?: getString(R.string.browser_sign_in_failed)
+            }
+        }
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
@@ -432,6 +513,11 @@ class NativeActivity : ComponentActivity() {
                 state.screen = if (keepSettings) "settings" else "server"
                 if (keepSettings) state.settingsReturn = "server"
                 state.error = error.message ?: "Connection failed"
+                if (api.hasDeviceCredential && (error as? NativeApiException)?.status == 401) {
+                    // Signed out from Security, by a new password, or expired: forget it and offer sign-in again.
+                    api.clearSession()
+                    state.error = getString(R.string.browser_sign_in_ended)
+                }
             }
         }
     }
@@ -1248,11 +1334,13 @@ class NativeActivity : ComponentActivity() {
         state.screen = "loading"
         state.busy = true
         val usingToken = api.hasToken
-        api.async({ if (!usingToken) api.request("/api/session", "DELETE") }) { _ ->
+        val device = api.hasDeviceCredential
+        // A browser sign-in is ended on the server too (best effort); it is forgotten here either way.
+        api.async({ if (device) api.request("/api/app-auth/token", "DELETE") else if (!usingToken) api.request("/api/session", "DELETE") }) { _ ->
             api.clearSession()
             state.password = ""
             state.code = ""
-            state.screen = if (usingToken) "server" else "login"
+            state.screen = if (usingToken || device) "server" else "login"
             state.busy = false
         }
     }
@@ -1517,6 +1605,7 @@ private fun NativeApp(
     copyActions: NativeCopyActions,
     libraryActions: NativeLibraryWork,
     exportSelected: () -> Unit,
+    browserSignIn: () -> Unit,
 ) {
     val colors = nativeRipianoColors(state.theme, isSystemInDarkTheme())
     LaunchedEffect(colors.dark) { settings.systemBars(colors.dark) }
@@ -1584,6 +1673,7 @@ private fun NativeApp(
                             visualTransformation = PasswordVisualTransformation(), singleLine = true)
                         Spacer(Modifier.height(20.dp))
                         Button(connect, Modifier.fillMaxWidth(), enabled = !state.busy) { Text(stringResource(R.string.connect)) }
+                        BrowserSignInButton(state.busy, browserSignIn)
                         TextButton(settings.open) { Text(stringResource(R.string.settings_title)) }
                     }
                     "setup" -> EntryForm(stringResource(R.string.setup_title), state.server) {
@@ -1605,6 +1695,7 @@ private fun NativeApp(
                             label = { Text(stringResource(R.string.auth_code)) }, singleLine = true)
                         Spacer(Modifier.height(16.dp))
                         Button(signIn, Modifier.fillMaxWidth(), enabled = !state.busy) { Text(stringResource(R.string.sign_in)) }
+                        BrowserSignInButton(state.busy, browserSignIn)
                         TextButton(changeServer) { Text(stringResource(R.string.change_server)) }
                         TextButton(settings.open) { Text(stringResource(R.string.settings_title)) }
                     }

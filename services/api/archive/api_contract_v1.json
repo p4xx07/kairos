@@ -1,6 +1,36 @@
 {
  "version": "1",
  "operations": {
+  "DELETE /api/account/devices/{device_id}": {
+   "status": 200,
+   "response": {
+    "type": [
+     "object"
+    ],
+    "properties": {
+     "revoked": {
+      "type": [
+       "boolean"
+      ]
+     }
+    }
+   }
+  },
+  "DELETE /api/app-auth/token": {
+   "status": 200,
+   "response": {
+    "type": [
+     "object"
+    ],
+    "properties": {
+     "revoked": {
+      "type": [
+       "boolean"
+      ]
+     }
+    }
+   }
+  },
   "DELETE /api/documents/{document_id}/payment-notices/{notice_id}/paid": {
    "status": 200,
    "response": {
@@ -239,6 +269,63 @@
       "type": [
        "string"
       ]
+     }
+    }
+   }
+  },
+  "GET /api/account/devices": {
+   "status": 200,
+   "response": {
+    "type": [
+     "object"
+    ],
+    "properties": {
+     "devices": {
+      "type": [
+       "array"
+      ],
+      "items": {
+       "type": [
+        "object"
+       ],
+       "properties": {
+        "created_at": {
+         "type": [
+          "string"
+         ]
+        },
+        "current": {
+         "type": [
+          "boolean"
+         ]
+        },
+        "expires_at": {
+         "type": [
+          "string"
+         ]
+        },
+        "id": {
+         "type": [
+          "string"
+         ]
+        },
+        "last_used_at": {
+         "type": [
+          "string"
+         ]
+        },
+        "name": {
+         "type": [
+          "string"
+         ]
+        },
+        "prefix": {
+         "type": [
+          "string"
+         ]
+        }
+       }
+      }
      }
     }
    }
@@ -2819,6 +2906,103 @@
       ]
      },
      "password": {
+      "type": [
+       "string"
+      ]
+     }
+    }
+   }
+  },
+  "POST /api/app-auth/token": {
+   "status": 201,
+   "response": {
+    "type": [
+     "object"
+    ],
+    "properties": {
+     "created_at": {
+      "type": [
+       "string"
+      ]
+     },
+     "current": {
+      "type": [
+       "boolean"
+      ]
+     },
+     "expires_at": {
+      "type": [
+       "string"
+      ]
+     },
+     "id": {
+      "type": [
+       "string"
+      ]
+     },
+     "last_used_at": {
+      "type": [
+       "null"
+      ]
+     },
+     "name": {
+      "type": [
+       "string"
+      ]
+     },
+     "owner": {
+      "type": [
+       "boolean"
+      ]
+     },
+     "prefix": {
+      "type": [
+       "string"
+      ]
+     },
+     "token": {
+      "type": [
+       "string"
+      ]
+     },
+     "token_type": {
+      "type": [
+       "string"
+      ]
+     },
+     "username": {
+      "type": [
+       "string"
+      ]
+     }
+    }
+   },
+   "request": {
+    "type": [
+     "object"
+    ],
+    "properties": {
+     "client_id": {
+      "type": [
+       "string"
+      ]
+     },
+     "code": {
+      "type": [
+       "string"
+      ]
+     },
+     "code_verifier": {
+      "type": [
+       "string"
+      ]
+     },
+     "grant_type": {
+      "type": [
+       "string"
+      ]
+     },
+     "redirect_uri": {
       "type": [
        "string"
       ]

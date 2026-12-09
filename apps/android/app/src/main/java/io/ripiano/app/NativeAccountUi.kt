@@ -131,6 +131,13 @@ internal fun SecurityScreen(state: NativeState, actions: NativeAccountManager) {
             confirmButton = { TextButton(actions::revokeToken) { Text(stringResource(R.string.token_revoke), color = Tone.danger) } },
             dismissButton = { TextButton({ security.confirmRevoke = null }) { Text(stringResource(R.string.cancel)) } })
     }
+    security.confirmDeviceRevoke?.let { device ->
+        AlertDialog(onDismissRequest = { security.confirmDeviceRevoke = null },
+            title = { Text(stringResource(R.string.device_revoke_title, device.name)) },
+            text = { Text(stringResource(if (device.current) R.string.device_revoke_current_help else R.string.device_revoke_help)) },
+            confirmButton = { TextButton(actions::revokeDevice) { Text(stringResource(R.string.device_revoke), color = Tone.danger) } },
+            dismissButton = { TextButton({ security.confirmDeviceRevoke = null }) { Text(stringResource(R.string.cancel)) } })
+    }
     if (security.confirmTurnOff) AlertDialog(onDismissRequest = { security.confirmTurnOff = false },
         title = { Text(stringResource(R.string.two_factor_turn_off)) },
         text = { Text(stringResource(R.string.two_factor_turn_off_help)) },
@@ -151,8 +158,44 @@ internal fun SecurityScreen(state: NativeState, actions: NativeAccountManager) {
         if (!security.loaded) return@Column
         TwoFactorCard(security, actions)
         PasswordCard(security, actions)
+        DevicesCard(security, actions)
         TokensCard(security, actions)
     }
+}
+
+/** Phones signed in with the browser (D16), each with Sign out. */
+@Composable
+private fun DevicesCard(security: NativeSecurityState, actions: NativeAccountManager) {
+    SectionCard(stringResource(R.string.devices_title)) {
+        Text(stringResource(R.string.devices_intro), color = Tone.muted)
+        if (security.devices.isEmpty()) Text(stringResource(R.string.devices_empty), color = Tone.muted)
+        security.devices.forEach { device ->
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(if (device.current) stringResource(R.string.device_this_phone, device.name) else device.name, fontWeight = FontWeight.SemiBold)
+                    Text(stringResource(R.string.device_detail, device.createdAt.take(10),
+                        if (device.lastUsedAt.isBlank()) stringResource(R.string.token_never_used)
+                        else stringResource(R.string.token_last_used, nativeShortTime(device.lastUsedAt))),
+                        style = MaterialTheme.typography.bodySmall, color = Tone.muted)
+                }
+                val label = stringResource(R.string.device_revoke_named, device.name)
+                TextButton({ security.confirmDeviceRevoke = device }, Modifier.heightIn(min = 48.dp).semantics { contentDescription = label },
+                    enabled = !security.deviceBusy) {
+                    Text(stringResource(R.string.device_revoke))
+                }
+            }
+        }
+        Feedback(security.deviceError)
+    }
+}
+
+/** "Sign in with the browser" on the server and sign-in screens: works with and without a sign-in gateway. */
+@Composable
+internal fun BrowserSignInButton(busy: Boolean, onClick: () -> Unit) {
+    OutlinedButton(onClick, Modifier.fillMaxWidth().heightIn(min = 48.dp), enabled = !busy) {
+        Text(stringResource(R.string.browser_sign_in))
+    }
+    Text(stringResource(R.string.browser_sign_in_help), style = MaterialTheme.typography.bodySmall, color = Tone.muted)
 }
 
 @Composable
