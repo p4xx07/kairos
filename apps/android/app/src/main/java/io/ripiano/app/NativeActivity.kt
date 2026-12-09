@@ -73,6 +73,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
@@ -97,6 +98,11 @@ class NativeActivity : ComponentActivity() {
     private val account by lazy { NativeAccountManager(api, state, this) }
     private val automation by lazy { NativeAutomationManager(api, state, this, ::showDocument) }
     private val emailDocument by lazy { NativeEmailDocumentActions(api, state, this) }
+    private val sharing by lazy { NativeSharingActions(api, state, this) }
+    private val pages by lazy {
+        NativePagesActions(api, state, this, NativePagesHooks(::pickVersionFile, ::saveDownload, ::showDocument, ::refreshOpenDocument))
+    }
+    private var versionPickExtras: NativeExtrasState? = null
     private val appearance by lazy { NativeAppearanceStore(this) }
     private val review by lazy { NativePhotoReview(this, shared, ::photosQueued, ::photosCancelled, ::photosIdle) }
     private val qrReader by lazy {
@@ -131,6 +137,12 @@ class NativeActivity : ComponentActivity() {
         val pdf = result.data?.let(GmsDocumentScanningResult::fromActivityResultIntent)?.pdf?.uri
         if (pdf == null) state.error = getString(R.string.scanner_no_pdf)
         else stageSelected(listOf(pdf), "application/pdf")
+    }
+    private val versionPicker = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        val extras = versionPickExtras
+        versionPickExtras = null
+        // Only the document (and account) the picker was opened for receives the new version.
+        if (uri != null && extras != null && state.extras === extras) pages.uploadVersion(uri)
     }
     private val savePicker = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         val download = pendingSave ?: return@registerForActivityResult
@@ -180,7 +192,7 @@ class NativeActivity : ComponentActivity() {
                 ::openOverviewDocument, ::openSavedViews, { loadSavedViews(previews = false) }, ::saveCurrentView,
                 ::setSavedViewPinned, ::deleteSavedView), extras, filing, account,
             NativeSettingsActions(::openSettings, ::closeSettings, ::setTheme, ::setLanguage, ::setSystemBars), review,
-            qrReader, automation, emailDocument) }
+            qrReader, automation, emailDocument, sharing, pages) }
         if (api.origin.isNotEmpty()) refreshSession()
         if (shared.pending("", "").isNotEmpty()) state.notice = getString(R.string.share_queued)
         // Photos waiting for review were copied durably; reopen them after a restart or recreation.
@@ -529,6 +541,7 @@ class NativeActivity : ComponentActivity() {
                 state.draftActionStatus = document.actionStatus
                 state.draftDueDate = document.actionDueDate
                 state.draftActionNote = document.actionNote
+                state.draftAsn = document.asn?.toString().orEmpty()
                 state.draftCorrespondentId = document.correspondent?.id.orEmpty()
                 state.draftDocumentTypeId = document.documentType?.id.orEmpty()
                 state.draftTagIds = document.tags.map { it.id }.toSet()
@@ -545,13 +558,44 @@ class NativeActivity : ComponentActivity() {
                 state.notesError = ""
                 state.noteDraft = ""
                 state.extras = NativeExtrasState(document.id)
-                state.detailTab = if (tab == "paper" && document.access != "owner") "details" else tab
+                state.detailTab = if (tab in NATIVE_OWNER_TABS && document.access != "owner") "details" else tab
                 state.screen = "detail"
-                if (state.detailTab != "preview") extras.onTab(state.detailTab)
+                if (state.detailTab != "preview") onDetailTab(state.detailTab)
                 if (document.access == "owner") loadFilingOptions(document.id)
                 loadNotes(0)
                 loadPreview(document)
             }.onFailure { state.error = it.message ?: "Could not open document" }
+        }
+    }
+
+    private fun onDetailTab(tab: String) {
+        extras.onTab(tab)
+        sharing.onTab(tab)
+        pages.onTab(tab)
+    }
+
+    private fun pickVersionFile() {
+        versionPickExtras = state.extras
+        try { versionPicker.launch(NATIVE_VERSION_TYPES) }
+        catch (_: Exception) {
+            versionPickExtras = null
+            state.error = getString(R.string.versions_picker_failed)
+        }
+    }
+
+    /** Reloads the open document after a version change, keeping the tab and its state; the preview shows the new file. */
+    private fun refreshOpenDocument() {
+        val document = state.document ?: return
+        val generation = documentGeneration
+        val account = accountGeneration
+        api.async({ NativeDocument.fromJson(api.request("/api/documents/${document.id}")) }) { result ->
+            if (generation != documentGeneration || account != accountGeneration || state.document?.id != document.id) return@async
+            result.onSuccess { updated ->
+                state.document = updated
+                state.documents = state.documents.map { if (it.id == updated.id) updated else it }
+                clearPreview()
+                loadPreview(updated)
+            }
         }
     }
 
@@ -743,13 +787,19 @@ class NativeActivity : ComponentActivity() {
 
     private fun prepareSave(archive: Boolean) {
         val document = state.document ?: return
+        val name = document.title.replace(Regex("[\\\\/\\r\\n]+"), "_").take(100).ifBlank { "document" }
+        saveDownload({ api.downloadDocument(UUID.fromString(document.id), archive) }, name)
+    }
+
+    /** Downloads privately, then asks where to save it. [fileName] gets the matching extension when it has none. */
+    private fun saveDownload(fetch: () -> NativeDownload, fileName: String) {
         if (state.busy || pendingSave != null) return
         val generation = saveGeneration
         val origin = api.origin
         val account = state.accountName
         state.busy = true
         state.error = ""
-        api.async({ api.downloadDocument(UUID.fromString(document.id), archive) }) { result ->
+        api.async(fetch) { result ->
             if (generation != saveGeneration || api.origin != origin || state.accountName != account) {
                 result.getOrNull()?.file?.delete()
                 return@async
@@ -762,13 +812,15 @@ class NativeActivity : ComponentActivity() {
                 val extension = when (download.mime) {
                     "application/pdf" -> "pdf"
                     "image/png" -> "png"
-                    else -> "jpg"
+                    "image/jpeg" -> "jpg"
+                    else -> ""
                 }
-                val name = document.title.replace(Regex("[\\\\/\\r\\n]+"), "_").take(100).ifBlank { "document" }
+                val name = if (extension.isEmpty() || fileName.endsWith(".$extension", ignoreCase = true)) fileName
+                    else "$fileName.$extension"
                 val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
                     addCategory(Intent.CATEGORY_OPENABLE)
                     type = download.mime
-                    putExtra(Intent.EXTRA_TITLE, "$name.$extension")
+                    putExtra(Intent.EXTRA_TITLE, name)
                 }
                 try { savePicker.launch(intent) }
                 catch (_: Exception) {
@@ -809,11 +861,16 @@ class NativeActivity : ComponentActivity() {
             state.error = getString(R.string.title_required)
             return
         }
+        if (document.access == "owner" && !nativeAsnCheck(state.draftAsn).valid) {
+            state.error = getString(R.string.asn_invalid)
+            return
+        }
         val body = document.patch(NativeDocumentDraft(title, state.draftDate.trim(),
             state.draftActionStatus, state.draftDueDate.trim(), state.draftActionNote.trim(),
             if (state.filingReady && document.access == "owner") state.draftCorrespondentId else null,
             if (state.filingReady && document.access == "owner") state.draftDocumentTypeId else null,
-            if (state.filingReady && document.access == "owner") state.draftTagIds else null))
+            if (state.filingReady && document.access == "owner") state.draftTagIds else null,
+            if (document.access == "owner") state.draftAsn else null))
         if (body.length() == 1) {
             state.notice = getString(R.string.nothing_to_save)
             return
@@ -833,6 +890,7 @@ class NativeActivity : ComponentActivity() {
                 state.draftActionStatus = updated.actionStatus
                 state.draftDueDate = updated.actionDueDate
                 state.draftActionNote = updated.actionNote
+                state.draftAsn = updated.asn?.toString().orEmpty()
                 state.draftCorrespondentId = updated.correspondent?.id.orEmpty()
                 state.draftDocumentTypeId = updated.documentType?.id.orEmpty()
                 state.draftTagIds = updated.tags.map { it.id }.toSet()
@@ -960,6 +1018,7 @@ class NativeActivity : ComponentActivity() {
                 resources.getQuantityString(R.plurals.bulk_ocr_started, count, count) +
                     if (result.skipped > 0) " " + resources.getQuantityString(R.plurals.bulk_ocr_skipped, result.skipped, result.skipped) else ""
             NativeBulkAction.Trash -> resources.getQuantityString(R.plurals.bulk_trashed, count, count)
+            NativeBulkAction.Merge -> getString(R.string.bulk_merge_created, result.title)
         }
     }
 
@@ -1206,6 +1265,7 @@ class NativeActivity : ComponentActivity() {
         state.draftActionStatus = "none"
         state.draftDueDate = ""
         state.draftActionNote = ""
+        state.draftAsn = ""
         state.draftCorrespondentId = ""
         state.draftDocumentTypeId = ""
         state.draftTagIds = emptySet()
@@ -1226,6 +1286,7 @@ class NativeActivity : ComponentActivity() {
         state.notesError = ""
         state.noteDraft = ""
         state.extras = NativeExtrasState()
+        state.bundle = NativeBundleState()
         state.filing = NativeFilingState()
         state.security = NativeSecurityState()
         state.people = NativePeopleState()
@@ -1310,6 +1371,7 @@ internal class NativeState {
     var draftActionStatus by mutableStateOf("none")
     var draftDueDate by mutableStateOf("")
     var draftActionNote by mutableStateOf("")
+    var draftAsn by mutableStateOf("")
     var draftCorrespondentId by mutableStateOf("")
     var draftDocumentTypeId by mutableStateOf("")
     var draftTagIds by mutableStateOf<Set<String>>(emptySet())
@@ -1357,6 +1419,7 @@ internal class NativeState {
     var automation by mutableStateOf(NativeAutomationState())
     var qr by mutableStateOf<NativeQrState?>(null)
     var pendingNotices by mutableIntStateOf(0)
+    var bundle by mutableStateOf(NativeBundleState())
 }
 
 
@@ -1406,6 +1469,8 @@ private fun NativeApp(
     qrReader: NativeQrReader,
     automation: NativeAutomationManager,
     emailDocument: NativeEmailDocumentActions,
+    sharing: NativeSharingActions,
+    pages: NativePagesActions,
 ) {
     val colors = nativeRipianoColors(state.theme, isSystemInDarkTheme())
     LaunchedEffect(colors.dark) { settings.systemBars(colors.dark) }
@@ -1449,9 +1514,15 @@ private fun NativeApp(
                     dismissButton = { TextButton({ state.confirmTrash = false }) { Text(stringResource(R.string.cancel)) } })
                 if (state.filingPicker.isNotBlank()) FilingPickerDialog(state, createFilingItem)
                 if (state.libraryPicker.isNotBlank() && state.screen == "filters") LibraryChoiceDialog(state)
-                if (state.bulkStep.isNotBlank() && state.screen == "list" && state.selectionMode) BulkActionDialog(
+                if (state.bulkStep == "bundle" && state.screen == "list" && state.selectionMode)
+                    BundleDialog(state.bundle, sharing, onDismiss = { state.bulkStep = "" })
+                else if (state.bulkStep.isNotBlank() && state.screen == "list" && state.selectionMode) BulkActionDialog(
                     state.bulkStep, state.selectedIds.size, state.libraryChoices, state.libraryChoicesReady,
-                    state.libraryChoicesError, onStep = { state.bulkStep = it }, onRetryChoices = retryLibraryChoices,
+                    state.libraryChoicesError, state.selectedIds.map { id -> state.documents.firstOrNull { it.id == id }?.title.orEmpty() },
+                    onStep = { step ->
+                        if (step == "bundle") sharing.openBundle(state.selectedIds)
+                        state.bulkStep = step
+                    }, onRetryChoices = retryLibraryChoices,
                     onRun = runBulk, onDismiss = { state.bulkStep = "" })
                 state.qr?.let { if (state.screen == "list" || state.screen == "detail") QrResultDialog(it, qrReader) }
                 if (review.session != null) PhotoReviewScreen(review, Modifier.weight(1f))
@@ -1765,17 +1836,11 @@ private fun NativeApp(
                                 Text(document.title, style = MaterialTheme.typography.headlineMedium,
                                     fontWeight = FontWeight.SemiBold)
                                 Text(stringResource(R.string.document_status, document.status))
-                                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    val owner = document.access == "owner"
-                                    listOfNotNull("preview" to R.string.preview, "details" to R.string.document_details,
-                                        ("fields" to R.string.tab_custom_fields).takeIf { owner },
-                                        "notes" to R.string.notes, "history" to R.string.tab_history,
-                                        ("paper" to R.string.tab_paper).takeIf { owner }).forEach { (tab, label) ->
-                                        FilterChip(selected = state.detailTab == tab,
-                                            onClick = { state.detailTab = tab; extras.onTab(tab) },
-                                            label = { Text(stringResource(label)) })
-                                    }
+                                DocumentTabs(document, state.detailTab) { tab ->
+                                    state.detailTab = tab
+                                    extras.onTab(tab)
+                                    sharing.onTab(tab)
+                                    pages.onTab(tab)
                                 }
                                 if (state.detailTab == "preview") {
                                 if (state.previewBusy) CircularProgressIndicator()
@@ -1864,6 +1929,11 @@ private fun NativeApp(
                                         supportingText = { Text(stringResource(R.string.iso_date_hint)) }, singleLine = true)
                                     OutlinedTextField(state.draftActionNote, { state.draftActionNote = it }, Modifier.fillMaxWidth(),
                                         label = { Text(stringResource(R.string.action_note)) }, minLines = 2)
+                                    if (document.access == "owner")
+                                        OutlinedTextField(state.draftAsn, { value -> state.draftAsn = value.filter(Char::isDigit).take(9) },
+                                            Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.asn_label)) },
+                                            supportingText = { Text(stringResource(R.string.asn_hint)) }, singleLine = true,
+                                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
                                     Button(saveDocument, Modifier.fillMaxWidth(), enabled = !state.busy) {
                                         Text(stringResource(R.string.save))
                                     }
@@ -1915,6 +1985,9 @@ private fun NativeApp(
                                 if (state.detailTab == "history") HistorySection(state.extras, extras)
                                 if (state.detailTab == "paper" && document.access == "owner")
                                     PaperSection(document, state.availableTags, state.extras, extras)
+                                if (state.detailTab == "sharing") SharingSection(document, state.extras, sharing)
+                                if (state.detailTab == "pages") PagesSection(document, state.extras, pages)
+                                if (state.detailTab == "related") RelatedSection(document, state.extras, pages)
                             }
                         }
                         }

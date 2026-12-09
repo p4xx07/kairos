@@ -311,6 +311,9 @@ internal class NativeExtrasState(val documentId: String = "") {
     var paymentError by mutableStateOf("")
 
     val email = NativeEmailDocState()
+    val sharing = NativeSharingState()
+    val pages = NativePagesState()
+    val links = NativeLinksState()
 }
 
 /**

@@ -56,7 +56,11 @@ internal sealed class NativeBulkAction {
     data class SetType(val type: NativeFilingItem?) : NativeBulkAction()
     data object RetryOcr : NativeBulkAction()
     data object Trash : NativeBulkAction()
+    /** One new PDF from the selected documents, in selection order (2–50); the sources stay unchanged. */
+    data object Merge : NativeBulkAction()
 }
+
+internal const val NATIVE_MERGE_LIMIT = 50
 
 internal data class NativeBulkRequest(val path: String, val body: JSONObject)
 
@@ -76,6 +80,10 @@ internal fun nativeBulkRequest(action: NativeBulkAction, ids: List<String>): Nat
         is NativeBulkAction.SetType -> filingRequest(body, "document_type", action.type)
         NativeBulkAction.RetryOcr -> NativeBulkRequest("/api/documents/bulk-reprocess", body.put("mode", "retry"))
         NativeBulkAction.Trash -> NativeBulkRequest("/api/documents/bulk-trash", body.put("action", "trash"))
+        NativeBulkAction.Merge -> {
+            require(ids.size in 2..NATIVE_MERGE_LIMIT) { "Choose 2–50 documents to merge" }
+            NativeBulkRequest("/api/documents/merge", body)
+        }
     }
 }
 
@@ -92,12 +100,13 @@ private fun isBulkUuid(value: String) = try {
 }
 
 /** Server reply: documents changed (or OCR jobs started) and, for OCR retry, the documents that were not eligible. */
-internal data class NativeBulkResult(val count: Int, val skipped: Int, val skippedIds: List<String>) {
+internal data class NativeBulkResult(val count: Int, val skipped: Int, val skippedIds: List<String>, val title: String = "") {
     /** OCR retry keeps not-eligible documents selected, as the PWA does; every other action clears the selection. */
     fun remainingSelection(selected: List<String>): List<String> = selected.filter { it in skippedIds }
 
     companion object {
         fun fromJson(action: NativeBulkAction, json: JSONObject): NativeBulkResult {
+            if (action == NativeBulkAction.Merge) return NativeBulkResult(1, 0, emptyList(), json.text("title"))
             if (action != NativeBulkAction.RetryOcr) return NativeBulkResult(json.optInt("updated"), 0, emptyList())
             val array = json.optJSONArray("skipped_ids")
             val skippedIds = (0 until (array?.length() ?: 0)).mapNotNull { array?.optString(it)?.takeIf(String::isNotBlank) }
@@ -139,12 +148,13 @@ internal fun LibrarySelectionBar(
 }
 
 /**
- * Bulk action dialogs. [step] is "menu", "tag-add", "tag-remove", "sender", "type", or "trash".
+ * Bulk action dialogs. [step] is "menu", "tag-add", "tag-remove", "sender", "type", "merge", or "trash" ("bundle" has its
+ * own dialog). [mergeTitles] are the selected titles in selection order, the order a merge uses.
  * Tag, sender, and type choices come from the account's Library choices.
  */
 @Composable
 internal fun BulkActionDialog(
-    step: String, count: Int, choices: NativeLibraryChoices, choicesReady: Boolean, choicesError: String,
+    step: String, count: Int, choices: NativeLibraryChoices, choicesReady: Boolean, choicesError: String, mergeTitles: List<String>,
     onStep: (String) -> Unit, onRetryChoices: () -> Unit, onRun: (NativeBulkAction) -> Unit, onDismiss: () -> Unit,
 ) {
     when (step) {
@@ -161,12 +171,36 @@ internal fun BulkActionDialog(
                     TextButton({ onRun(NativeBulkAction.RetryOcr) }, Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
                         Text(stringResource(R.string.bulk_retry_ocr), Modifier.fillMaxWidth())
                     }
+                    TextButton({ onStep("merge") }, Modifier.fillMaxWidth().heightIn(min = 48.dp), enabled = count in 2..NATIVE_MERGE_LIMIT) {
+                        Text(stringResource(R.string.bulk_merge), Modifier.fillMaxWidth())
+                    }
+                    TextButton({ onStep("bundle") }, Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                        Text(stringResource(R.string.bundle_title), Modifier.fillMaxWidth())
+                    }
                     TextButton({ onStep("trash") }, Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
                         Text(stringResource(R.string.move_to_trash), Modifier.fillMaxWidth(), color = Tone.danger)
                     }
                 }
             },
             confirmButton = { TextButton(onDismiss) { Text(stringResource(R.string.cancel)) } })
+        "merge" -> AlertDialog(onDismissRequest = onDismiss,
+            title = { Text(stringResource(R.string.bulk_merge)) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(stringResource(R.string.bulk_merge_help))
+                    mergeTitles.forEachIndexed { index, title ->
+                        Text("${index + 1}. ${title.ifBlank { stringResource(R.string.bulk_merge_unnamed) }}",
+                            style = MaterialTheme.typography.bodySmall)
+                    }
+                    if (count > NATIVE_MERGE_LIMIT) Text(stringResource(R.string.bulk_merge_too_many), color = Tone.danger)
+                }
+            },
+            confirmButton = {
+                TextButton({ onRun(NativeBulkAction.Merge) }, enabled = count in 2..NATIVE_MERGE_LIMIT) {
+                    Text(pluralStringResource(R.plurals.bulk_merge_button, count, count))
+                }
+            },
+            dismissButton = { TextButton({ onStep("menu") }) { Text(stringResource(R.string.back)) } })
         "trash" -> AlertDialog(onDismissRequest = onDismiss,
             title = { Text(pluralStringResource(R.plurals.bulk_trash_title, count, count)) },
             text = { Text(stringResource(R.string.bulk_trash_help)) },

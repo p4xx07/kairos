@@ -8,6 +8,7 @@ import org.json.JSONObject
 import java.io.File
 import java.io.FileInputStream
 import java.io.FileOutputStream
+import java.io.InputStream
 import java.net.HttpURLConnection
 import java.net.URL
 import java.security.KeyStore
@@ -123,7 +124,7 @@ internal class NativeApi(context: Context) {
                 throw NativeApiException("Server did not return a Ripiano response", status)
             }
             if (status !in 200..299) throw NativeApiException(result.optString("error", "Request failed"), status,
-                result.optBoolean("two_factor_required"))
+                result.optBoolean("two_factor_required"), result.optString("code"))
             return status to result
         } finally {
             connection.disconnect()
@@ -182,15 +183,23 @@ internal class NativeApi(context: Context) {
         }
     }
 
-    fun downloadDocument(id: UUID, archive: Boolean): NativeDownload {
+    fun downloadDocument(id: UUID, archive: Boolean): NativeDownload =
+        download("/api/documents/$id/${if (archive) "archive" else "original"}",
+            "application/pdf,image/jpeg,image/png,application/json", setOf("application/pdf", "image/jpeg", "image/png"))
+
+    /**
+     * Downloads an authenticated file into the private cache. [allowed] limits the content types (null accepts any
+     * type except a JSON error body); files over [maxBytes] are refused.
+     */
+    fun download(path: String, accept: String, allowed: Set<String>?, maxBytes: Long = 100L * 1024 * 1024): NativeDownload {
         check(origin.isNotEmpty()) { "Connect to a server first" }
-        val suffix = if (archive) "archive" else "original"
-        val connection = (URL("$origin/api/documents/$id/$suffix").openConnection() as HttpURLConnection).apply {
+        require(path.startsWith("/api/") && !path.startsWith("//"))
+        val connection = (URL(origin + path).openConnection() as HttpURLConnection).apply {
             instanceFollowRedirects = false
             connectTimeout = 15_000
             readTimeout = 60_000
             requestMethod = "GET"
-            setRequestProperty("Accept", "application/pdf,image/jpeg,image/png,application/json")
+            setRequestProperty("Accept", accept)
             if (hasToken) setRequestProperty("Authorization", "Token $token")
             if (cookies.isNotEmpty()) setRequestProperty("Cookie", cookies.entries.joinToString("; ") { "${it.key}=${it.value}" })
         }
@@ -203,10 +212,10 @@ internal class NativeApi(context: Context) {
                 val message = runCatching { JSONObject(response).optString("error") }.getOrNull()
                 throw NativeApiException(message?.ifBlank { "Download failed" } ?: "Download failed", status)
             }
-            val mime = connection.contentType?.substringBefore(';')?.lowercase() ?: ""
-            if (mime !in setOf("application/pdf", "image/jpeg", "image/png"))
+            val mime = connection.contentType?.substringBefore(';')?.trim()?.lowercase() ?: ""
+            if (if (allowed == null) mime == "application/json" else mime !in allowed)
                 throw NativeApiException("Server did not return a supported document", status)
-            val file = File.createTempFile("native-preview-", ".tmp", cacheDir)
+            val file = File.createTempFile("native-download-", ".tmp", cacheDir)
             try {
                 connection.inputStream.use { input ->
                     FileOutputStream(file).use { output ->
@@ -216,19 +225,68 @@ internal class NativeApi(context: Context) {
                             val count = input.read(buffer)
                             if (count < 0) break
                             total += count
-                            if (total > 100L * 1024 * 1024) throw NativeApiException("Document is too large to preview", status)
+                            if (total > maxBytes) throw NativeApiException("Document is too large to preview", status)
                             output.write(buffer, 0, count)
                         }
                         output.fd.sync()
                     }
                 }
                 if (file.length() == 0L) throw NativeApiException("Document is empty", status)
-                return NativeDownload(file, mime)
+                return NativeDownload(file, mime.ifBlank { "application/octet-stream" })
             } catch (error: Exception) {
                 file.delete()
                 throw error
             }
         } finally { connection.disconnect() }
+    }
+
+    /** Uploads a new version of a document (multipart field "file"), streaming from [open]. */
+    fun uploadVersion(documentId: UUID, name: String, mime: String, length: Long, versionNumber: Int?,
+                      open: () -> InputStream): JSONObject {
+        check(origin.isNotEmpty()) { "Connect to a server first" }
+        val boundary = "Ripiano" + UUID.randomUUID().toString().replace("-", "")
+        val safeName = nativeMultipartName(name)
+        val safeMime = mime.takeIf { Regex("[a-z0-9.+-]+/[a-z0-9.+-]+").matches(it) } ?: "application/octet-stream"
+        val version = versionNumber?.let { "--$boundary\r\nContent-Disposition: form-data; name=\"version_number\"\r\n\r\n$it\r\n" } ?: ""
+        val opening = (version + "--$boundary\r\nContent-Disposition: form-data; name=\"file\"; filename=\"$safeName\"\r\n" +
+            "Content-Type: $safeMime\r\n\r\n").toByteArray(Charsets.UTF_8)
+        val closing = "\r\n--$boundary--\r\n".toByteArray(Charsets.UTF_8)
+        val connection = (URL("$origin/api/documents/$documentId/versions").openConnection() as HttpURLConnection).apply {
+            instanceFollowRedirects = false
+            connectTimeout = 15_000
+            readTimeout = 120_000
+            requestMethod = "POST"
+            doOutput = true
+            if (length >= 0) setFixedLengthStreamingMode(opening.size.toLong() + length + closing.size)
+            else setChunkedStreamingMode(64 * 1024)
+            setRequestProperty("Origin", origin)
+            if (hasToken) setRequestProperty("Authorization", "Token $token")
+            if (cookies.isNotEmpty()) setRequestProperty("Cookie", cookies.entries.joinToString("; ") { "${it.key}=${it.value}" })
+            cookies["csrftoken"]?.let { setRequestProperty("X-CSRFToken", it) }
+            setRequestProperty("Content-Type", "multipart/form-data; boundary=$boundary")
+            setRequestProperty("Accept", "application/json")
+            setRequestProperty("Accept-Language", java.util.Locale.getDefault().language)
+        }
+        try {
+            connection.outputStream.use { output ->
+                output.write(opening)
+                open().use { it.copyTo(output, 64 * 1024) }
+                output.write(closing)
+            }
+            val status = connection.responseCode
+            collectCookies(connection)
+            if (status in 300..399) throw NativeApiException("Sign-in gateway needs native authorization", status)
+            val stream = if (status >= 400) connection.errorStream else connection.inputStream
+            val text = stream?.bufferedReader()?.use { it.readText() } ?: ""
+            val result = try { JSONObject(text) } catch (_: Exception) {
+                throw NativeApiException("Server did not return a Ripiano response", status)
+            }
+            if (status !in 200..299) throw NativeApiException(result.optString("error", "Upload failed"), status,
+                code = result.optString("code"))
+            return result
+        } finally {
+            connection.disconnect()
+        }
     }
 
     private fun collectCookies(connection: HttpURLConnection) {
@@ -273,6 +331,12 @@ internal class NativeApi(context: Context) {
     }
 }
 
-internal class NativeApiException(message: String, val status: Int, val twoFactorRequired: Boolean = false) : Exception(message)
+/** [code] is the server's machine-readable reason when it sends one (for example "stale" or "signed"). */
+internal class NativeApiException(message: String, val status: Int, val twoFactorRequired: Boolean = false, val code: String = "") :
+    Exception(message)
+
+/** A file name that is safe inside a multipart Content-Disposition header. */
+internal fun nativeMultipartName(name: String): String =
+    name.replace(Regex("[\\r\\n\"\\\\/]+"), "_").trim().take(150).ifBlank { "document" }
 
 internal data class NativeDownload(val file: File, val mime: String)

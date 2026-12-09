@@ -41,6 +41,7 @@ internal data class NativeDocument(
     val correspondent: NativeFilingItem? = null, val documentType: NativeFilingItem? = null,
     val tags: List<NativeFilingItem> = emptyList(),
     val paymentNotices: List<NativePaymentNotice> = emptyList(),
+    val asn: Long? = null, val isSplitSource: Boolean = false, val versionNumber: Int = 0,
 ) {
     fun patch(draft: NativeDocumentDraft): JSONObject {
         require(access != "view") { "Document is read-only" }
@@ -57,6 +58,11 @@ internal data class NativeDocument(
                 body.put("document_type_id", draft.documentTypeId)
             if (draft.tagIds != null && draft.tagIds != tags.map { it.id }.toSet())
                 body.put("tags", JSONArray(draft.tagIds.sorted()))
+            if (draft.asn != null) {
+                val check = nativeAsnCheck(draft.asn)
+                require(check.valid) { "Invalid archive number" }
+                if (check.value != asn) body.put("asn", check.value ?: JSONObject.NULL)
+            }
         }
         return body
     }
@@ -68,7 +74,9 @@ internal data class NativeDocument(
             json.text("action_due_date"), json.text("action_note"), json.optBoolean("archive_available"), json.text("trashed_at"),
             json.optJSONObject("correspondent")?.let(NativeFilingItem::fromJson),
             json.optJSONObject("document_type")?.let(NativeFilingItem::fromJson),
-            NativeFilingItem.list(json, "tags"), NativePaymentNotice.list(json))
+            NativeFilingItem.list(json, "tags"), NativePaymentNotice.list(json),
+            if (json.isNull("asn") || !json.has("asn")) null else json.optLong("asn").takeIf { it > 0 },
+            json.optBoolean("is_split_source"), json.optInt("version_number"))
     }
 }
 
@@ -76,7 +84,21 @@ internal data class NativeDocumentDraft(
     val title: String, val date: String, val actionStatus: String, val actionDueDate: String,
     val actionNote: String,
     val correspondentId: String? = null, val documentTypeId: String? = null, val tagIds: Set<String>? = null,
+    /** Owner only: the typed archive number (blank clears it); null leaves it unchanged. */
+    val asn: String? = null,
 )
+
+/** A checked archive number: [value] null means "no number". */
+internal data class NativeAsnCheck(val valid: Boolean, val value: Long?)
+
+/** Mirrors the server and the PWA: blank, or a whole number from 1 to 999999999. */
+internal fun nativeAsnCheck(text: String): NativeAsnCheck {
+    val typed = text.trim()
+    if (typed.isEmpty()) return NativeAsnCheck(true, null)
+    if (!Regex("\\d{1,9}").matches(typed)) return NativeAsnCheck(false, null)
+    val value = typed.toLong()
+    return if (value in 1..999_999_999) NativeAsnCheck(true, value) else NativeAsnCheck(false, null)
+}
 
 internal data class NativePage(val documents: List<NativeDocument>, val nextCursor: String) {
     companion object {
