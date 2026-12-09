@@ -306,6 +306,9 @@ internal class NativeExtrasState(val documentId: String = "") {
     var paperLocationId by mutableStateOf("")
     var paperLocationPath by mutableStateOf("")
     var paperLocationPicker by mutableStateOf(false)
+
+    var paymentBusy by mutableStateOf(false)
+    var paymentError by mutableStateOf("")
 }
 
 /**

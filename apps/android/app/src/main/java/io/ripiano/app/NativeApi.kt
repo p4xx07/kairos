@@ -85,7 +85,12 @@ internal class NativeApi(context: Context) {
         }
     }
 
-    fun request(path: String, method: String = "GET", body: JSONObject? = null): JSONObject {
+    fun request(path: String, method: String = "GET", body: JSONObject? = null): JSONObject =
+        requestWithStatus(path, method, body).second
+
+    /** Like [request], also returning the success status (e.g. 201 created vs 200 already there). */
+    fun requestWithStatus(path: String, method: String = "GET", body: JSONObject? = null,
+                          headers: Map<String, String> = emptyMap()): Pair<Int, JSONObject> {
         check(origin.isNotEmpty()) { "Connect to a server first" }
         require(path.startsWith("/") && !path.startsWith("//"))
         val connection = (URL(origin + path).openConnection() as HttpURLConnection).apply {
@@ -105,6 +110,7 @@ internal class NativeApi(context: Context) {
                 setRequestProperty("Content-Type", "application/json")
                 doOutput = true
             }
+            headers.forEach { (name, value) -> setRequestProperty(name, value) }
         }
         try {
             if (body != null) connection.outputStream.use { it.write(body.toString().toByteArray(Charsets.UTF_8)) }
@@ -118,7 +124,7 @@ internal class NativeApi(context: Context) {
             }
             if (status !in 200..299) throw NativeApiException(result.optString("error", "Request failed"), status,
                 result.optBoolean("two_factor_required"))
-            return result
+            return status to result
         } finally {
             connection.disconnect()
         }

@@ -771,4 +771,56 @@
     <string name="photo_processing">Preparazione pagina %1$d di %2$d</string>
     <string name="photo_page">Pagina %1$d di %2$d</string>
     <string name="photo_review_cancelled">Non è stato inviato nulla</string>
+    <!-- QR reader (pagoPA notices and Ripiano labels) -->
+    <string name="close">Chiudi</string>
+    <string name="qr_read">Leggi codice QR</string>
+    <string name="qr_read_short">QR</string>
+    <string name="qr_unavailable">Il lettore di codici non è disponibile su questo telefono. Servono i servizi Google Play.</string>
+    <string name="qr_unreadable">Questo codice non contiene testo leggibile.</string>
+    <string name="qr_other_title">Non è un codice Ripiano</string>
+    <string name="qr_other_help">Non è un avviso di pagamento pagoPA né un\'etichetta Ripiano. Il suo testo:</string>
+    <string name="qr_text_label">Testo del QR</string>
+    <string name="qr_copy">Copia</string>
+    <string name="qr_copy_value">Copia %1$s</string>
+    <string name="qr_copied">%1$s copiato</string>
+    <string name="qr_copy_unavailable">La copia non è disponibile su questo telefono.</string>
+    <string name="qr_pagopa_title">Avviso di pagamento pagoPA</string>
+    <string name="qr_pagopa_help">Aggiungi questo avviso a Ripiano come documento con un promemoria da fare.</string>
+    <string name="qr_amount">Importo</string>
+    <string name="qr_amount_unknown">Non indicato</string>
+    <string name="qr_notice_code">Codice avviso</string>
+    <string name="qr_creditor">Codice fiscale ente creditore</string>
+    <string name="qr_create">Crea</string>
+    <string name="qr_title_too_long">Usa al massimo 300 caratteri.</string>
+    <string name="qr_notice_created">Avviso di pagamento aggiunto a Ripiano</string>
+    <string name="qr_notice_existing">Già presente in Ripiano</string>
+    <string name="qr_notice_in_trash">Questo avviso di pagamento è nel cestino. Ripristina il suo documento dal cestino invece di aggiungerlo di nuovo.</string>
+    <string name="qr_notice_invalid">Il server non ha accettato questo codice come avviso pagoPA.</string>
+    <string name="qr_notice_failed">Impossibile aggiungere l\'avviso di pagamento.</string>
+    <string name="qr_notice_queued">Server non raggiungibile. L\'avviso è salvato sul telefono e verrà aggiunto quando sarai di nuovo in linea.</string>
+    <string name="qr_notice_dropped">Un avviso di pagamento salvato non è stato accettato dal server ed è stato rimosso.</string>
+    <plurals name="qr_notices_sent">
+        <item quantity="one">%1$d avviso di pagamento salvato aggiunto a Ripiano</item>
+        <item quantity="many">%1$d avvisi di pagamento salvati aggiunti a Ripiano</item>
+        <item quantity="other">%1$d avvisi di pagamento salvati aggiunti a Ripiano</item>
+    </plurals>
+    <string name="qr_label_title">Etichetta %1$s</string>
+    <string name="qr_looking_up">Ricerca di %1$s…</string>
+    <string name="qr_sticker_found">Etichetta %1$s: %2$s</string>
+    <string name="qr_sticker_not_found">Nessun documento del tuo archivio ha l\'etichetta %1$s.</string>
+    <string name="qr_location_not_found">Nessuna posizione del tuo archivio ha l\'etichetta %1$s.</string>
+    <string name="qr_lookup_failed">Impossibile cercare questa etichetta.</string>
+    <plurals name="qr_location_documents">
+        <item quantity="one">%1$d documento cartaceo qui</item>
+        <item quantity="many">%1$d documenti cartacei qui</item>
+        <item quantity="other">%1$d documenti cartacei qui</item>
+    </plurals>
+    <string name="qr_document_notice">Avviso pagoPA</string>
+    <string name="qr_mark_paid">Segna come pagato</string>
+    <string name="qr_paid_on">Pagato il %1$s</string>
+    <string name="qr_undo">Annulla</string>
+    <string name="qr_not_paid">Non ancora pagato</string>
+    <string name="qr_marked_paid">Segnato come pagato</string>
+    <string name="qr_marked_unpaid">Segnato come non pagato</string>
+    <string name="qr_mark_paid_failed">Impossibile aggiornare l\'avviso di pagamento.</string>
 </resources>

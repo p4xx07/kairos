@@ -40,6 +40,7 @@ internal data class NativeDocument(
     val actionNote: String, val archiveAvailable: Boolean, val trashedAt: String = "",
     val correspondent: NativeFilingItem? = null, val documentType: NativeFilingItem? = null,
     val tags: List<NativeFilingItem> = emptyList(),
+    val paymentNotices: List<NativePaymentNotice> = emptyList(),
 ) {
     fun patch(draft: NativeDocumentDraft): JSONObject {
         require(access != "view") { "Document is read-only" }
@@ -67,7 +68,7 @@ internal data class NativeDocument(
             json.text("action_due_date"), json.text("action_note"), json.optBoolean("archive_available"), json.text("trashed_at"),
             json.optJSONObject("correspondent")?.let(NativeFilingItem::fromJson),
             json.optJSONObject("document_type")?.let(NativeFilingItem::fromJson),
-            NativeFilingItem.list(json, "tags"))
+            NativeFilingItem.list(json, "tags"), NativePaymentNotice.list(json))
     }
 }
 

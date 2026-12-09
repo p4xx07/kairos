@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -70,6 +71,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.semantics.Role
@@ -95,6 +97,9 @@ class NativeActivity : ComponentActivity() {
     private val account by lazy { NativeAccountManager(api, state, this) }
     private val appearance by lazy { NativeAppearanceStore(this) }
     private val review by lazy { NativePhotoReview(this, shared, ::photosQueued, ::photosCancelled, ::photosIdle) }
+    private val qrReader by lazy {
+        NativeQrReader(this, api, state, NativeNoticeQueue(filesDir), ::openDocumentAt) { reloadList(state.view) }
+    }
     private var systemBarsDark: Boolean? = null
     private var listGeneration = 0
     private var accountGeneration = 0
@@ -172,7 +177,8 @@ class NativeActivity : ComponentActivity() {
             NativeOverviewActions(::openOverview, ::loadOverview, ::openOverviewList, ::openUntagged, ::applySavedView,
                 ::openOverviewDocument, ::openSavedViews, { loadSavedViews(previews = false) }, ::saveCurrentView,
                 ::setSavedViewPinned, ::deleteSavedView), extras, filing, account,
-            NativeSettingsActions(::openSettings, ::closeSettings, ::setTheme, ::setLanguage, ::setSystemBars), review) }
+            NativeSettingsActions(::openSettings, ::closeSettings, ::setTheme, ::setLanguage, ::setSystemBars), review,
+            qrReader) }
         if (api.origin.isNotEmpty()) refreshSession()
         if (shared.pending("", "").isNotEmpty()) state.notice = getString(R.string.share_queued)
         // Photos waiting for review were copied durably; reopen them after a restart or recreation.
@@ -313,6 +319,7 @@ class NativeActivity : ComponentActivity() {
 
     private fun retryShared() {
         if (api.origin.isEmpty() || state.accountName.isEmpty()) return
+        qrReader.retry()
         val origin = api.origin
         val account = state.accountName
         val generation = accountGeneration
@@ -499,7 +506,10 @@ class NativeActivity : ComponentActivity() {
         }
     }
 
-    private fun showDocument(id: String) {
+    private fun showDocument(id: String) = openDocumentAt(id, "preview")
+
+    /** Opens a document on a given tab (a scanned sticker opens Paper; a pagoPA notice opens Details). */
+    private fun openDocumentAt(id: String, tab: String) {
         clearPreview()
         documentGeneration += 1
         val generation = documentGeneration
@@ -532,9 +542,10 @@ class NativeActivity : ComponentActivity() {
                 state.noteSaving = false
                 state.notesError = ""
                 state.noteDraft = ""
-                state.detailTab = "preview"
                 state.extras = NativeExtrasState(document.id)
+                state.detailTab = if (tab == "paper" && document.access != "owner") "details" else tab
                 state.screen = "detail"
+                if (state.detailTab != "preview") extras.onTab(state.detailTab)
                 if (document.access == "owner") loadFilingOptions(document.id)
                 loadNotes(0)
                 loadPreview(document)
@@ -1154,6 +1165,7 @@ class NativeActivity : ComponentActivity() {
     }
 
     private fun invalidateAccountUi() {
+        qrReader.reset()
         accountGeneration += 1
         listGeneration += 1
         documentGeneration += 1
@@ -1336,6 +1348,8 @@ internal class NativeState {
     var security by mutableStateOf(NativeSecurityState())
     var people by mutableStateOf(NativePeopleState())
     var work by mutableStateOf(NativeWorkState())
+    var qr by mutableStateOf<NativeQrState?>(null)
+    var pendingNotices by mutableIntStateOf(0)
 }
 
 
@@ -1382,6 +1396,7 @@ private fun NativeApp(
     account: NativeAccountManager,
     settings: NativeSettingsActions,
     review: NativePhotoReview,
+    qrReader: NativeQrReader,
 ) {
     val colors = nativeRipianoColors(state.theme, isSystemInDarkTheme())
     LaunchedEffect(colors.dark) { settings.systemBars(colors.dark) }
@@ -1406,7 +1421,8 @@ private fun NativeApp(
                         colors = CardDefaults.cardColors(containerColor = Tone.successContainer)) {
                         Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
                             Text(state.notice, Modifier.weight(1f), color = Tone.accent)
-                            if (state.pendingCount > 0) TextButton(retryShared) { Text(stringResource(R.string.retry)) }
+                            if (state.pendingCount > 0 || state.pendingNotices > 0)
+                                TextButton(retryShared) { Text(stringResource(R.string.retry)) }
                         }
                     }
                 }
@@ -1428,6 +1444,7 @@ private fun NativeApp(
                     state.bulkStep, state.selectedIds.size, state.libraryChoices, state.libraryChoicesReady,
                     state.libraryChoicesError, onStep = { state.bulkStep = it }, onRetryChoices = retryLibraryChoices,
                     onRun = runBulk, onDismiss = { state.bulkStep = "" })
+                state.qr?.let { if (state.screen == "list" || state.screen == "detail") QrResultDialog(it, qrReader) }
                 if (review.session != null) PhotoReviewScreen(review, Modifier.weight(1f))
                 else when (state.screen) {
                     "server" -> EntryForm(stringResource(R.string.connect_title), stringResource(R.string.connect_help)) {
@@ -1502,15 +1519,21 @@ private fun NativeApp(
                             }
                             Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp),
                                 horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                Button(startScan, Modifier.weight(1f), enabled = !state.intakeBusy) {
-                                    Text(stringResource(R.string.scan_pages))
+                                // Narrow padding keeps four actions readable on a ~410dp-wide phone in both languages.
+                                val intakePadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp)
+                                Button(startScan, Modifier.weight(1f), enabled = !state.intakeBusy,
+                                    contentPadding = intakePadding) {
+                                    Text(stringResource(R.string.scan_pages), textAlign = TextAlign.Center)
                                 }
-                                OutlinedButton(pickFiles, Modifier.weight(1f), enabled = !state.intakeBusy) {
-                                    Text(stringResource(R.string.add_pdfs))
+                                OutlinedButton(pickFiles, Modifier.weight(1f), enabled = !state.intakeBusy,
+                                    contentPadding = intakePadding) {
+                                    Text(stringResource(R.string.add_pdfs), textAlign = TextAlign.Center)
                                 }
-                                OutlinedButton(pickPhotos, Modifier.weight(1f), enabled = !state.intakeBusy) {
-                                    Text(stringResource(R.string.add_photos))
+                                OutlinedButton(pickPhotos, Modifier.weight(1f), enabled = !state.intakeBusy,
+                                    contentPadding = intakePadding) {
+                                    Text(stringResource(R.string.add_photos), textAlign = TextAlign.Center)
                                 }
+                                ReadQrButton(qrReader::scan)
                             }
                             Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically) {
                                 OutlinedTextField(state.search, { state.search = it }, Modifier.weight(1f),
@@ -1774,6 +1797,8 @@ private fun NativeApp(
                                 }
                                 }
                                 if (state.detailTab == "details") {
+                                if (document.paymentNotices.isNotEmpty())
+                                    PaymentNoticesSection(document, state.extras, qrReader)
                                 if (document.access == "view") {
                                     Text(document.title, style = MaterialTheme.typography.titleLarge)
                                     if (document.date.isNotBlank()) Text(stringResource(R.string.document_date, document.date))

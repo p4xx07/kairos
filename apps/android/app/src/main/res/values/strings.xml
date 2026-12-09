@@ -742,4 +742,54 @@
     <string name="photo_processing">Preparing page %1$d of %2$d</string>
     <string name="photo_page">Page %1$d of %2$d</string>
     <string name="photo_review_cancelled">Nothing was sent</string>
+    <!-- QR reader (pagoPA notices and Ripiano labels) -->
+    <string name="close">Close</string>
+    <string name="qr_read">Read QR code</string>
+    <string name="qr_read_short">QR</string>
+    <string name="qr_unavailable">The code reader is not available on this phone. It needs Google Play services.</string>
+    <string name="qr_unreadable">This code has no readable text.</string>
+    <string name="qr_other_title">Not a Ripiano code</string>
+    <string name="qr_other_help">This is not a pagoPA payment notice or a Ripiano label. Its text:</string>
+    <string name="qr_text_label">QR text</string>
+    <string name="qr_copy">Copy</string>
+    <string name="qr_copy_value">Copy %1$s</string>
+    <string name="qr_copied">%1$s copied</string>
+    <string name="qr_copy_unavailable">Copying is not available on this phone.</string>
+    <string name="qr_pagopa_title">pagoPA payment notice</string>
+    <string name="qr_pagopa_help">Add this notice to Ripiano as a document with a to-do follow-up.</string>
+    <string name="qr_amount">Amount</string>
+    <string name="qr_amount_unknown">Not given</string>
+    <string name="qr_notice_code">Notice code</string>
+    <string name="qr_creditor">Creditor fiscal code</string>
+    <string name="qr_create">Create</string>
+    <string name="qr_title_too_long">Use at most 300 characters.</string>
+    <string name="qr_notice_created">Payment notice added to Ripiano</string>
+    <string name="qr_notice_existing">Already in Ripiano</string>
+    <string name="qr_notice_in_trash">This payment notice is in Trash. Restore its document from Trash instead of adding it again.</string>
+    <string name="qr_notice_invalid">The server did not accept this code as a pagoPA notice.</string>
+    <string name="qr_notice_failed">Could not add the payment notice.</string>
+    <string name="qr_notice_queued">Server not reachable. The notice is saved on this phone and will be added when you are back online.</string>
+    <string name="qr_notice_dropped">A saved payment notice was not accepted by the server and was removed.</string>
+    <plurals name="qr_notices_sent">
+        <item quantity="one">%1$d saved payment notice added to Ripiano</item>
+        <item quantity="other">%1$d saved payment notices added to Ripiano</item>
+    </plurals>
+    <string name="qr_label_title">Label %1$s</string>
+    <string name="qr_looking_up">Looking up %1$s…</string>
+    <string name="qr_sticker_found">Sticker %1$s: %2$s</string>
+    <string name="qr_sticker_not_found">No document in your archive has the sticker %1$s.</string>
+    <string name="qr_location_not_found">No location in your archive has the label %1$s.</string>
+    <string name="qr_lookup_failed">Could not look up this label.</string>
+    <plurals name="qr_location_documents">
+        <item quantity="one">%1$d paper document here</item>
+        <item quantity="other">%1$d paper documents here</item>
+    </plurals>
+    <string name="qr_document_notice">pagoPA notice</string>
+    <string name="qr_mark_paid">Mark paid</string>
+    <string name="qr_paid_on">Paid on %1$s</string>
+    <string name="qr_undo">Undo</string>
+    <string name="qr_not_paid">Not paid yet</string>
+    <string name="qr_marked_paid">Marked paid</string>
+    <string name="qr_marked_unpaid">Marked not paid</string>
+    <string name="qr_mark_paid_failed">Could not update the payment notice.</string>
 </resources>
