@@ -549,3 +549,47 @@ def test_turning_an_account_off_signs_out_its_phones_and_ends_their_links(owner,
         assert _phone(token).get("/api/tags").status_code == 401
     assert set(DeviceCredential.objects.filter(user=person).values_list("revoked_reason", flat=True)) == {"account_off"}
     assert ShareLink.objects.get().revoked_reason == "account_off"
+
+
+def _code_for(response, redirect_uri, state="state-value-123456"):
+    assert response.status_code == 303, response.content[:300]
+    target = urlparse(response["Location"])
+    assert f"{target.scheme}:{target.path}" == redirect_uri
+    return parse_qs(target.query)["code"][0]
+
+
+_APPS = {"kairos": (app_auth.CLIENT_ID, app_auth.REDIRECT_URI),
+         "legacy": (app_auth.LEGACY_CLIENT_ID, app_auth.LEGACY_REDIRECT_URI)}  # legacy name: the app from before the rename
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("approved, exchanged", [("legacy", "kairos"), ("kairos", "legacy")])
+def test_code_is_bound_to_the_app_it_was_approved_for(owner, approved, exchanged):
+    client_id, redirect_uri = _APPS[approved]
+    other_id, other_redirect = _APPS[exchanged]
+    verifier, challenge = _pkce()
+    code = _code_for(_allow(_browser(owner), challenge, client_id=client_id, redirect_uri=redirect_uri), redirect_uri)
+    assert AppAuthorizationCode.objects.get().client_id == client_id
+    response = _exchange(code, verifier, client_id=other_id, redirect_uri=other_redirect)
+    assert response.status_code == 400
+    # The code is used up, so the right app cannot follow with it either.
+    assert _exchange(code, verifier, client_id=client_id, redirect_uri=redirect_uri).status_code == 400
+    assert DeviceCredential.objects.count() == 0
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("app", ["kairos", "legacy"])
+def test_each_app_exchanges_its_own_code(owner, app):
+    client_id, redirect_uri = _APPS[app]
+    verifier, challenge = _pkce()
+    code = _code_for(_allow(_browser(owner), challenge, client_id=client_id, redirect_uri=redirect_uri), redirect_uri)
+    assert _exchange(code, verifier, client_id=client_id, redirect_uri=redirect_uri).status_code == 201
+
+
+@pytest.mark.django_db
+def test_code_from_before_the_app_was_stored_is_refused(owner):
+    verifier, challenge = _pkce()
+    code = _code(_allow(_browser(owner), challenge))
+    AppAuthorizationCode.objects.update(client_id="")
+    assert _exchange(code, verifier).status_code == 400
+    assert DeviceCredential.objects.count() == 0

@@ -111,7 +111,8 @@ def scenario(tmp_path, monkeypatch):
 
         def phone_sign_in(code):
             AppAuthorizationCode.objects.create(user=owner, code_hash=app_auth.hash_secret(code), code_challenge=app_auth.s256(verifier),
-                                                device_name="Pixel 9a", expires_at=timezone.now() + timezone.timedelta(seconds=60))
+                                                device_name="Pixel 9a", client_id=app_auth.CLIENT_ID,
+                                                expires_at=timezone.now() + timezone.timedelta(seconds=60))
             return api.call("post", "/api/app-auth/token", body={"grant_type": "authorization_code", "code": code, "code_verifier": verifier,
                                                                   "client_id": app_auth.CLIENT_ID, "redirect_uri": app_auth.REDIRECT_URI}, status=201)
 

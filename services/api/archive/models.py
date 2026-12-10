@@ -972,6 +972,8 @@ class AppAuthorizationCode(models.Model):
     code_hash = models.CharField(max_length=64, unique=True)
     code_challenge = models.CharField(max_length=64)
     device_name = models.CharField(max_length=100)
+    # The app the code was approved for; the exchange must come from the same app. Empty on codes from before this field.
+    client_id = models.CharField(max_length=40, blank=True, default="")
     created_at = models.DateTimeField(auto_now_add=True)
     expires_at = models.DateTimeField()
     used_at = models.DateTimeField(null=True, blank=True)

@@ -24,7 +24,12 @@ export function applyTheme(preference: ThemePreference) {
   // Italian interfaces install with the Italian name and description (see i18n.ts, which swaps this on a language change).
   const italian = document.documentElement.lang === "it" ? "-it" : "";
   if (manifest) manifest.href = resolved === "light" ? `/manifest${italian}.webmanifest` : `/manifest-${resolved}${italian}.webmanifest`;
-  window.KairosAndroid?.postMessage(`theme:${resolved}`);
+  androidBridge()?.postMessage(`theme:${resolved}`);
+}
+
+/** The Android app's WebView bridge, if this page runs inside it. */
+export function androidBridge() {
+  return window.KairosAndroid ?? window.RipianoAndroid; // legacy name: the WebView app from before the rename
 }
 
 export function saveThemePreference(preference: ThemePreference) {

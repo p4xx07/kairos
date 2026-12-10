@@ -34,6 +34,9 @@ The product was renamed from Ripiano to Kairos. A running server keeps working, 
 - **Data:** this Compose file keeps the project name, the volume names, and the database name and user from before the rename (`ripiano`), so an existing stack finds its data. Do not rename them. <!-- legacy name -->
 - **Credentials:** personal API tokens (`rip_…`), phones signed in through the browser (`ripd_…`), and agent tokens (`rpa_…`) created before the rename keep working; new ones start with `kai_`, `kaid_`, and `kaia_`. <!-- legacy name -->
 - **Phones:** the Android test app from before the rename still signs in to an updated server. The Kairos test app is a separate app; its **Sign in with the browser** needs a server updated to Kairos.
+- **Address:** keep the address the server already answers on. Printed sticker and location QR codes, bookmarks, and phones encode the old host (for example `ripiano.<domain>`); if you move to a new address, keep the old one answering or redirecting to it, and update `KAIROS_PUBLIC_ORIGIN` and `KAIROS_ALLOWED_HOSTS` together. The gateway in [gateway/](gateway/README.md) keeps the `ripiano` subdomain unless its `.env` sets `KAIROS_SUBDOMAIN`. <!-- legacy name -->
+- **During the upgrade:** sign-in throttle counters start again from zero, and a phone's browser sign-in that is in progress while the server restarts must be started again.
+- **Pulling the new images:** the `kairos-api` and `kairos-web` packages on ghcr.io may start private. Make them public, or log the server in to ghcr.io (`docker login ghcr.io`), before pulling.
 
 `KAIROS_BACKUP_HOUR`, `KAIROS_BACKUP_MINUTE`, and `KAIROS_BACKUP_RETENTION` are optional. The schedule is in Europe/Rome. Point your backup tool at `<KAIROS_BACKUP_PATH>/complete`; Kairos needs no credentials for an external backup destination. See [backup and restore](../docs/BACKUP_RESTORE.md) before an upgrade.
 

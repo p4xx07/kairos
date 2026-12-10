@@ -258,7 +258,8 @@ def authorize(request):
     AppAuthorizationCode.objects.filter(expires_at__lt=now - timedelta(days=1)).delete()
     code = secrets.token_urlsafe(32)
     AppAuthorizationCode.objects.create(user=request.user, code_hash=hash_secret(code), code_challenge=params["code_challenge"],
-                                        device_name=params["device_name"], expires_at=now + timedelta(seconds=CODE_SECONDS))
+                                        device_name=params["device_name"], client_id=params["client_id"],
+                                        expires_at=now + timedelta(seconds=CODE_SECONDS))
     return _back_to_app(params, code=code, state=params["state"])
 
 
@@ -298,6 +299,10 @@ def _exchange(request):
     if not hmac.compare_digest(s256(verifier), grant.code_challenge):
         record_sign_in_failure(keys)
         return JsonResponse({"error": APP_AUTH_ERRORS["verifier"]}, status=400)
+    # A code is only good for the app it was approved for (a code from before client_id was stored is refused).
+    if not grant.client_id or grant.client_id != body["client_id"]:
+        record_sign_in_failure(keys)
+        return JsonResponse({"error": APP_AUTH_ERRORS["request"]}, status=400)
     user = grant.user
     if not user.is_active:
         return JsonResponse({"error": APP_AUTH_ERRORS["expired"]}, status=400)

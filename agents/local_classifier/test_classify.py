@@ -217,3 +217,19 @@ class NameTests(unittest.TestCase):
             with patch.dict("classify.os.environ", environment, clear=True):
                 url, model, token, *_ = config()
         self.assertEqual((url, model, token), ("https://new.example/mcp", "kairos-model", "kaia_" + "y" * 40))
+
+
+class LaunchAgentTests(unittest.TestCase):
+    def test_legacy_launch_agent_gets_removal_steps(self):
+        from make_launch_agent import LEGACY_LABEL, legacy_agent_notice
+
+        with tempfile.TemporaryDirectory() as folder:
+            home = Path(folder)
+            self.assertIsNone(legacy_agent_notice(home))
+            agents = home / "Library/LaunchAgents"
+            agents.mkdir(parents=True)
+            legacy = agents / f"{LEGACY_LABEL}.plist"  # legacy name
+            legacy.write_bytes(b"")
+            notice = legacy_agent_notice(home)
+            self.assertIn(f"launchctl bootout gui/$(id -u)/{LEGACY_LABEL}", notice)
+            self.assertIn(f"rm {legacy}", notice)

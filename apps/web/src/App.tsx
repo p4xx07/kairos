@@ -74,7 +74,7 @@ import TagPanel from "./TagPanel";
 import SavedSearchBar from "./SavedSearchBar";
 import TrashPanel from "./TrashPanel";
 import { Button, Field, KairosMark, Modal, Segmented, type SegmentedOption, tooShortMessage } from "./ui";
-import { applyTheme, readThemePreference, saveThemePreference, ThemePreference } from "./theme";
+import { androidBridge, applyTheme, readThemePreference, saveThemePreference, ThemePreference } from "./theme";
 import { setLanguagePreference, useLanguagePreference, useMessages, type LanguagePreference } from "./i18n";
 import appMessages from "./locales/App";
 import backupMessages from "./locales/AppBackups";
@@ -188,6 +188,7 @@ function PaperCopySummary({ copies }: { copies: Document["physical_copies"] }) {
 declare global {
   interface Window {
     KairosAndroid?: { postMessage(message: string): void };
+    RipianoAndroid?: { postMessage(message: string): void }; // legacy name: the WebView app from before the rename
   }
 }
 
@@ -688,8 +689,8 @@ function readKeptDrafts(): KeptDraft[] {
 }
 
 /** A fingerprint of a username for matching a kept draft to its person without storing the name. */
-async function draftOwner(username: string): Promise<string> {
-  const text = `kairos.keptDraft:${username}`;
+async function draftOwner(username: string, prefix = KEPT_DRAFT_KEY): Promise<string> {
+  const text = `${prefix}:${username}`;
   try {
     if (window.crypto?.subtle) {
       const digest = await window.crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
@@ -705,6 +706,14 @@ async function draftOwner(username: string): Promise<string> {
     b = (Math.imul(b, 33) ^ text.charCodeAt(index)) >>> 0;
   }
   return `f${a.toString(16)}${b.toString(16)}`;
+}
+
+/**
+ * Both fingerprints a kept draft of this person may carry: the current one first, then the one from before the rename
+ * (drafts moved over by boot.js were fingerprinted with the old prefix).
+ */
+async function draftOwners(username: string): Promise<string[]> {
+  return [await draftOwner(username), await draftOwner(username, "ripiano.keptDraft")]; // legacy name
 }
 
 /** A kept draft is offered back for 12 hours at most (round-8 review M2, round-9 review L1). */
@@ -813,7 +822,7 @@ function App() {
   const signedInAs = useRef<string | null>(null);
   const [confirmSignOut, setConfirmSignOut] = useState(false);
   const [signOutCount, setSignOutCount] = useState(0);
-  const [nativeScanner] = useState(() => Boolean(window.KairosAndroid));
+  const [nativeScanner] = useState(() => Boolean(androidBridge()));
   const [dropActive, setDropActive] = useState(false);
   const [showAdd, setShowAdd] = useState(false);
   const [showShortcuts, setShowShortcuts] = useState(false);
@@ -1629,8 +1638,9 @@ function App() {
   function keepDraft(username: string, draft: DocumentDraft | null, discardable = false) {
     queueDrafts(async () => {
       await fingerprintOldDrafts();
-      const owner = await draftOwner(username);
-      keepDrafts([...keptDrafts.current.filter((item) => item.owner !== owner).map((item) => ({ owner: item.owner, draft: item.draft })), ...(draft ? [{ owner, draft }] : [])]);
+      const owners = await draftOwners(username);
+      const owner = owners[0];
+      keepDrafts([...keptDrafts.current.filter((item) => !owners.includes(item.owner)).map((item) => ({ owner: item.owner, draft: item.draft })), ...(draft ? [{ owner, draft }] : [])]);
       setDiscardableOwner(discardable && draft ? owner : "");
     });
   }
@@ -1646,11 +1656,11 @@ function App() {
   function reopenKeptDraft(username: string) {
     queueDrafts(async () => {
       await fingerprintOldDrafts();
-      const owner = await draftOwner(username);
+      const owners = await draftOwners(username);
       // Only for the person who was editing. Someone else's draft stays kept for its person, but out of storage
       // while this person is signed in, so it cannot be read through their session.
-      const kept = keptDrafts.current.find((item) => item.owner === owner);
-      keepDrafts(keptDrafts.current.filter((item) => item.owner !== owner).map((item) => ({ ...item, away: true })));
+      const kept = keptDrafts.current.find((item) => owners.includes(item.owner));
+      keepDrafts(keptDrafts.current.filter((item) => !owners.includes(item.owner)).map((item) => ({ ...item, away: true })));
       setDiscardableOwner("");
       if (!kept || !keptDraftFresh(kept.draft.keptAt)) return;
       try {
@@ -1702,7 +1712,7 @@ function App() {
   }), [m]);
 
   useEffect(() => {
-    if (session?.authenticated) window.KairosAndroid?.postMessage("retry");
+    if (session?.authenticated) androidBridge()?.postMessage("retry");
   }, [session?.authenticated]);
 
   // Signed in (or already signed in) on the way to letting a phone in: go back to that page.
@@ -1773,7 +1783,11 @@ function App() {
       if (detail.status !== "uploading") setUploading(false);
     }
     window.addEventListener("kairos-native-upload", onNativeUpload);
-    return () => window.removeEventListener("kairos-native-upload", onNativeUpload);
+    window.addEventListener("ripiano-native-upload", onNativeUpload); // legacy name: the WebView app from before the rename
+    return () => {
+      window.removeEventListener("kairos-native-upload", onNativeUpload);
+      window.removeEventListener("ripiano-native-upload", onNativeUpload); // legacy name
+    };
   }, [query, loadDocuments, l]);
 
   useEffect(() => {
@@ -2065,14 +2079,15 @@ function App() {
   }
 
   function scan() {
-    if (!window.KairosAndroid) {
+    const bridge = androidBridge();
+    if (!bridge) {
       cameraRef.current?.click();
       return;
     }
     setShowAdd(false);
     setUploading(true);
     setError("");
-    window.KairosAndroid.postMessage("scan");
+    bridge.postMessage("scan");
   }
 
   /** With files still waiting on this device, ask first: keep them for the next sign-in here, or discard them. */
