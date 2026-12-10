@@ -6,7 +6,9 @@ a person set is never replaced.
 """
 
 import logging
+import re
 
+from django.contrib.auth import get_user_model
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.db import IntegrityError, transaction
 from django.db.models import F
@@ -49,6 +51,14 @@ def _open_follow_up(document_id, notices):
     changed = Document.objects.filter(pk=document_id, action_status=Document.ActionStatus.NONE).update(
         action_status=Document.ActionStatus.OPEN, action_note=note, action_completed_at=None)
     return [{"field": "action_status", "from": Document.ActionStatus.NONE, "to": Document.ActionStatus.OPEN}] if changed else []
+
+
+_GENERATED_NOTE = re.compile(r"^Pay (?:\S+ – )?pagoPA notice \d|^Pay \d+ pagoPA notices")
+
+
+def is_generated_follow_up(note):
+    """True when a follow-up note is still one Ripiano wrote for pagoPA notices (see pagopa.follow_up_note)."""
+    return bool(note) and bool(_GENERATED_NOTE.match(note))
 
 
 def record_scanned_notices(document, codes):
@@ -199,6 +209,11 @@ def create_from_qr(request):
     upload = SimpleUploadedFile(f"avviso-pagopa-{notice.notice_code}.pdf", notice_pdf(notice, title, today), "application/pdf")
     try:
         with transaction.atomic():
+            # One create per person at a time: web and Android use different sources, so the source reference
+            # alone cannot make their concurrent requests for the same notice collide.
+            get_user_model().objects.select_for_update().filter(pk=request.user.pk).first()
+            if _existing_notice(request.user, notice.notice_code):
+                raise IntegrityError("payment notice already recorded")
             # The source reference makes a repeated or concurrent request for the same notice collide here.
             document = ingest_document(request.user, upload, source=source, source_ref=f"pagopa:{notice.notice_code}",
                                        title=title, queue=False)
@@ -252,11 +267,13 @@ def mark_paid(request, document_id, notice_id):
         changes = [{"field": "payment_notice", "name": pagopa.group_notice_code(notice.notice_code),
                     "from": "unpaid" if paid else "paid", "to": "paid" if paid else "unpaid"}]
         all_paid = not PaymentNotice.objects.filter(document=document, paid_at__isnull=True).exists()
-        if paid and all_paid and document.action_status == Document.ActionStatus.OPEN:
+        # Only the follow-up Ripiano opened for the notices follows Mark paid; a person's own follow-up is left alone.
+        generated = is_generated_follow_up(document.action_note)
+        if paid and all_paid and generated and document.action_status == Document.ActionStatus.OPEN:
             document.action_status, document.action_completed_at = Document.ActionStatus.DONE, timezone.now()
             document.save(update_fields=["action_status", "action_completed_at"])
             changes.append({"field": "action_status", "from": Document.ActionStatus.OPEN, "to": Document.ActionStatus.DONE})
-        elif not paid and document.action_status == Document.ActionStatus.DONE:
+        elif not paid and generated and document.action_status == Document.ActionStatus.DONE:
             document.action_status, document.action_completed_at = Document.ActionStatus.OPEN, None
             document.save(update_fields=["action_status", "action_completed_at"])
             changes.append({"field": "action_status", "from": Document.ActionStatus.DONE, "to": Document.ActionStatus.OPEN})

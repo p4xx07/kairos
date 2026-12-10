@@ -13,7 +13,7 @@ from archive import pagopa
 from archive.barcodes import BarcodeScan
 from archive.ingestion import ingest_document
 from archive.models import Document, DocumentAccess, DocumentEvent, PaymentNotice
-from archive.payment_notices import apply_payment_due_date, notice_pdf
+from archive.payment_notices import apply_payment_due_date, is_generated_follow_up, notice_pdf
 from archive.tasks import apply_barcodes
 
 CODE = "302000000000012345"
@@ -254,6 +254,60 @@ def test_a_notice_already_found_on_a_scan_is_not_duplicated(tmp_path):
         assert _post(client, "/api/payment-notices", {"payload": PAYLOAD}).status_code == 201
 
 
+def test_generated_follow_up_notes_are_recognised():
+    one = PaymentNotice(notice_code=CODE, amount_cents=8200)
+    unknown = PaymentNotice(notice_code=CODE, amount_cents=None)
+    assert is_generated_follow_up(pagopa.follow_up_note([one]))
+    assert is_generated_follow_up(pagopa.follow_up_note([unknown]))
+    assert is_generated_follow_up(pagopa.follow_up_note([one, PaymentNotice(notice_code="302000000000099999", amount_cents=100)]))
+    for note in ("", "Ask the accountant", "Pay the plumber", "Payment pagoPA notice 1"):
+        assert not is_generated_follow_up(note)
+
+
+@pytest.mark.django_db
+def test_mark_paid_leaves_a_follow_up_a_person_set_alone(tmp_path):
+    owner = get_user_model().objects.create_user("owner", password="secure-password-1")
+    document = _document(owner, action_status="open", action_note="Ask the accountant")
+    notice = PaymentNotice.objects.create(document=document, notice_code=CODE, creditor_fiscal_code=CREDITOR, amount_cents=8200)
+    client = Client()
+    client.force_login(owner)
+    path = f"/api/documents/{document.id}/payment-notices/{notice.id}/paid"
+    with override_settings(MEDIA_ROOT=tmp_path):
+        paid = _post(client, path)
+        assert paid.status_code == 200 and paid.json()["payment_notices"][0]["paid_at"]
+        assert paid.json()["action_status"] == "open" and paid.json()["action_note"] == "Ask the accountant"
+        # A follow-up the person already completed is not reopened by Undo either.
+        Document.objects.filter(pk=document.pk).update(action_status="done")
+        undone = client.delete(path)
+        assert undone.json()["payment_notices"][0]["paid_at"] is None and undone.json()["action_status"] == "done"
+
+
+@pytest.mark.django_db
+def test_create_from_qr_rechecks_inside_the_transaction(tmp_path):
+    """A notice recorded by another request after the first check (e.g. web and phone at once) is not duplicated."""
+    owner = get_user_model().objects.create_user("owner", password="secure-password-1")
+    scanned = _document(owner)
+    client = Client()
+    client.force_login(owner)
+    from archive import payment_notices
+    real = payment_notices._existing_notice
+    calls = []
+
+    def racing(user, code):
+        calls.append(code)
+        if len(calls) == 1:
+            found = real(user, code)
+            PaymentNotice.objects.create(document=scanned, notice_code=CODE, creditor_fiscal_code=CREDITOR, amount_cents=8200)
+            return found
+        return real(user, code)
+
+    with override_settings(MEDIA_ROOT=tmp_path), patch("archive.ingestion.process_document.delay"), \
+            patch.object(payment_notices, "_existing_notice", side_effect=racing):
+        response = _post(client, "/api/payment-notices", {"payload": PAYLOAD}, HTTP_X_RIPIANO_CLIENT="android")
+    assert response.status_code == 200 and response.json()["id"] == str(scanned.id)
+    assert Document.objects.filter(owner=owner).count() == 1
+
+
 @pytest.mark.django_db
 def test_create_from_qr_validates_and_works_with_api_tokens(tmp_path):
     owner = get_user_model().objects.create_user("owner", password="secure-password-1")
@@ -283,9 +337,10 @@ def test_mark_paid_follows_document_access(tmp_path):
     editor = get_user_model().objects.create_user("editor", password="secure-password-2")
     viewer = get_user_model().objects.create_user("viewer", password="secure-password-3")
     stranger = get_user_model().objects.create_user("stranger", password="secure-password-4")
-    document = _document(owner, action_status="open", action_note="Pay")
+    document = _document(owner)
     first = PaymentNotice.objects.create(document=document, notice_code=CODE, creditor_fiscal_code=CREDITOR)
     second = PaymentNotice.objects.create(document=document, notice_code=CODE[:-1] + "9", creditor_fiscal_code=CREDITOR)
+    Document.objects.filter(pk=document.pk).update(action_status="open", action_note=pagopa.follow_up_note([first, second]))
     DocumentAccess.objects.create(document=document, user=editor, level="edit")
     DocumentAccess.objects.create(document=document, user=viewer, level="view")
     path = f"/api/documents/{document.id}/payment-notices/{first.id}/paid"
