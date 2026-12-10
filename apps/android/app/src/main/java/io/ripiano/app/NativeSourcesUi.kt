@@ -423,6 +423,7 @@ internal fun AgentsSection(a: NativeAutomationState, m: NativeSourcesManager) {
     AutoFeedback(x.agentError, x.agentNotice)
     if (x.newToken.isNotEmpty()) Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(18.dp),
         colors = CardDefaults.cardColors(containerColor = Tone.warningContainer)) {
+        SecureWhileShown()
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(stringResource(R.string.agent_copy_now), fontWeight = FontWeight.SemiBold)
             Text(stringResource(R.string.agent_show_once))

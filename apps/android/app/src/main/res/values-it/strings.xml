@@ -1674,6 +1674,7 @@
     <string name="versions_restore_help">Il file attuale resta come versione precedente. I link di condivisione attivi di questo documento potrebbero essere revocati.</string>
     <string name="versions_upload">Carica una nuova versione</string>
     <string name="versions_picker_failed">Nessuna app può scegliere un file qui.</string>
+    <string name="picker_result_lost">La schermata si è riavviata mentre sceglievi, quindi non è stato fatto nulla. Riprova.</string>
     <string name="related_title">Documenti correlati</string>
     <string name="related_intro">Tieni insieme i documenti correlati. Il collegamento compare su entrambi.</string>
     <string name="related_load_failed">Impossibile caricare i documenti correlati</string>

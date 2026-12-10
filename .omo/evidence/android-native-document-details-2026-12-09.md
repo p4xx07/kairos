@@ -47,4 +47,4 @@ Not ported in this slice: sticker label printing, moving a copy, replacing a lab
 
 ## Review
 
-Independent review: pending (not performed).
+Independent review: done 2026-12-10, see [android-native-review-2026-12-10.md](android-native-review-2026-12-10.md) (no Critical/High; M1 and L2–L4 fixed in the Android app, L1 and L5 fixed on the server in 055461a).

@@ -89,6 +89,7 @@ import org.json.JSONObject
 import com.google.mlkit.vision.documentscanner.GmsDocumentScannerOptions
 import com.google.mlkit.vision.documentscanner.GmsDocumentScanning
 import com.google.mlkit.vision.documentscanner.GmsDocumentScanningResult
+import java.io.File
 import java.util.UUID
 
 /** Native Android test client. Full PWA parity and physical-device validation remain release gates. */
@@ -130,8 +131,7 @@ class NativeActivity : ComponentActivity() {
     private var previewDownload: NativeDownload? = null
     private var saveGeneration = 0
     private var pendingSave: NativeDownload? = null
-    private var saveOrigin = ""
-    private var saveAccount = ""
+    private var saveIdentity = ""
     private var intakeOrigin = ""
     private var intakeAccount = ""
 
@@ -150,15 +150,22 @@ class NativeActivity : ComponentActivity() {
     private val versionPicker = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         val extras = versionPickExtras
         versionPickExtras = null
-        // Only the document (and account) the picker was opened for receives the new version.
-        if (uri != null && extras != null && state.extras === extras) pages.uploadVersion(uri)
+        // Only the document (and account) the picker was opened for receives the new version. After a restart
+        // (e.g. rotation) the document is no longer open: say so instead of dropping the file silently.
+        if (uri == null) return@registerForActivityResult
+        if (extras != null && state.extras === extras) pages.uploadVersion(uri)
+        else state.error = getString(R.string.picker_result_lost)
     }
     private val savePicker = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
-        val download = pendingSave ?: return@registerForActivityResult
-        pendingSave = null
         val uri = result.data?.data
-        if (result.resultCode != RESULT_OK || uri == null || api.origin != saveOrigin ||
-            state.accountName != saveAccount) {
+        val download = pendingSave
+        if (download == null) {
+            if (result.resultCode == RESULT_OK && uri != null) state.error = getString(R.string.picker_result_lost)
+            return@registerForActivityResult
+        }
+        pendingSave = null
+        // Kept across a restart (onSaveInstanceState); saved only while the same server and sign-in are connected.
+        if (result.resultCode != RESULT_OK || uri == null || saveIdentity.isEmpty() || api.accountIdentity() != saveIdentity) {
             download.file.delete()
             return@registerForActivityResult
         }
@@ -185,6 +192,7 @@ class NativeActivity : ComponentActivity() {
                 android.content.res.Configuration.UI_MODE_NIGHT_YES).dark)
         intakeOrigin = savedInstanceState?.getString("intake_origin").orEmpty()
         intakeAccount = savedInstanceState?.getString("intake_account").orEmpty()
+        restorePendingSave(savedInstanceState)
         state.server = api.origin
         state.screen = if (api.origin.isEmpty()) "server" else "loading"
         if (savedInstanceState?.getBoolean("settings_open") == true) {
@@ -301,7 +309,21 @@ class NativeActivity : ComponentActivity() {
         outState.putString("intake_origin", intakeOrigin)
         outState.putString("intake_account", intakeAccount)
         outState.putBoolean("settings_open", state.screen == "settings")
+        pendingSave?.let {
+            outState.putString("pending_save_path", it.file.absolutePath)
+            outState.putString("pending_save_mime", it.mime)
+            outState.putString("pending_save_identity", saveIdentity)
+        }
         super.onSaveInstanceState(outState)
+    }
+
+    /** A download waiting for its save location survives a restart; only a file in the private cache is accepted. */
+    private fun restorePendingSave(saved: Bundle?) {
+        val path = saved?.getString("pending_save_path") ?: return
+        val file = File(path)
+        if (!nativeIsPendingSaveFile(file, cacheDir)) return
+        pendingSave = NativeDownload(file, saved.getString("pending_save_mime").orEmpty().ifBlank { "application/octet-stream" })
+        saveIdentity = saved.getString("pending_save_identity").orEmpty()
     }
 
     private fun beginIntake() {
@@ -428,15 +450,19 @@ class NativeActivity : ComponentActivity() {
         val origin = api.origin
         val account = state.accountName
         val generation = accountGeneration
+        val identity = api.accountIdentity()
         state.pendingCount = shared.pending(origin, account).size
-        if (state.pendingCount == 0) return
-        api.async({
-            shared.pending(origin, account).forEach { file ->
+        if (state.pendingCount == 0 || identity.isEmpty()) return
+        // Bound to this account: connecting another server or token meanwhile stops before an upload is sent with it.
+        api.async({ api.forAccount(identity) {
+            for (file in shared.pending(origin, account)) {
+                if (!api.stillSameAccount()) throw NativeAccountChangedException()
                 api.upload(file)
                 if (!file.delete()) throw IllegalStateException("Could not clear uploaded file")
             }
-        }) { result ->
-            if (generation != accountGeneration || api.origin != origin || state.accountName != account) return@async
+        } }) { result ->
+            if (generation != accountGeneration || api.origin != origin || state.accountName != account ||
+                api.accountIdentity() != identity) return@async
             result.onSuccess {
                 state.pendingCount = shared.pending(origin, account).size
                 state.notice = getString(R.string.share_uploaded)
@@ -911,8 +937,7 @@ class NativeActivity : ComponentActivity() {
             state.busy = false
             result.onSuccess { download ->
                 pendingSave = download
-                saveOrigin = origin
-                saveAccount = account
+                saveIdentity = api.accountIdentity()
                 val extension = when (download.mime) {
                     "application/pdf" -> "pdf"
                     "image/png" -> "png"
@@ -1478,7 +1503,8 @@ class NativeActivity : ComponentActivity() {
     override fun onDestroy() {
         review.close()
         clearPreview()
-        clearPendingSave()
+        // A restart keeps the download for the save location still being chosen (see onSaveInstanceState).
+        if (!isChangingConfigurations) clearPendingSave()
         api.close()
         super.onDestroy()
     }

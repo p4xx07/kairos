@@ -27,9 +27,13 @@ internal class NativeApi(context: Context) {
     private val preferences = context.getSharedPreferences("native_session", Context.MODE_PRIVATE)
     private val cookies = linkedMapOf<String, String>()
     private var token = ""
+    /** Guards origin, token and cookies: the main thread changes them while requests read them on the executor. */
+    private val lock = Any()
+    /** The account a queued task was started for ([forAccount]); null for ordinary requests. */
+    private val expectedAccount = ThreadLocal<String?>()
     private val executor = Executors.newSingleThreadExecutor()
     private val main = android.os.Handler(android.os.Looper.getMainLooper())
-    var origin: String = ""
+    @Volatile var origin: String = ""
         private set
 
     init {
@@ -37,23 +41,25 @@ internal class NativeApi(context: Context) {
     }
 
     fun setOrigin(value: String) {
-        val validated = Origin.serverOrigin(value) ?: ""
-        if (validated == origin) return
-        origin = validated
-        cookies.clear()
-        token = ""
-        val storedOrigin = preferences.getString("origin", "")
-        if (storedOrigin == validated && validated.isNotEmpty()) {
-            try {
-                val json = JSONObject(decrypt(preferences.getString("cookies", "") ?: ""))
-                json.keys().forEach { name -> cookies[name] = json.getString(name) }
-            } catch (_: Exception) {
-                preferences.edit().remove("cookies").apply()
+        synchronized(lock) {
+            val validated = Origin.serverOrigin(value) ?: ""
+            if (validated == origin) return
+            origin = validated
+            cookies.clear()
+            token = ""
+            val storedOrigin = preferences.getString("origin", "")
+            if (storedOrigin == validated && validated.isNotEmpty()) {
+                try {
+                    val json = JSONObject(decrypt(preferences.getString("cookies", "") ?: ""))
+                    json.keys().forEach { name -> cookies[name] = json.getString(name) }
+                } catch (_: Exception) {
+                    preferences.edit().remove("cookies").apply()
+                }
+                try { token = decrypt(preferences.getString("token", "") ?: "") }
+                catch (_: Exception) { preferences.edit().remove("token").apply() }
+            } else {
+                preferences.edit().putString("origin", validated).remove("cookies").remove("token").apply()
             }
-            try { token = decrypt(preferences.getString("token", "") ?: "") }
-            catch (_: Exception) { preferences.edit().remove("token").apply() }
-        } else {
-            preferences.edit().putString("origin", validated).remove("cookies").remove("token").apply()
         }
     }
 
@@ -63,14 +69,14 @@ internal class NativeApi(context: Context) {
     /** Signed in through the browser (`ripd_…`, D16): works like a direct sign-in. */
     val hasDeviceCredential: Boolean get() = nativeCredentialKind(token) == NativeCredentialKind.DEVICE
 
-    /** Either credential: sent as `Authorization: Token …`, never as a cookie. */
-    private val hasCredential: Boolean get() = token.isNotEmpty()
-
+    /** Either credential (personal token or browser sign-in): sent as `Authorization: Token …`, never as a cookie. */
     fun setToken(value: String) {
-        require(nativeCredentialKind(value) != null)
-        token = value
-        cookies.clear()
-        preferences.edit().putString("token", encrypt(value)).remove("cookies").apply()
+        synchronized(lock) {
+            require(nativeCredentialKind(value) != null)
+            token = value
+            cookies.clear()
+            preferences.edit().putString("token", encrypt(value)).remove("cookies").apply()
+        }
     }
 
     fun tokenAccountKey(): String {
@@ -80,9 +86,11 @@ internal class NativeApi(context: Context) {
     }
 
     fun clearSession() {
-        cookies.clear()
-        token = ""
-        preferences.edit().remove("cookies").remove("token").apply()
+        synchronized(lock) {
+            cookies.clear()
+            token = ""
+            preferences.edit().remove("cookies").remove("token").apply()
+        }
     }
 
     /** Keeps a started browser sign-in (with its PKCE verifier) encrypted until the browser comes back. */
@@ -108,6 +116,47 @@ internal class NativeApi(context: Context) {
 
     fun close() { executor.shutdown() }
 
+    /**
+     * Who requests are sent as right now: the server and a digest of the credential (personal token, browser sign-in,
+     * or session cookie). Empty when nothing is signed in. Never contains the credential itself.
+     */
+    fun accountIdentity(): String = synchronized(lock) { identityLocked() }
+
+    private fun identityLocked(): String = nativeAccountIdentity(origin, token, cookies["sessionid"].orEmpty())
+
+    /**
+     * Runs [block] (on the executor) so that every request inside it refuses with [NativeAccountChangedException],
+     * before anything is sent, once the account is no longer [identity] — e.g. another server or token was connected
+     * while a queue of notices or uploads was being sent.
+     */
+    fun <T> forAccount(identity: String, block: () -> T): T {
+        val previous = expectedAccount.get()
+        expectedAccount.set(identity)
+        try { return block() } finally { expectedAccount.set(previous) }
+    }
+
+    /** False once [forAccount]'s account changed; checked at the top of each pass of a queue loop. */
+    fun stillSameAccount(): Boolean = synchronized(lock) {
+        val expected = expectedAccount.get() ?: return true
+        expected.isNotEmpty() && expected == identityLocked()
+    }
+
+    private fun checkAccountLocked() {
+        val expected = expectedAccount.get() ?: return
+        if (expected.isEmpty() || expected != identityLocked()) throw NativeAccountChangedException()
+    }
+
+    /** One consistent view of the server and credential for a request, taken after the account check. */
+    private class Credentials(val origin: String, val token: String, val cookies: Map<String, String>) {
+        val cookieHeader: String get() = cookies.entries.joinToString("; ") { "${it.key}=${it.value}" }
+    }
+
+    private fun credentials(): Credentials = synchronized(lock) {
+        checkAccountLocked()
+        check(origin.isNotEmpty()) { "Connect to a server first" }
+        Credentials(origin, token, LinkedHashMap(cookies))
+    }
+
     fun <T> async(block: () -> T, done: (Result<T>) -> Unit) {
         executor.execute {
             val result = runCatching(block)
@@ -121,20 +170,20 @@ internal class NativeApi(context: Context) {
     /** Like [request], also returning the success status (e.g. 201 created vs 200 already there). */
     fun requestWithStatus(path: String, method: String = "GET", body: JSONObject? = null,
                           headers: Map<String, String> = emptyMap()): Pair<Int, JSONObject> {
-        check(origin.isNotEmpty()) { "Connect to a server first" }
         require(path.startsWith("/") && !path.startsWith("//"))
-        val connection = (URL(origin + path).openConnection() as HttpURLConnection).apply {
+        val sent = credentials()
+        val connection = (URL(sent.origin + path).openConnection() as HttpURLConnection).apply {
             instanceFollowRedirects = false
             connectTimeout = 15_000
             readTimeout = 30_000
             requestMethod = method
             setRequestProperty("Accept", "application/json")
             setRequestProperty("Accept-Language", java.util.Locale.getDefault().language)
-            if (hasCredential) setRequestProperty("Authorization", "Token $token")
-            if (cookies.isNotEmpty()) setRequestProperty("Cookie", cookies.entries.joinToString("; ") { "${it.key}=${it.value}" })
+            if (sent.token.isNotEmpty()) setRequestProperty("Authorization", "Token ${sent.token}")
+            if (sent.cookies.isNotEmpty()) setRequestProperty("Cookie", sent.cookieHeader)
             if (method != "GET") {
-                setRequestProperty("Origin", origin)
-                cookies["csrftoken"]?.let { setRequestProperty("X-CSRFToken", it) }
+                setRequestProperty("Origin", sent.origin)
+                sent.cookies["csrftoken"]?.let { setRequestProperty("X-CSRFToken", it) }
             }
             if (body != null) {
                 setRequestProperty("Content-Type", "application/json")
@@ -145,7 +194,7 @@ internal class NativeApi(context: Context) {
         try {
             if (body != null) connection.outputStream.use { it.write(body.toString().toByteArray(Charsets.UTF_8)) }
             val status = connection.responseCode
-            collectCookies(connection)
+            collectCookies(connection, sent)
             if (status in 300..399) throw NativeApiException("Sign-in gateway needs native authorization", status)
             val stream = if (status >= 400) connection.errorStream else connection.inputStream
             val text = stream?.bufferedReader()?.use { it.readText() } ?: ""
@@ -161,7 +210,6 @@ internal class NativeApi(context: Context) {
     }
 
     fun upload(file: File) {
-        check(origin.isNotEmpty()) { "Connect to a server first" }
         val name = file.name.substringAfter("__", "shared-document.pdf")
         val scanId = file.name.substringBefore("__")
         UUID.fromString(scanId)
@@ -175,17 +223,18 @@ internal class NativeApi(context: Context) {
         val opening = ("--$boundary\r\nContent-Disposition: form-data; name=\"document\"; filename=\"$name\"\r\n" +
             "Content-Type: $mime\r\n\r\n").toByteArray(Charsets.UTF_8)
         val closing = "\r\n--$boundary--\r\n".toByteArray(Charsets.UTF_8)
-        val connection = (URL("$origin/api/documents").openConnection() as HttpURLConnection).apply {
+        val sent = credentials()
+        val connection = (URL("${sent.origin}/api/documents").openConnection() as HttpURLConnection).apply {
             instanceFollowRedirects = false
             connectTimeout = 15_000
             readTimeout = 90_000
             requestMethod = "POST"
             doOutput = true
             setFixedLengthStreamingMode(opening.size.toLong() + file.length() + closing.size)
-            setRequestProperty("Origin", origin)
-            if (hasCredential) setRequestProperty("Authorization", "Token $token")
-            setRequestProperty("Cookie", cookies.entries.joinToString("; ") { "${it.key}=${it.value}" })
-            cookies["csrftoken"]?.let { setRequestProperty("X-CSRFToken", it) }
+            setRequestProperty("Origin", sent.origin)
+            if (sent.token.isNotEmpty()) setRequestProperty("Authorization", "Token ${sent.token}")
+            setRequestProperty("Cookie", sent.cookieHeader)
+            sent.cookies["csrftoken"]?.let { setRequestProperty("X-CSRFToken", it) }
             setRequestProperty("X-Ripiano-Scan-ID", scanId)
             setRequestProperty("Content-Type", "multipart/form-data; boundary=$boundary")
             setRequestProperty("Accept", "application/json")
@@ -197,7 +246,7 @@ internal class NativeApi(context: Context) {
                 output.write(closing)
             }
             val status = connection.responseCode
-            collectCookies(connection)
+            collectCookies(connection, sent)
             if (status !in 200..299) {
                 val response = connection.errorStream?.bufferedReader()?.use { it.readText() } ?: ""
                 val error = runCatching { JSONObject(response).optString("error") }.getOrNull()
@@ -221,20 +270,20 @@ internal class NativeApi(context: Context) {
      * type except a JSON error body); files over [maxBytes] are refused.
      */
     fun download(path: String, accept: String, allowed: Set<String>?, maxBytes: Long = 100L * 1024 * 1024): NativeDownload {
-        check(origin.isNotEmpty()) { "Connect to a server first" }
         require(path.startsWith("/api/") && !path.startsWith("//"))
-        val connection = (URL(origin + path).openConnection() as HttpURLConnection).apply {
+        val sent = credentials()
+        val connection = (URL(sent.origin + path).openConnection() as HttpURLConnection).apply {
             instanceFollowRedirects = false
             connectTimeout = 15_000
             readTimeout = 60_000
             requestMethod = "GET"
             setRequestProperty("Accept", accept)
-            if (hasCredential) setRequestProperty("Authorization", "Token $token")
-            if (cookies.isNotEmpty()) setRequestProperty("Cookie", cookies.entries.joinToString("; ") { "${it.key}=${it.value}" })
+            if (sent.token.isNotEmpty()) setRequestProperty("Authorization", "Token ${sent.token}")
+            if (sent.cookies.isNotEmpty()) setRequestProperty("Cookie", sent.cookieHeader)
         }
         try {
             val status = connection.responseCode
-            collectCookies(connection)
+            collectCookies(connection, sent)
             if (status in 300..399) throw NativeApiException("Sign-in gateway needs native authorization", status)
             if (status !in 200..299) {
                 val response = connection.errorStream?.bufferedReader()?.use { it.readText() } ?: ""
@@ -272,7 +321,7 @@ internal class NativeApi(context: Context) {
     /** Uploads a new version of a document (multipart field "file"), streaming from [open]. */
     fun uploadVersion(documentId: UUID, name: String, mime: String, length: Long, versionNumber: Int?,
                       open: () -> InputStream): JSONObject {
-        check(origin.isNotEmpty()) { "Connect to a server first" }
+        val sent = credentials()
         val boundary = "Ripiano" + UUID.randomUUID().toString().replace("-", "")
         val safeName = nativeMultipartName(name)
         val safeMime = mime.takeIf { Regex("[a-z0-9.+-]+/[a-z0-9.+-]+").matches(it) } ?: "application/octet-stream"
@@ -280,7 +329,7 @@ internal class NativeApi(context: Context) {
         val opening = (version + "--$boundary\r\nContent-Disposition: form-data; name=\"file\"; filename=\"$safeName\"\r\n" +
             "Content-Type: $safeMime\r\n\r\n").toByteArray(Charsets.UTF_8)
         val closing = "\r\n--$boundary--\r\n".toByteArray(Charsets.UTF_8)
-        val connection = (URL("$origin/api/documents/$documentId/versions").openConnection() as HttpURLConnection).apply {
+        val connection = (URL("${sent.origin}/api/documents/$documentId/versions").openConnection() as HttpURLConnection).apply {
             instanceFollowRedirects = false
             connectTimeout = 15_000
             readTimeout = 120_000
@@ -288,10 +337,10 @@ internal class NativeApi(context: Context) {
             doOutput = true
             if (length >= 0) setFixedLengthStreamingMode(opening.size.toLong() + length + closing.size)
             else setChunkedStreamingMode(64 * 1024)
-            setRequestProperty("Origin", origin)
-            if (hasCredential) setRequestProperty("Authorization", "Token $token")
-            if (cookies.isNotEmpty()) setRequestProperty("Cookie", cookies.entries.joinToString("; ") { "${it.key}=${it.value}" })
-            cookies["csrftoken"]?.let { setRequestProperty("X-CSRFToken", it) }
+            setRequestProperty("Origin", sent.origin)
+            if (sent.token.isNotEmpty()) setRequestProperty("Authorization", "Token ${sent.token}")
+            if (sent.cookies.isNotEmpty()) setRequestProperty("Cookie", sent.cookieHeader)
+            sent.cookies["csrftoken"]?.let { setRequestProperty("X-CSRFToken", it) }
             setRequestProperty("Content-Type", "multipart/form-data; boundary=$boundary")
             setRequestProperty("Accept", "application/json")
             setRequestProperty("Accept-Language", java.util.Locale.getDefault().language)
@@ -303,7 +352,7 @@ internal class NativeApi(context: Context) {
                 output.write(closing)
             }
             val status = connection.responseCode
-            collectCookies(connection)
+            collectCookies(connection, sent)
             if (status in 300..399) throw NativeApiException("Sign-in gateway needs native authorization", status)
             val stream = if (status >= 400) connection.errorStream else connection.inputStream
             val text = stream?.bufferedReader()?.use { it.readText() } ?: ""
@@ -318,19 +367,22 @@ internal class NativeApi(context: Context) {
         }
     }
 
-    private fun collectCookies(connection: HttpURLConnection) {
-        connection.headerFields.entries.filter { it.key?.equals("Set-Cookie", ignoreCase = true) == true }
-            .flatMap { it.value ?: emptyList() }.forEach { header ->
+    /** Keeps the session cookies of a response only while the session it was sent with is still the current one. */
+    private fun collectCookies(connection: HttpURLConnection, sent: Credentials) {
+        val received = connection.headerFields.entries.filter { it.key?.equals("Set-Cookie", ignoreCase = true) == true }
+            .flatMap { it.value ?: emptyList() }.mapNotNull { header ->
                 val first = header.substringBefore(';')
                 val name = first.substringBefore('=', "")
-                if (name == "csrftoken" || name == "sessionid") {
-                    cookies[name] = first.substringAfter('=', "")
-                }
+                if (name == "csrftoken" || name == "sessionid") name to first.substringAfter('=', "") else null
             }
-        if (cookies.isNotEmpty()) {
-            val json = JSONObject()
-            cookies.forEach { (name, value) -> json.put(name, value) }
-            preferences.edit().putString("cookies", encrypt(json.toString())).apply()
+        synchronized(lock) {
+            if (origin != sent.origin || token != sent.token || cookies["sessionid"] != sent.cookies["sessionid"]) return
+            received.forEach { (name, value) -> cookies[name] = value }
+            if (cookies.isNotEmpty()) {
+                val json = JSONObject()
+                cookies.forEach { (name, value) -> json.put(name, value) }
+                preferences.edit().putString("cookies", encrypt(json.toString())).apply()
+            }
         }
     }
 
@@ -369,3 +421,17 @@ internal fun nativeMultipartName(name: String): String =
     name.replace(Regex("[\\r\\n\"\\\\/]+"), "_").trim().take(150).ifBlank { "document" }
 
 internal data class NativeDownload(val file: File, val mime: String)
+
+/** A queued task was started for another account than the one now connected; nothing was sent. */
+internal class NativeAccountChangedException : Exception("The account changed")
+
+/**
+ * Identifies the account requests go to: the server plus a SHA-256 digest of the credential (personal token or
+ * browser sign-in, else the session cookie). Empty when there is no server or no credential.
+ */
+internal fun nativeAccountIdentity(origin: String, token: String, sessionId: String): String {
+    val credential = if (token.isNotEmpty()) "token:$token" else if (sessionId.isNotEmpty()) "session:$sessionId" else ""
+    if (origin.isEmpty() || credential.isEmpty()) return ""
+    val digest = MessageDigest.getInstance("SHA-256").digest("$origin\n$credential".toByteArray(Charsets.UTF_8))
+    return origin + "#" + digest.take(16).joinToString("") { "%02x".format(it) }
+}

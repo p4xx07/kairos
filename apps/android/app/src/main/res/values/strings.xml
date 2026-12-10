@@ -1619,6 +1619,7 @@
     <string name="versions_restore_help">The current file stays as an older version. Active share links for this document may be revoked.</string>
     <string name="versions_upload">Upload a new version</string>
     <string name="versions_picker_failed">No app can pick a file here.</string>
+    <string name="picker_result_lost">The screen restarted while you were choosing, so nothing was done. Please try again.</string>
     <string name="related_title">Related documents</string>
     <string name="related_intro">Keep related papers together. A link appears on both documents.</string>
     <string name="related_load_failed">Could not load related documents</string>

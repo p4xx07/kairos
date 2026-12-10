@@ -469,19 +469,20 @@ internal class NativePagesActions(
         val (extras, document) = current() ?: return
         if (!editable(document)) return
         val resolver = context.contentResolver
-        var name = "document"
-        var length = -1L
-        runCatching {
-            resolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE), null, null, null)?.use { cursor ->
-                if (cursor.moveToFirst()) {
-                    cursor.getString(0)?.takeIf { it.isNotBlank() }?.let { name = it }
-                    if (!cursor.isNull(1)) length = cursor.getLong(1)
-                }
-            }
-        }
-        val mime = resolver.getType(uri) ?: "application/octet-stream"
         val expected = extras.pages.versions?.current?.number
         run({
+            // The provider may be slow (a cloud file): its name, size and type are read off the main thread.
+            var name = "document"
+            var length = -1L
+            runCatching {
+                resolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE), null, null, null)?.use { cursor ->
+                    if (cursor.moveToFirst()) {
+                        cursor.getString(0)?.takeIf { it.isNotBlank() }?.let { name = it }
+                        if (!cursor.isNull(1)) length = cursor.getLong(1)
+                    }
+                }
+            }
+            val mime = runCatching { resolver.getType(uri) }.getOrNull() ?: "application/octet-stream"
             api.uploadVersion(UUID.fromString(document.id), name, mime, length, expected) {
                 resolver.openInputStream(uri) ?: error("Could not read the file")
             }

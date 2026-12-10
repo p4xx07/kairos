@@ -206,6 +206,7 @@ private fun TwoFactorCard(security: NativeSecurityState, actions: NativeAccountM
         Text(if (status.twoFactor) pluralStringResource(R.plurals.two_factor_on_detail, status.recoveryRemaining, status.recoveryRemaining)
             else stringResource(R.string.two_factor_off_detail), color = Tone.muted)
         if (security.recoveryCodes.isNotEmpty()) {
+            SecureWhileShown()
             Card(colors = CardDefaults.cardColors(containerColor = Tone.warningContainer), shape = RoundedCornerShape(12.dp)) {
                 Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(stringResource(R.string.recovery_codes_title), fontWeight = FontWeight.SemiBold)
@@ -220,6 +221,7 @@ private fun TwoFactorCard(security: NativeSecurityState, actions: NativeAccountM
         val busy = security.twoFactorBusy
         when {
             setup != null -> {
+                SecureWhileShown()
                 Text(stringResource(R.string.two_factor_scan_title), fontWeight = FontWeight.SemiBold)
                 setup.qr?.let { QrImage(it) }
                 Text(stringResource(R.string.two_factor_key_help))
@@ -298,6 +300,7 @@ private fun TokensCard(security: NativeSecurityState, actions: NativeAccountMana
     SectionCard(stringResource(R.string.tokens_title)) {
         Text(stringResource(R.string.tokens_intro), color = Tone.muted)
         if (security.createdToken.isNotEmpty()) {
+            SecureWhileShown()
             Card(colors = CardDefaults.cardColors(containerColor = Tone.warningContainer), shape = RoundedCornerShape(12.dp)) {
                 Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(stringResource(R.string.token_copy_now), fontWeight = FontWeight.SemiBold)

@@ -405,15 +405,21 @@ internal class NativeQrReader(
         val origin = api.origin
         val account = state.accountName
         if (origin.isEmpty() || account.isEmpty() || retrying) return
+        val identity = api.accountIdentity()
+        if (identity.isEmpty()) return
         val started = epoch
         retrying = true
-        api.async({
+        // Bound to this account: a server or token connected meanwhile stops the loop before anything is sent with it,
+        // and this account's notices stay queued.
+        api.async({ api.forAccount(identity) {
             var added = 0
             val dropped = mutableListOf<NativeNoticeOutcome>()
             var refused: Throwable? = null
             for (item in queue.pending(origin, account)) {
+                if (!api.stillSameAccount()) break
                 val body = nativePaymentNoticeBody(item.payload, item.title) ?: JSONObject().put("payload", item.payload)
                 val answer = runCatching { api.requestWithStatus(NATIVE_PAYMENT_NOTICES_PATH, "POST", body, NATIVE_CLIENT_HEADER) }
+                if (answer.exceptionOrNull() is NativeAccountChangedException) break
                 val outcome = nativeNoticeOutcome(answer)
                 if (outcome == NativeNoticeOutcome.QUEUE) break
                 // Any other refusal (e.g. 403) keeps the notice so nothing is lost; the message says why.
@@ -423,10 +429,10 @@ internal class NativeQrReader(
                 else dropped += outcome
             }
             Triple(added, dropped, refused)
-        }) { result ->
+        } }) { result ->
             if (started != epoch) return@async
             retrying = false
-            if (api.origin != origin || state.accountName != account) return@async
+            if (api.origin != origin || state.accountName != account || api.accountIdentity() != identity) return@async
             refreshPending()
             result.onSuccess { (added, dropped, refused) ->
                 if (added > 0) {
