@@ -282,9 +282,10 @@ internal class NativeLibraryWork(
             if (error is NativeAccountChangedException || error is CancellationException || api.accountIdentity() != identity) return@async
             result.onSuccess { count ->
                 work.confirmResolve = false
+                // Reload only on success: loading the list clears state.error, which would hide a failure.
+                if (state.screen == "list" && state.view == "exceptions") reloadList("exceptions")
                 state.notice = context.resources.getQuantityString(R.plurals.daily_copies_trashed, count, count)
             }.onFailure { state.error = failure(it, R.string.daily_resolve_failed) }
-            if (state.screen == "list" && state.view == "exceptions") reloadList("exceptions")
         }
     }
 
