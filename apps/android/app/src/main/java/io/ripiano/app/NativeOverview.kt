@@ -151,6 +151,8 @@ internal fun OverviewScreen(
     onOpenCollection: (NativeSavedView) -> Unit,
     onOpenDocument: (String) -> Unit,
     onManageSaved: () -> Unit,
+    onCreateCollection: () -> Unit = {},
+    onPinCollection: (NativeSavedView) -> Unit = {},
 ) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -164,6 +166,7 @@ internal fun OverviewScreen(
         Text(stringResource(R.string.overview_intro), color = muted)
 
         Collections(state, onOpenCollection, onOpenDocument, onManageSaved, onRefresh)
+        AddCollectionCard(state, onCreateCollection, onPinCollection)
 
         if (state.overviewLoading && state.overview == null) Row(verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp)) {

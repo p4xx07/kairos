@@ -199,7 +199,7 @@ class NativeActivity : ComponentActivity() {
             ::signOut, ::changeServer, ::bindUnassigned, ::retryShared, ::startScan, ::pickFiles, ::pickPhotos,
             NativeOverviewActions(::openOverview, ::loadOverview, ::openOverviewList, ::openUntagged, ::applySavedView,
                 ::openOverviewDocument, ::openSavedViews, { loadSavedViews(previews = false) }, ::saveCurrentView,
-                ::setSavedViewPinned, ::deleteSavedView), extras, filing, account,
+                ::setSavedViewPinned, ::deleteSavedView, ::createCollection), extras, filing, account,
             NativeSettingsActions(::openSettings, ::closeSettings, ::setTheme, ::setLanguage, ::setSystemBars), review,
             qrReader, automation, emailDocument, sharing, pages, paper, copyActions, libraryActions, ::exportSelected,
             ::startBrowserSignIn) }
@@ -659,6 +659,7 @@ class NativeActivity : ComponentActivity() {
                 state.noteSaving = false
                 state.notesError = ""
                 state.noteDraft = ""
+                pages.closePreview(state.extras.pages)
                 state.extras = NativeExtrasState(document.id)
                 state.detailTab = if (tab in NATIVE_OWNER_TABS && document.access != "owner") "details" else tab
                 state.screen = "detail"
@@ -950,6 +951,7 @@ class NativeActivity : ComponentActivity() {
         state.notes = emptyList()
         state.noteDraft = ""
         state.detailTab = "preview"
+        pages.closePreview(state.extras.pages)
         state.extras = NativeExtrasState()
         state.screen = when (state.detailReturn) {
             "overview", "automation", "paper" -> state.detailReturn
@@ -1185,7 +1187,9 @@ class NativeActivity : ComponentActivity() {
         if (state.selectionMode || state.bulkBusy) return
         state.error = ""
         state.screen = "overview"
+        state.collectionDraft = NativeCollectionDraft()
         loadOverview()
+        if (!state.libraryChoicesReady && !state.libraryChoicesLoading) loadLibraryChoices()
     }
 
     private fun loadOverview() {
@@ -1296,6 +1300,29 @@ class NativeActivity : ComponentActivity() {
                 state.notice = getString(R.string.saved_view_saved, created?.name ?: body.optString("name"))
                 loadSavedViews(previews = false)
             }.onFailure { state.error = it.message?.ifBlank { null } ?: getString(R.string.saved_view_save_failed) }
+        }
+    }
+
+    /** "Add collection" on the Overview: a new saved search pinned to the dashboard (the PWA's DashboardCollections). */
+    private fun createCollection() {
+        val draft = state.collectionDraft
+        if (draft.busy) return
+        val body = nativeCollectionPayload(draft.name, draft.query, draft.tagId)
+        if (body == null) {
+            draft.error = getString(R.string.collection_invalid)
+            return
+        }
+        val account = accountGeneration
+        draft.busy = true
+        draft.error = ""
+        api.async({ NativeSavedView.fromJson(api.request("/api/saved-views", "POST", body)) }) { result ->
+            if (account != accountGeneration || state.collectionDraft !== draft) return@async
+            draft.busy = false
+            result.onSuccess { created ->
+                state.notice = getString(R.string.collection_added, created?.name ?: body.optString("name"))
+                state.collectionDraft = NativeCollectionDraft()
+                loadSavedViews(previews = state.screen == "overview")
+            }.onFailure { draft.error = it.message?.ifBlank { null } ?: getString(R.string.collection_save_failed) }
         }
     }
 
@@ -1414,6 +1441,7 @@ class NativeActivity : ComponentActivity() {
         state.noteSaving = false
         state.notesError = ""
         state.noteDraft = ""
+        pages.closePreview(state.extras.pages)
         state.extras = NativeExtrasState()
         state.bundle = NativeBundleState()
         state.libraryWork = NativeLibraryWorkState()
@@ -1439,6 +1467,7 @@ class NativeActivity : ComponentActivity() {
         state.savedViewsError = ""
         state.sharedSavedViewsError = ""
         state.collectionPreviews = emptyMap()
+        state.collectionDraft = NativeCollectionDraft()
         state.savedViewName = ""
         state.savedViewBusy = false
         state.confirmDeleteView = null
@@ -1533,6 +1562,7 @@ internal class NativeState {
     var savedViewsLoading by mutableStateOf(false)
     var savedViewsError by mutableStateOf("")
     var sharedSavedViewsError by mutableStateOf("")
+    var collectionDraft by mutableStateOf(NativeCollectionDraft())
     var collectionPreviews by mutableStateOf<Map<String, Result<NativeCollectionPreview>>>(emptyMap())
     var savedViewName by mutableStateOf("")
     var savedViewBusy by mutableStateOf(false)
@@ -1775,7 +1805,14 @@ private fun NativeApp(
                                             (state.view == "documents" && state.libraryFilters != NativeLibraryFilters()))
                                             R.string.no_matching_documents else R.string.no_documents), Modifier.padding(24.dp))
                                 }
-                                else items(state.documents, key = { it.id }) { document ->
+                                else {
+                                if (state.view == "exceptions" && nativeResolvableCopies(state.documents).isNotEmpty() ||
+                                    state.view == "exceptions" && work.confirmResolve)
+                                    item(key = "resolve-copies") {
+                                        ResolveCopiesBox(work, Modifier.fillMaxWidth().padding(horizontal = 20.dp),
+                                            libraryActions::resolveAllCopies)
+                                    }
+                                items(state.documents, key = { it.id }) { document ->
                                     val cardModifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp)
                                     if (state.view == "trash") {
                                         Card(modifier = cardModifier, shape = RoundedCornerShape(18.dp),
@@ -1817,6 +1854,7 @@ private fun NativeApp(
                                         onOpen = { showDocument(document.id) },
                                         onRun = { libraryActions.run(document, it) },
                                         onCalendar = { libraryActions.addToCalendar(document) })
+                                }
                                 }
                                 if (state.nextCursor.isNotEmpty() && !state.busy) item(key = "load-more") {
                                     TextButton(loadMore, Modifier.fillMaxWidth().heightIn(min = 48.dp), enabled = !state.loadingMore) {
@@ -1939,7 +1977,8 @@ private fun NativeApp(
                         OverviewScreen(state, onBack = { state.screen = "list" }, onRefresh = overviewActions.reload,
                             onOpenList = overviewActions.openList, onOpenUntagged = overviewActions.openUntagged,
                             onOpenCollection = overviewActions.apply, onOpenDocument = overviewActions.openDocument,
-                            onManageSaved = overviewActions.openSaved)
+                            onManageSaved = overviewActions.openSaved, onCreateCollection = overviewActions.createCollection,
+                            onPinCollection = { overviewActions.pin(it, true) })
                     }
                     "savedViews" -> {
                         BackHandler { state.confirmDeleteView = null; state.libraryWork.edit = null; state.screen = "list" }
@@ -2274,4 +2313,5 @@ internal class NativeOverviewActions(
     val save: () -> Unit,
     val pin: (NativeSavedView, Boolean) -> Unit,
     val delete: (NativeSavedView) -> Unit,
+    val createCollection: () -> Unit,
 )

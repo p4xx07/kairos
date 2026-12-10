@@ -6,10 +6,13 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
@@ -23,6 +26,8 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -41,6 +46,9 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.unit.dp
 
 @Composable
@@ -193,7 +201,13 @@ private fun VersionsCard(document: NativeDocument, versions: NativeVersions, pag
                 Text(stringResource(R.string.versions_number, version.number), fontWeight = FontWeight.SemiBold)
                 Text(listOf(version.note, nativeShortTime(version.createdAt), nativeFileSize(version.size)).filter { it.isNotBlank() }
                     .joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = Tone.muted)
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (nativeVersionPreviewable(version)) {
+                        val previewLabel = stringResource(R.string.versions_preview_label, version.number)
+                        TextButton({ actions.previewVersion(version) },
+                            Modifier.heightIn(min = 48.dp).semantics { contentDescription = previewLabel },
+                            enabled = !pages.busy) { Text(stringResource(R.string.versions_preview)) }
+                    }
                     val saveLabel = stringResource(R.string.versions_save_label, version.number)
                     TextButton({ actions.saveOlder(version) }, Modifier.heightIn(min = 48.dp).semantics { contentDescription = saveLabel },
                         enabled = !pages.busy) { Text(stringResource(R.string.versions_save)) }
@@ -208,12 +222,98 @@ private fun VersionsCard(document: NativeDocument, versions: NativeVersions, pag
         }
         if (pages.busy) CircularProgressIndicator()
     }
+    if (editable) ExistingSourceCard(document, pages, actions)
+    pages.preview?.let { VersionPreviewDialog(it, actions) }
     pages.confirmRestore?.let { version ->
         AlertDialog(onDismissRequest = { pages.confirmRestore = null },
             title = { Text(stringResource(R.string.versions_restore_title, version.number)) },
             text = { Text(stringResource(R.string.versions_restore_help)) },
             confirmButton = { TextButton({ actions.restore(version) }) { Text(stringResource(R.string.versions_make_current)) } },
             dismissButton = { TextButton({ pages.confirmRestore = null }) { Text(stringResource(R.string.cancel)) } })
+    }
+}
+
+/** Use another of the owner's ready documents as this document's new file (the PWA's source picker). */
+@Composable
+private fun ExistingSourceCard(document: NativeDocument, pages: NativePagesState, actions: NativePagesActions) {
+    PagesCard(stringResource(R.string.versions_existing_title)) {
+        Text(stringResource(R.string.versions_existing_intro), color = Tone.muted, style = MaterialTheme.typography.bodySmall)
+        OutlinedTextField(pages.sourceQuery, {
+            pages.sourceQuery = it.take(200); pages.sourceSearched = false; pages.sourceResults = emptyList(); pages.sourceChoice = null
+        }, Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.versions_source_search)) },
+            placeholder = { Text(stringResource(R.string.versions_source_hint)) }, singleLine = true, enabled = !pages.busy,
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+            keyboardActions = KeyboardActions(onSearch = { actions.searchSources() }))
+        OutlinedButton(actions::searchSources, Modifier.heightIn(min = 48.dp),
+            enabled = !pages.busy && !pages.sourceSearching && pages.sourceQuery.trim().length >= 2) {
+            Text(stringResource(R.string.search))
+        }
+        if (pages.sourceError.isNotBlank()) Text(pages.sourceError, color = Tone.danger)
+        if (pages.sourceSearching) Text(stringResource(R.string.versions_source_searching),
+            Modifier.semantics { liveRegion = LiveRegionMode.Polite }, color = Tone.muted)
+        if (pages.sourceSearched && pages.sourceResults.isEmpty()) Text(stringResource(
+            if (pages.sourceHasMore) R.string.versions_source_none_more else R.string.versions_source_none))
+        if (pages.sourceResults.isNotEmpty()) {
+            Text(stringResource(R.string.versions_source_choose), style = MaterialTheme.typography.titleSmall)
+            Column(Modifier.selectableGroup()) {
+                pages.sourceResults.forEach { item ->
+                    Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).selectable(pages.sourceChoice?.id == item.id,
+                        enabled = !pages.busy, role = Role.RadioButton) { pages.sourceChoice = item },
+                        verticalAlignment = Alignment.CenterVertically) {
+                        RadioButton(selected = pages.sourceChoice?.id == item.id, onClick = null)
+                        Column(Modifier.padding(start = 8.dp).weight(1f)) {
+                            Text(item.title.ifBlank { stringResource(R.string.bulk_merge_unnamed) }, fontWeight = FontWeight.SemiBold)
+                            if (item.originalName.isNotBlank() || item.versionNumber > 0) Text(
+                                stringResource(R.string.versions_source_version, item.originalName, item.versionNumber),
+                                style = MaterialTheme.typography.bodySmall, color = Tone.muted)
+                        }
+                    }
+                }
+            }
+            if (pages.sourceHasMore) Text(stringResource(R.string.versions_source_first), style = MaterialTheme.typography.bodySmall,
+                color = Tone.muted)
+        }
+        Button(actions::useExisting, Modifier.heightIn(min = 48.dp), enabled = !pages.busy && pages.sourceChoice != null &&
+            actions.editable(document)) { Text(stringResource(R.string.versions_use_existing)) }
+    }
+}
+
+/** An older version drawn by the native previewer, page by page, in a full-screen dialog. */
+@Composable
+private fun VersionPreviewDialog(preview: NativeVersionPreview, actions: NativePagesActions) {
+    Dialog(onDismissRequest = { actions.closePreview() }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        Surface(Modifier.fillMaxSize(), color = Tone.background) {
+            Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Text(stringResource(R.string.versions_preview_title, preview.version.number), Modifier.weight(1f).semantics { heading() },
+                        style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
+                    TextButton({ actions.closePreview() }, Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.close)) }
+                }
+                Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+                    val bitmap = preview.bitmap
+                    when {
+                        preview.error.isNotBlank() -> Text(preview.error, color = Tone.danger)
+                        bitmap != null -> {
+                            val alt = stringResource(R.string.versions_preview_alt, preview.version.number, preview.page + 1,
+                                preview.pageCount)
+                            Image(bitmap, alt, Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
+                        }
+                        else -> CircularProgressIndicator()
+                    }
+                }
+                if (preview.pageCount > 1) Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    TextButton({ actions.previewStep(-1) }, Modifier.heightIn(min = 48.dp),
+                        enabled = !preview.busy && preview.page > 0) { Text(stringResource(R.string.previous_page)) }
+                    Text(stringResource(R.string.versions_preview_page, preview.page + 1, preview.pageCount),
+                        Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite }, textAlign = TextAlign.Center)
+                    TextButton({ actions.previewStep(1) }, Modifier.heightIn(min = 48.dp),
+                        enabled = !preview.busy && preview.page < preview.pageCount - 1) { Text(stringResource(R.string.next_page)) }
+                }
+                OutlinedButton({ actions.saveOlder(preview.version) }, Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                    Text(stringResource(R.string.versions_save_label, preview.version.number))
+                }
+            }
+        }
     }
 }
 

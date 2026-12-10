@@ -10,6 +10,7 @@ import androidx.compose.runtime.setValue
 import org.json.JSONArray
 import org.json.JSONObject
 import java.net.URLEncoder
+import java.util.concurrent.CancellationException
 import java.time.LocalDate
 import java.time.ZoneOffset
 
@@ -94,6 +95,34 @@ internal fun nativeWorkRequest(action: NativeWorkAction, documentId: String): Na
     }
 }
 
+// ---- Inbox: resolve all exact copies ----
+
+/** One page of the Inbox (view "exceptions"), as the PWA pages it. */
+internal fun nativeExceptionsPath(cursor: String): String =
+    "/api/documents?view=exceptions" + if (cursor.isEmpty()) "" else "&cursor=${URLEncoder.encode(cursor, "UTF-8")}"
+
+/** The most Inbox pages read for "resolve all" (the PWA's limit). */
+internal const val NATIVE_RESOLVE_MAX_PAGES = 50
+
+/** Exact copies nobody reviewed that OCR has finished with: the ones "resolve all" moves to Trash. Owner documents only. */
+internal fun nativeResolvableCopies(documents: List<NativeDocument>): List<String> = documents
+    .filter { it.access == "owner" && it.trashedAt.isBlank() && it.openCopy && it.settled && nativeIsUuid(it.id) }
+    .map { it.id }.distinct()
+
+/**
+ * The server and account a multi-request action started for. Each later request first checks [matches], so a
+ * switch of account or server in the middle never reads or trashes the other account's documents.
+ */
+internal data class NativeAccountGuard(val origin: String, val account: String) {
+    fun matches(origin: String, account: String): Boolean =
+        this.origin.isNotEmpty() && this.account.isNotEmpty() && this.origin == origin && this.account == account
+}
+
+/** The bulk Trash requests for [ids], 100 documents each (the server's bulk limit, as in the PWA). */
+internal fun nativeResolveBatches(ids: List<String>): List<JSONObject> = ids.distinct().chunked(100).map { chunk ->
+    JSONObject().put("action", "trash").put("document_ids", JSONArray(chunk))
+}
+
 /** All-day calendar events use UTC midnight; null when [dueDate] is not a YYYY-MM-DD date. */
 internal fun nativeAllDayStart(dueDate: String): Long? = if (!nativeIsIsoDate(dueDate)) null else
     LocalDate.parse(dueDate).atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
@@ -133,6 +162,8 @@ internal class NativeLibraryWorkState {
     var sharedChipsLoaded by mutableStateOf(false)
     var sharedChip by mutableStateOf<NativeSharedChip?>(null)
     var busyId by mutableStateOf("")
+    var confirmResolve by mutableStateOf(false)
+    var resolving by mutableStateOf(false)
     var edit by mutableStateOf<NativeSavedViewEdit?>(null)
 }
 
@@ -207,6 +238,43 @@ internal class NativeLibraryWork(
                 }
                 if (state.screen == "list" && state.view == view) reloadList(view)
             }.onFailure { state.error = it.message?.ifBlank { null } ?: text(R.string.daily_action_failed) }
+        }
+    }
+
+    /** Keeps every original and moves every exact copy in the Inbox (all pages) to Trash, as the PWA does. */
+    fun resolveAllCopies() {
+        val work = state.libraryWork
+        if (work.resolving || work.busyId.isNotEmpty()) return
+        work.resolving = true
+        state.error = ""
+        state.notice = ""
+        val guard = NativeAccountGuard(api.origin, state.accountName)
+        // Checked before every request: the account generation (this work state) and the server and account names.
+        fun stillHere() = state.libraryWork === work && guard.matches(api.origin, state.accountName)
+        api.async({
+            val ids = mutableListOf<String>()
+            var cursor = ""
+            for (page in 0 until NATIVE_RESOLVE_MAX_PAGES) {
+                if (!stillHere()) throw CancellationException("account changed")
+                val result = NativePage.fromJson(api.request(nativeExceptionsPath(cursor)))
+                ids += nativeResolvableCopies(result.documents)
+                cursor = result.nextCursor
+                if (cursor.isEmpty()) break
+            }
+            val batches = nativeResolveBatches(ids)
+            batches.forEach {
+                if (!stillHere()) throw CancellationException("account changed")
+                api.request("/api/documents/bulk-trash", "POST", it)
+            }
+            ids.distinct().size
+        }) { result ->
+            if (!stillHere()) return@async
+            work.resolving = false
+            result.onSuccess { count ->
+                work.confirmResolve = false
+                state.notice = context.resources.getQuantityString(R.plurals.daily_copies_trashed, count, count)
+            }.onFailure { state.error = failure(it, R.string.daily_resolve_failed) }
+            if (state.screen == "list" && state.view == "exceptions") reloadList("exceptions")
         }
     }
 

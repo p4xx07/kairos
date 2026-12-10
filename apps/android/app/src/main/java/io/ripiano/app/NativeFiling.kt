@@ -265,9 +265,19 @@ internal class NativeFilingState {
     var editProblem by mutableStateOf<NativeFilingProblem?>(null)
     var editParentPicker by mutableStateOf(false)
     var confirmDelete by mutableStateOf<NativeFilingTarget?>(null)
+    /** Matching phrases for tags, senders, and types; empty when they could not be loaded ([rulesError]). */
+    var rules by mutableStateOf<List<NativeMatchRule>>(emptyList())
+    var rulesError by mutableStateOf("")
+    var detail by mutableStateOf<NativeFilingDetail?>(null)
+    var newKeywords by mutableStateOf("")
+    var newBarcode by mutableStateOf("")
+    var newExtrasProblem by mutableStateOf(false)
 
     fun resetForm() {
         newName = ""
+        newKeywords = ""
+        newBarcode = ""
+        newExtrasProblem = false
         newParentId = ""
         newColor = NATIVE_TAG_DEFAULT_COLOR
         newKind = "text"
@@ -289,6 +299,9 @@ internal class NativeFilingManager(
     private fun text(id: Int, vararg args: Any): String = context.getString(id, *args)
     private fun failure(error: Throwable, fallback: Int) =
         nativeRequestError(error, text(fallback), text(R.string.filing_manage_forbidden))
+
+    /** Matching phrases, tag barcodes, and sharing for one item; each change reloads the screen. */
+    val rules by lazy { NativeFilingRulesActions(api, state, context) { load() } }
 
     fun open() {
         state.error = ""
@@ -314,7 +327,12 @@ internal class NativeFilingManager(
             val types = NativeFilingItem.list(api.request(NativeVocabulary.DOCUMENT_TYPES.path), NativeVocabulary.DOCUMENT_TYPES.key)
             val fields = NativeCustomField.list(api.request("/api/custom-fields"))
             val paths = runCatching { NativeStoragePaths.fromJson(api.request("/api/storage-paths")) }
-            FilingData(tags, senders, types, fields, paths)
+            val rules = runCatching {
+                NativeMatchRule.list(api.request("/api/rules")) +
+                    NativeMatchRule.list(api.request("/api/filing-rules?kind=correspondent")) +
+                    NativeMatchRule.list(api.request("/api/filing-rules?kind=document_type"))
+            }
+            FilingData(tags, senders, types, fields, paths, rules)
         }) { result ->
             if (state.filing !== filing) return@async
             filing.loading = false
@@ -325,6 +343,8 @@ internal class NativeFilingManager(
                 filing.fields = data.fields.sortedBy { it.name.lowercase() }
                 data.paths.onSuccess { filing.storagePaths = it; filing.storagePathsError = "" }
                     .onFailure { filing.storagePathsError = failure(it, R.string.storage_paths_load_failed) }
+                data.rules.onSuccess { filing.rules = it; filing.rulesError = "" }
+                    .onFailure { filing.rulesError = failure(it, R.string.filing_phrases_load_failed) }
                 if (filing.newParentId.isNotEmpty() && data.tags.none { it.id == filing.newParentId }) filing.newParentId = ""
                 filing.loaded = true
             }.onFailure { filing.error = failure(it, R.string.filing_manage_load_failed) }
@@ -333,7 +353,7 @@ internal class NativeFilingManager(
 
     private class FilingData(
         val tags: List<NativeTag>, val senders: List<NativeFilingItem>, val types: List<NativeFilingItem>,
-        val fields: List<NativeCustomField>, val paths: Result<NativeStoragePaths>,
+        val fields: List<NativeCustomField>, val paths: Result<NativeStoragePaths>, val rules: Result<List<NativeMatchRule>>,
     )
 
     /** Runs one change, then reloads everything and marks the Library's cached choices stale. */
@@ -371,12 +391,17 @@ internal class NativeFilingManager(
                 filing.storagePaths.paths)
             else -> return
         }
-        val body = request.body
+        val body = request.body?.let { if (filing.section == "tags") nativeWithTagExtras(it, filing.newKeywords, filing.newBarcode) else it }
+        if (request.body != null && body == null) {
+            filing.newExtrasProblem = true
+            return
+        }
         if (body == null) {
             filing.formProblem = request.problem
             return
         }
         filing.formProblem = null
+        filing.newExtrasProblem = false
         val (path, fallback) = when (filing.section) {
             "tags" -> "/api/tags" to R.string.tag_create_failed
             "senders" -> NativeVocabulary.CORRESPONDENTS.path to R.string.filing_create_failed

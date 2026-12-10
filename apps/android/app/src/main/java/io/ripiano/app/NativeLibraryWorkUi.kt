@@ -99,6 +99,27 @@ internal fun SharedChipsRow(work: NativeLibraryWorkState, enabled: Boolean, onCh
     }
 }
 
+/** Inbox: keep every original and move every exact copy to Trash, after a confirmation (as in the PWA). */
+@Composable
+internal fun ResolveCopiesBox(work: NativeLibraryWorkState, modifier: Modifier, onConfirm: () -> Unit) {
+    Card(modifier = modifier, shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(containerColor = Tone.card)) {
+        Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (work.confirmResolve) {
+                Text(stringResource(R.string.daily_resolve_question), style = MaterialTheme.typography.bodyMedium)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Button(onConfirm, Modifier.heightIn(min = 48.dp), enabled = !work.resolving) {
+                        Text(stringResource(if (work.resolving) R.string.daily_resolving else R.string.daily_resolve_confirm))
+                    }
+                    TextButton({ work.confirmResolve = false }, Modifier.heightIn(min = 48.dp), enabled = !work.resolving) {
+                        Text(stringResource(R.string.cancel))
+                    }
+                }
+            } else OutlinedButton({ work.confirmResolve = true }, Modifier.heightIn(min = 48.dp),
+                enabled = !work.resolving && work.busyId.isEmpty()) { Text(stringResource(R.string.daily_resolve_all)) }
+        }
+    }
+}
+
 /** A row on Inbox, Needs action, or Shared with me, with the PWA's details and actions for that list. */
 @Composable
 internal fun WorkDocumentCard(

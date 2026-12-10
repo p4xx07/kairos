@@ -82,6 +82,54 @@ internal val NATIVE_VERSION_TYPES = arrayOf(
     "application/vnd.oasis.opendocument.presentation", "application/rtf", "text/rtf",
 )
 
+// ---- Use an existing document as a new version (/versions/from-document) ----
+
+internal fun nativeFromDocumentPath(documentId: String): String {
+    require(nativeIsUuid(documentId)) { "Invalid document" }
+    return "/api/documents/$documentId/versions/from-document"
+}
+
+/**
+ * Documents that can become this one's new file, as in the PWA: the owner's own ready documents, not this one,
+ * not split into parts, not in Trash.
+ */
+internal fun nativeVersionSources(results: List<NativeDocument>, documentId: String): List<NativeDocument> = results.filter {
+    it.id != documentId && it.access == "owner" && it.status == "ready" && !it.isSplitSource && it.trashedAt.isBlank() &&
+        nativeIsUuid(it.id)
+}
+
+/** The PWA's body: the source, the source version the owner chose (409 source_stale if it changed), and this document's version. */
+internal fun nativeFromDocumentBody(source: NativeDocument, currentVersion: Int?): JSONObject? {
+    if (!nativeIsUuid(source.id)) return null
+    return JSONObject().put("source_document_id", source.id).apply {
+        if (source.versionNumber > 0) put("source_version_number", source.versionNumber)
+        if (currentVersion != null && currentVersion > 0) put("version_number", currentVersion)
+    }
+}
+
+// ---- Preview an older version in the app ----
+
+/** File types the native previewer draws (PDF pages and photos). */
+internal val NATIVE_PREVIEW_TYPES = setOf("application/pdf", "image/jpeg", "image/png")
+
+/** Whether an older version can be shown in the app; other files (office, email) can only be saved. Decided by its name. */
+internal fun nativeVersionPreviewable(version: NativeVersion): Boolean =
+    version.id.isNotBlank() && version.originalName.substringAfterLast('.', "").lowercase(Locale.ROOT) in setOf("pdf", "jpg", "jpeg", "png")
+
+/** The page to show after a step of [offset]; null when it would leave the document. */
+internal fun nativeStepPage(current: Int, offset: Int, count: Int): Int? = (current + offset).takeIf { it in 0 until count }
+
+/** An older file shown in the app. The private download is kept while it is open and deleted on close. */
+internal class NativeVersionPreview(val version: NativeVersion) {
+    var bitmap by mutableStateOf<ImageBitmap?>(null)
+    var page by mutableIntStateOf(0)
+    var pageCount by mutableIntStateOf(0)
+    var busy by mutableStateOf(true)
+    var error by mutableStateOf("")
+    @Volatile var download: NativeDownload? = null
+    @Volatile var closed = false
+}
+
 // ---- Pages (/api/documents/<id>/pages, /split) ----
 
 internal data class NativePageInfo(val count: Int, val source: String, val signed: Boolean, val versionNumber: Int) {
@@ -194,6 +242,14 @@ internal class NativePagesState {
     var notice by mutableStateOf("")
     var created by mutableStateOf<List<NativeVersionSummary>>(emptyList())
     var confirmRestore by mutableStateOf<NativeVersion?>(null)
+    var sourceQuery by mutableStateOf("")
+    var sourceResults by mutableStateOf<List<NativeDocument>>(emptyList())
+    var sourceSearched by mutableStateOf(false)
+    var sourceHasMore by mutableStateOf(false)
+    var sourceSearching by mutableStateOf(false)
+    var sourceError by mutableStateOf("")
+    var sourceChoice by mutableStateOf<NativeDocument?>(null)
+    var preview by mutableStateOf<NativeVersionPreview?>(null)
 }
 
 internal class NativeLinksState {
@@ -436,6 +492,131 @@ internal class NativePagesActions(
     }
 
     fun openCreated(id: String) = hooks.openDocument(id)
+
+    // Use an existing document as a new version
+
+    fun searchSources() {
+        val (extras, document) = current() ?: return
+        val pages = extras.pages
+        val query = pages.sourceQuery.trim()
+        if (query.length < 2 || pages.sourceSearching) return
+        pages.sourceSearching = true
+        pages.sourceError = ""
+        pages.sourceSearched = false
+        pages.sourceChoice = null
+        api.async({ NativePage.fromJson(api.request(nativeListPath("documents", query, "", NativeLibraryFilters()))) }) { result ->
+            if (state.extras !== extras || pages.sourceQuery.trim() != query) {
+                if (state.extras === extras) pages.sourceSearching = false
+                return@async
+            }
+            pages.sourceSearching = false
+            result.onSuccess { page ->
+                pages.sourceResults = nativeVersionSources(page.documents, document.id)
+                pages.sourceHasMore = page.nextCursor.isNotEmpty()
+                pages.sourceSearched = true
+            }.onFailure {
+                pages.sourceResults = emptyList()
+                pages.sourceError = failure(it, R.string.versions_source_search_failed)
+            }
+        }
+    }
+
+    fun useExisting() {
+        val (extras, document) = current() ?: return
+        val pages = extras.pages
+        val chosen = pages.sourceChoice ?: return
+        if (!editable(document) || pages.busy) return
+        val body = nativeFromDocumentBody(chosen, pages.versions?.current?.number) ?: return
+        pages.busy = true
+        pages.error = ""
+        pages.notice = ""
+        api.async({ api.request(nativeFromDocumentPath(document.id), "POST", body) }) { result ->
+            if (state.extras !== extras) return@async
+            pages.busy = false
+            result.onSuccess { json ->
+                pages.sourceChoice = null
+                pages.sourceQuery = ""
+                pages.sourceResults = emptyList()
+                pages.sourceSearched = false
+                afterVersionChange(extras)
+                pages.notice = text(R.string.versions_used_existing, chosen.title) + sharesNote(NativeVersionSummary.fromJson(json))
+            }.onFailure { error ->
+                pages.error = failure(error, R.string.pages_failed)
+                when ((error as? NativeApiException)?.code) {
+                    // The source changed after it was chosen: choose again from fresh results.
+                    "source_stale" -> {
+                        pages.sourceChoice = null
+                        hooks.refreshDocument()
+                        load()
+                        searchSources()
+                    }
+                    "stale" -> {
+                        hooks.refreshDocument()
+                        load()
+                    }
+                }
+            }
+        }
+    }
+
+    // Preview an older version
+
+    fun previewVersion(version: NativeVersion) {
+        val (extras, document) = current() ?: return
+        val pages = extras.pages
+        if (!nativeVersionPreviewable(version)) return
+        closePreview()
+        val preview = NativeVersionPreview(version)
+        pages.preview = preview
+        val path = nativeVersionDownloadPath(document.id, version.id)
+        api.async({
+            val download = api.download(path, NATIVE_PREVIEW_TYPES.joinToString(","), NATIVE_PREVIEW_TYPES)
+            if (preview.closed) {
+                download.file.delete()
+                error("closed")
+            }
+            preview.download = download
+            NativePreviewer.render(download, 0)
+        }) { result ->
+            if (state.extras !== extras || pages.preview !== preview) {
+                preview.download?.file?.delete()
+                return@async
+            }
+            preview.busy = false
+            result.onSuccess { rendered ->
+                preview.bitmap = rendered.bitmap.asImageBitmap()
+                preview.pageCount = rendered.pageCount
+                preview.page = 0
+            }.onFailure { preview.error = failure(it, R.string.versions_preview_failed) }
+        }
+    }
+
+    fun previewStep(offset: Int) {
+        val preview = state.extras.pages.preview ?: return
+        val download = preview.download ?: return
+        if (preview.busy) return
+        val target = nativeStepPage(preview.page, offset, preview.pageCount) ?: return
+        preview.busy = true
+        api.async({ NativePreviewer.render(download, target) }) { result ->
+            if (state.extras.pages.preview !== preview) return@async
+            preview.busy = false
+            result.onSuccess { rendered ->
+                preview.bitmap = rendered.bitmap.asImageBitmap()
+                preview.page = target
+            }.onFailure { preview.error = text(R.string.versions_preview_failed) }
+        }
+    }
+
+    /** Closes the preview and deletes its private copy (also called when the document or account changes). */
+    fun closePreview(pages: NativePagesState = state.extras.pages) {
+        val preview = pages.preview ?: return
+        preview.closed = true
+        pages.preview = null
+        preview.bitmap = null
+        val download = preview.download
+        preview.download = null
+        if (download != null) api.async({ download.file.delete() }) { }
+    }
 
     // Related documents
 

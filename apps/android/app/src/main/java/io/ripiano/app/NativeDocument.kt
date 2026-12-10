@@ -48,6 +48,8 @@ internal data class NativeDocument(
     val duplicateReviewed: Boolean = false,
     /** Shared with me: the owner's username. */
     val sharedBy: String = "",
+    /** The uploaded file's name (shown when choosing a document to use as a new version). */
+    val originalName: String = "",
 ) {
     /** A processed document with a caveat the owner has not checked yet (the PWA's hasOpenWarning). */
     val openWarning: Boolean get() = processingWarning.isNotBlank() && !warningReviewed
@@ -95,7 +97,7 @@ internal data class NativeDocument(
             json.text("error"), json.text("warning"), json.text("processing_warning"),
             json.text("processing_warning_reviewed_at").isNotBlank(),
             json.optJSONObject("duplicate_of")?.text("title").orEmpty(), json.optJSONObject("duplicate_of") != null,
-            json.text("duplicate_reviewed_at").isNotBlank(), json.text("shared_by"))
+            json.text("duplicate_reviewed_at").isNotBlank(), json.text("shared_by"), json.text("original_name"))
     }
 }
 

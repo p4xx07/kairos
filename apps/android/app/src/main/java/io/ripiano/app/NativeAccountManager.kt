@@ -107,6 +107,8 @@ internal class NativeWorkState {
     var jobsError by mutableStateOf("")
     var backups by mutableStateOf<NativeBackups?>(null)
     var backupsError by mutableStateOf("")
+    var browse by mutableStateOf<List<NativeBrowseRun>?>(null)
+    var browseError by mutableStateOf("")
 }
 
 /**
@@ -486,12 +488,15 @@ internal class NativeAccountManager(
         api.async({
             val jobs = runCatching { NativeJobs.fromJson(api.request("/api/jobs")) }
             val runs = if (backups) runCatching { NativeBackups.fromJson(api.request("/api/backups")) } else null
-            jobs to runs
+            val browse = if (backups) runCatching { NativeBrowseRun.list(api.request("/api/browse-exports")) } else null
+            Triple(jobs, runs, browse)
         }) { result ->
             if (state.work !== work) return@async
             work.loading = false
             work.loaded = true
-            result.onSuccess { (jobs, runs) ->
+            result.onSuccess { (jobs, runs, browse) ->
+                browse?.onSuccess { work.browse = it; work.browseError = "" }
+                    ?.onFailure { work.browseError = failure(it, R.string.browse_load_failed) }
                 jobs.onSuccess { work.jobs = it; work.jobsError = "" }.onFailure { work.jobsError = failure(it, R.string.jobs_load_failed) }
                 runs?.onSuccess { work.backups = it; work.backupsError = "" }
                     ?.onFailure { work.backupsError = failure(it, R.string.backups_load_failed) }
@@ -522,6 +527,18 @@ internal class NativeAccountManager(
         if (!access.backups) return
         val notice = if (action == "retry") text(R.string.backup_retried) else text(R.string.backup_cancelled)
         workAction(nativeBackupActionPath(run.id, action), notice, R.string.job_action_failed)
+    }
+
+    fun buildBrowseCopy() {
+        if (!access.backups || nativeBrowseActive(state.work.browse.orEmpty())) return
+        workAction("/api/browse-exports", text(R.string.browse_started), R.string.browse_start_failed)
+    }
+
+    fun browseAction(run: NativeBrowseRun, action: String) {
+        if (!access.backups) return
+        if (action == "retry" && nativeBrowseActive(state.work.browse.orEmpty())) return
+        val notice = if (action == "retry") text(R.string.browse_retried) else text(R.string.browse_cancelled)
+        workAction(nativeBrowseActionPath(run.id, action), notice, R.string.job_action_failed)
     }
 
     fun retryDocument(id: String, title: String) =

@@ -95,6 +95,7 @@ internal fun FilingScreen(state: NativeState, actions: NativeFilingManager, onBa
         onChoose = { filing.newParentId = it; filing.parentPicker = false }, onDismiss = { filing.parentPicker = false })
     filing.confirmDelete?.let { target -> FilingDeleteDialog(target, onConfirm = actions::delete,
         onDismiss = { filing.confirmDelete = null }) }
+    filing.detail?.let { detail -> FilingDetailDialog(filing, detail, actions.rules) }
 
     LazyColumn(Modifier.fillMaxSize(), contentPadding = androidx.compose.foundation.layout.PaddingValues(20.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -179,6 +180,15 @@ private fun androidx.compose.foundation.lazy.LazyListScope.tagSection(filing: Na
             OutlinedButton({ filing.parentPicker = true }, Modifier.fillMaxWidth(), enabled = !filing.busy) {
                 Text(stringResource(R.string.tag_under_value, parent))
             }
+            OutlinedTextField(filing.newKeywords, { filing.newKeywords = it; filing.newExtrasProblem = false }, Modifier.fillMaxWidth(),
+                label = { Text(stringResource(R.string.tag_keywords)) }, singleLine = true,
+                placeholder = { Text(stringResource(R.string.tag_keywords_example)) },
+                supportingText = { Text(stringResource(R.string.tag_keywords_hint)) })
+            OutlinedTextField(filing.newBarcode, { filing.newBarcode = it.take(100); filing.newExtrasProblem = false },
+                Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.tag_barcode_value)) }, singleLine = true,
+                placeholder = { Text(stringResource(R.string.tag_barcode_example)) },
+                supportingText = { Text(stringResource(R.string.tag_barcode_hint)) })
+            if (filing.newExtrasProblem) Text(stringResource(R.string.tag_extras_invalid), color = Tone.danger)
             Text(stringResource(R.string.tag_color), style = MaterialTheme.typography.labelLarge)
             Palette(filing.newColor, !filing.busy) { filing.newColor = it }
             problemText(filing.formProblem).takeIf { it.isNotBlank() }?.let { Text(it, color = Tone.danger) }
@@ -315,6 +325,7 @@ private fun FilingEditDialog(filing: NativeFilingState, actions: NativeFilingMan
                 }
                 if (target.kind == "field") Text(stringResource(R.string.filing_field_type_web), color = Tone.muted,
                     style = MaterialTheme.typography.bodySmall)
+                if (nativeFilingShareKind(target.kind) != null) FilingDetailButtons(filing, target, actions.rules)
                 problemText(filing.editProblem).takeIf { it.isNotBlank() }?.let { Text(it, color = Tone.danger) }
                 TextButton({ actions.askDelete(target) }, enabled = !filing.busy) {
                     Text(stringResource(R.string.filing_delete_named, target.name), color = Tone.danger)

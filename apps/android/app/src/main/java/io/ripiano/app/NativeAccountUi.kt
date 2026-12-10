@@ -570,6 +570,7 @@ internal fun WorkScreen(state: NativeState, actions: NativeAccountManager) {
         if (work.loading && !work.loaded) Text(stringResource(R.string.loading))
         Feedback(work.error, work.notice)
         BackupsCard(state, actions)
+        if (actions.access.backups) BrowseCopiesCard(work, actions)
         JobsCard(work, actions)
     }
 }
@@ -602,6 +603,44 @@ private fun BackupsCard(state: NativeState, actions: NativeAccountManager) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     if (run.canRetry) TextButton({ actions.backupAction(run, "retry") }, enabled = !work.busy) { Text(stringResource(R.string.retry)) }
                     if (run.canCancel) TextButton({ actions.backupAction(run, "cancel") }, enabled = !work.busy) { Text(stringResource(R.string.cancel)) }
+                }
+            }
+        }
+    }
+}
+
+/** Browse copies (admins): a separate readable copy on the server, grouped by year and tag. */
+@Composable
+private fun BrowseCopiesCard(work: NativeWorkState, actions: NativeAccountManager) {
+    SectionCard(stringResource(R.string.browse_title)) {
+        Text(stringResource(R.string.browse_intro), style = MaterialTheme.typography.bodySmall, color = Tone.muted)
+        Feedback(work.browseError)
+        val runs = work.browse ?: return@SectionCard
+        val active = nativeBrowseActive(runs)
+        Button(actions::buildBrowseCopy, Modifier.heightIn(min = 48.dp), enabled = !work.busy && !active) {
+            Text(stringResource(if (active) R.string.browse_building else R.string.browse_build))
+        }
+        if (runs.isEmpty()) Text(stringResource(R.string.browse_none), color = Tone.muted)
+        runs.forEach { run ->
+            Column(Modifier.fillMaxWidth().padding(top = 4.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(if (run.folder.isNotBlank()) pluralStringResource(R.plurals.browse_ready, run.documentCount, run.documentCount)
+                    else stringResource(R.string.browse_copy_on, nativeShortTime(run.createdAt)), fontWeight = FontWeight.SemiBold)
+                Text("${backupStatus(run.status)} · ${nativeShortTime(run.createdAt)}",
+                    color = if (run.status == "failed") Tone.danger else Tone.muted, style = MaterialTheme.typography.bodySmall)
+                if (run.folder.isNotBlank()) Text(stringResource(R.string.browse_folder, run.folder),
+                    style = MaterialTheme.typography.bodySmall, color = Tone.muted)
+                if (run.error.isNotBlank()) Text(run.error, style = MaterialTheme.typography.bodySmall, color = Tone.danger)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (run.canCancel) {
+                        val label = stringResource(R.string.browse_cancel_label, nativeShortTime(run.createdAt))
+                        TextButton({ actions.browseAction(run, "cancel") }, Modifier.heightIn(min = 48.dp)
+                            .semantics { contentDescription = label }, enabled = !work.busy) { Text(stringResource(R.string.cancel)) }
+                    }
+                    if (run.canRetry && !active) {
+                        val label = stringResource(R.string.browse_retry_label, nativeShortTime(run.createdAt))
+                        TextButton({ actions.browseAction(run, "retry") }, Modifier.heightIn(min = 48.dp)
+                            .semantics { contentDescription = label }, enabled = !work.busy) { Text(stringResource(R.string.retry)) }
+                    }
                 }
             }
         }

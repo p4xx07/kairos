@@ -345,6 +345,32 @@ internal fun nativeBackupActionPath(id: String, action: String): String {
     return "/api/backups/$id/$action"
 }
 
+// ---- Browse copies (/api/browse-exports, admins) ----
+
+/** A readable copy of the archive, grouped by year and tag, built in a folder on the server. */
+internal data class NativeBrowseRun(
+    val id: String, val status: String, val documentCount: Int, val folder: String, val error: String, val createdAt: String,
+    val canCancel: Boolean, val canRetry: Boolean,
+) {
+    companion object {
+        fun list(json: JSONObject): List<NativeBrowseRun> = objects(json.optJSONArray("runs")).mapNotNull { item ->
+            val id = item.text("id")
+            if (!isAccountUuid(id)) null
+            else NativeBrowseRun(id, item.text("status"), item.optInt("document_count").coerceAtLeast(0),
+                if (item.isNull("folder")) "" else item.text("folder"), item.text("error"), item.text("created_at"),
+                item.optBoolean("can_cancel"), item.optBoolean("can_retry"))
+        }
+    }
+}
+
+/** Only one browse copy runs at a time; "Build browse copy" and Retry wait for it (as in the PWA). */
+internal fun nativeBrowseActive(runs: List<NativeBrowseRun>): Boolean = runs.any { it.status == "pending" || it.status == "running" }
+
+internal fun nativeBrowseActionPath(id: String, action: String): String {
+    require(isAccountUuid(id) && action in setOf("cancel", "retry")) { "Invalid browse copy action" }
+    return "/api/browse-exports/$id/$action"
+}
+
 // ---- Background jobs ----
 
 internal data class NativeWaitingJob(
