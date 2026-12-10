@@ -1,6 +1,7 @@
 package io.ripiano.app
 
 import android.os.Bundle
+import android.provider.DocumentsContract
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import androidx.core.net.toUri
@@ -159,16 +160,20 @@ class NativeActivity : ComponentActivity() {
     private val savePicker = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         val uri = result.data?.data
         val download = pendingSave
-        if (download == null) {
-            if (result.resultCode == RESULT_OK && uri != null) state.error = getString(R.string.picker_result_lost)
-            return@registerForActivityResult
-        }
         pendingSave = null
         // Kept across a restart (onSaveInstanceState); saved only while the same server and sign-in are connected.
-        if (result.resultCode != RESULT_OK || uri == null || saveIdentity.isEmpty() || api.accountIdentity() != saveIdentity) {
-            download.file.delete()
+        val outcome = nativeSaveOutcome(result.resultCode == RESULT_OK, uri != null, download != null, saveIdentity, api.accountIdentity())
+        if (outcome != NativeSaveOutcome.SAVE) {
+            download?.file?.delete()
+            if (outcome == NativeSaveOutcome.REFUSED && uri != null) {
+                if (download == null) state.error = getString(R.string.picker_result_lost)
+                // The picker already created an empty file there: remove it (best effort, the provider may refuse).
+                val resolver = contentResolver
+                api.async({ runCatching { DocumentsContract.deleteDocument(resolver, uri) } }) { }
+            }
             return@registerForActivityResult
         }
+        if (download == null || uri == null) return@registerForActivityResult
         state.busy = true
         val generation = accountGeneration
         api.async({ NativeSave.copyToUri(download, contentResolver, uri) }) { result ->
@@ -193,6 +198,10 @@ class NativeActivity : ComponentActivity() {
         intakeOrigin = savedInstanceState?.getString("intake_origin").orEmpty()
         intakeAccount = savedInstanceState?.getString("intake_account").orEmpty()
         restorePendingSave(savedInstanceState)
+        // Private downloads an earlier run left behind (e.g. closed while a preview was open); never the restored one.
+        val keep = pendingSave?.file
+        val cache = cacheDir
+        api.async({ nativeSweepStaleDownloads(cache, keep, 60_000L) }) { }
         state.server = api.origin
         state.screen = if (api.origin.isEmpty()) "server" else "loading"
         if (savedInstanceState?.getBoolean("settings_open") == true) {
@@ -1503,6 +1512,7 @@ class NativeActivity : ComponentActivity() {
     override fun onDestroy() {
         review.close()
         clearPreview()
+        pages.closePreview(state.extras.pages, deleteNow = true)
         // A restart keeps the download for the save location still being chosen (see onSaveInstanceState).
         if (!isChangingConfigurations) clearPendingSave()
         api.close()

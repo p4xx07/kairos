@@ -608,15 +608,19 @@ internal class NativePagesActions(
         }
     }
 
-    /** Closes the preview and deletes its private copy (also called when the document or account changes). */
-    fun closePreview(pages: NativePagesState = state.extras.pages) {
+    /**
+     * Closes the preview and deletes its private copy (also called when the document or account changes). [deleteNow]
+     * deletes it on the calling thread, for when the app closes and the background executor is shutting down.
+     */
+    fun closePreview(pages: NativePagesState = state.extras.pages, deleteNow: Boolean = false) {
         val preview = pages.preview ?: return
         preview.closed = true
         pages.preview = null
         preview.bitmap = null
         val download = preview.download
         preview.download = null
-        if (download != null) api.async({ download.file.delete() }) { }
+        if (download == null) return
+        if (deleteNow) download.file.delete() else api.async({ download.file.delete() }) { }
     }
 
     // Related documents

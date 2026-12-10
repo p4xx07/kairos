@@ -101,6 +101,27 @@ internal fun nativeWorkRequest(action: NativeWorkAction, documentId: String): Na
 internal fun nativeExceptionsPath(cursor: String): String =
     "/api/documents?view=exceptions" + if (cursor.isEmpty()) "" else "&cursor=${URLEncoder.encode(cursor, "UTF-8")}"
 
+/**
+ * "Resolve all exact copies": reads the Inbox pages and moves the resolvable copies to Trash in batches. [stillHere]
+ * is checked before every request; once it is false nothing more is sent ([CancellationException]). Returns the count.
+ */
+internal fun nativeResolveAllCopies(request: (String, String, JSONObject?) -> JSONObject, stillHere: () -> Boolean): Int {
+    val ids = mutableListOf<String>()
+    var cursor = ""
+    for (page in 0 until NATIVE_RESOLVE_MAX_PAGES) {
+        if (!stillHere()) throw CancellationException("account changed")
+        val result = NativePage.fromJson(request(nativeExceptionsPath(cursor), "GET", null))
+        ids += nativeResolvableCopies(result.documents)
+        cursor = result.nextCursor
+        if (cursor.isEmpty()) break
+    }
+    nativeResolveBatches(ids).forEach {
+        if (!stillHere()) throw CancellationException("account changed")
+        request("/api/documents/bulk-trash", "POST", it)
+    }
+    return ids.distinct().size
+}
+
 /** The most Inbox pages read for "resolve all" (the PWA's limit). */
 internal const val NATIVE_RESOLVE_MAX_PAGES = 50
 
@@ -249,27 +270,16 @@ internal class NativeLibraryWork(
         state.error = ""
         state.notice = ""
         val guard = NativeAccountGuard(api.origin, state.accountName)
+        val identity = api.accountIdentity()
         // Checked before every request: the account generation (this work state) and the server and account names.
+        // The requests are also bound to this exact server and credential, so a token swapped in meanwhile is refused.
         fun stillHere() = state.libraryWork === work && guard.matches(api.origin, state.accountName)
-        api.async({
-            val ids = mutableListOf<String>()
-            var cursor = ""
-            for (page in 0 until NATIVE_RESOLVE_MAX_PAGES) {
-                if (!stillHere()) throw CancellationException("account changed")
-                val result = NativePage.fromJson(api.request(nativeExceptionsPath(cursor)))
-                ids += nativeResolvableCopies(result.documents)
-                cursor = result.nextCursor
-                if (cursor.isEmpty()) break
-            }
-            val batches = nativeResolveBatches(ids)
-            batches.forEach {
-                if (!stillHere()) throw CancellationException("account changed")
-                api.request("/api/documents/bulk-trash", "POST", it)
-            }
-            ids.distinct().size
-        }) { result ->
+        api.async({ api.forAccount(identity) { nativeResolveAllCopies(api::request) { stillHere() } } }) { result ->
             if (!stillHere()) return@async
             work.resolving = false
+            val error = result.exceptionOrNull()
+            // Another account was connected meanwhile: stop quietly, nothing was sent with it.
+            if (error is NativeAccountChangedException || error is CancellationException || api.accountIdentity() != identity) return@async
             result.onSuccess { count ->
                 work.confirmResolve = false
                 state.notice = context.resources.getQuantityString(R.plurals.daily_copies_trashed, count, count)

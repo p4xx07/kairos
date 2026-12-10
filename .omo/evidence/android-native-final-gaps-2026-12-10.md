@@ -37,4 +37,4 @@ EN and IT strings for everything (Italian follows the PWA's wording; share notic
 
 ## Independent review
 
-Pending. (A coordinator review note during the slice — account switch during "resolve all" — was addressed before commit.)
+Done: see [android-native-final-gaps-review-2026-12-10.md](android-native-final-gaps-review-2026-12-10.md) (four Lows, all fixed). (A coordinator review note during the slice — account switch during "resolve all" — was addressed before commit.)

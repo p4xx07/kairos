@@ -221,6 +221,8 @@ private fun PublicLinks(sharing: NativeSharingState, actions: NativeSharingActio
 /** A freshly created link: shown once, selectable, with Copy and the Android share sheet. */
 @Composable
 private fun CreatedLink(url: String, onCopy: () -> Unit, onShare: () -> Unit) {
+    // Shown only once: no screenshots, recording, or recent-apps preview while it is on screen.
+    SecureWhileShown()
     Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Tone.selected)) {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(stringResource(R.string.links_new), style = MaterialTheme.typography.labelLarge)
