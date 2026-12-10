@@ -29,7 +29,7 @@ None. The mobile capture retains a large reachable action, clear heading, descri
 
 ## Design-system assessment
 
-The small amount of new CSS is token-driven: it uses semantic spacing, muted text, and named type tokens. It adds no fixed color, spacing, radius, shadow, or typography value. The desktop capture follows the established Backups page hierarchy; the mobile capture stacks the control and run card cleanly under the existing responsive rules. The vocabulary remains plain and aligned with Ripiano's safety-first language.
+The small amount of new CSS is token-driven: it uses semantic spacing, muted text, and named type tokens. It adds no fixed color, spacing, radius, shadow, or typography value. The desktop capture follows the established Backups page hierarchy; the mobile capture stacks the control and run card cleanly under the existing responsive rules. The vocabulary remains plain and aligned with Kairos's safety-first language.
 
 ## Recommendation
 

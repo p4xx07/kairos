@@ -1,5 +1,5 @@
 // Capture the README screenshots. Run from apps/web so Playwright resolves:
-//   cd apps/web && RIPIANO_DEMO_PASSWORD=... node ../../qa-artifacts/20261119-readme/shots.mjs http://localhost:18080 demo-readme ../../qa-artifacts/20261119-readme
+//   cd apps/web && KAIROS_DEMO_PASSWORD=... node ../../qa-artifacts/20261119-readme/shots.mjs http://localhost:18080 demo-readme ../../qa-artifacts/20261119-readme
 import { createRequire } from "node:module";
 
 const { chromium } = createRequire(`${process.cwd()}/`)("@playwright/test");
@@ -11,7 +11,7 @@ async function signIn(options) {
   const page = await context.newPage();
   await page.goto(`${origin}/`);
   await page.getByLabel("Username").fill(username);
-  await page.getByLabel("Password").fill(process.env.RIPIANO_DEMO_PASSWORD);
+  await page.getByLabel("Password").fill(process.env.KAIROS_DEMO_PASSWORD);
   await page.getByRole("button", { name: "Sign in" }).click();
   await page.locator(".library-list .document-row").nth(5).waitFor();
   await page.waitForLoadState("networkidle");

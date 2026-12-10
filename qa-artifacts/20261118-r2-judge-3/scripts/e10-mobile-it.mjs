@@ -40,7 +40,7 @@ await page.getByRole("button", { name: /Aggiungi/ }).first().tap(); await page.w
 await context.setOffline(true);
 const chooser = page.waitForEvent("filechooser");
 await page.getByRole("button", { name: /Sfoglia|file/i }).last().tap();
-await (await chooser).setFiles({ name: "j3r2-offline-mobile.png", mimeType: "image/png", buffer: fs.readFileSync("/Users/debotta/dbrepos/ripiano/apps/web/e2e/fixtures/judge.png") });
+await (await chooser).setFiles({ name: "j3r2-offline-mobile.png", mimeType: "image/png", buffer: fs.readFileSync("apps/web/e2e/fixtures/judge.png") });
 await page.waitForTimeout(1200);
 await page.screenshot({ path: OUT + "18-mobile-it-offline-waiting.png" });
 console.log("offline IT:", (await page.locator("body").innerText()).split("\n").filter(l => /attesa|caric|connessione/i.test(l)).slice(0, 4));

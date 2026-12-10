@@ -2,12 +2,12 @@
 
 - `recommendation`: **APPROVE**
 - `blockers`: **none**
-- `scope`: queued cancellation and linked retry for checksum backups and NAS browse copies only; this is not approval of Ripiano as a whole
+- `scope`: queued cancellation and linked retry for checksum backups and NAS browse copies only; this is not approval of Kairos as a whole
 - `reportPath`: `.omo/evidence/job-controls-gate-review.md`
 
 ## Original intent
 
-Continue Ripiano from Claude's clean checkpoint by closing the declared monitoring gap in a safe, reviewable slice. The selected outcome was to let the archive owner cancel backup and NAS browse-copy work before a worker claims it, and retry failed or cancelled work without rewriting history or presenting a partial output as complete.
+Continue Kairos from Claude's clean checkpoint by closing the declared monitoring gap in a safe, reviewable slice. The selected outcome was to let the archive owner cancel backup and NAS browse-copy work before a worker claims it, and retry failed or cancelled work without rewriting history or presenting a partial output as complete.
 
 ## Desired outcome and criteria
 
@@ -30,9 +30,9 @@ The reviewed desktop and mobile captures show the failed NAS-copy message in ful
 
 ## Independent evidence reproduced
 
-- `RIPIANO_DEBUG=1 .venv/bin/pytest -q archive/test_job_controls.py archive/test_backup.py archive/test_browse_export.py` in `services/api` → **10 passed**.
-- `RIPIANO_DEBUG=1 .venv/bin/python manage.py check` → **no issues**.
-- `RIPIANO_DEBUG=1 .venv/bin/python manage.py makemigrations --check --dry-run` → **no changes detected**.
+- `KAIROS_DEBUG=1 .venv/bin/pytest -q archive/test_job_controls.py archive/test_backup.py archive/test_browse_export.py` in `services/api` → **10 passed**.
+- `KAIROS_DEBUG=1 .venv/bin/python manage.py check` → **no issues**.
+- `KAIROS_DEBUG=1 .venv/bin/python manage.py makemigrations --check --dry-run` → **no changes detected**.
 - `npm run build` in `apps/web` → production TypeScript/Vite/PWA build completed successfully.
 - Direct inspection confirmed the claim-before-work locks in `archive.tasks.backup_archive` and `archive.tasks.build_browse_export`, owner and run locks in `archive.job_views`, one-to-one retry lineage in migration 0035, and the five-minute backup reconciler registration.
 - The executor's separate PostgreSQL check is documented in the QA artifact and UX report: synthetic cancellation, worker no-op, and linked retry passed and the records were removed. This was not rerun because the gate is read-only.
@@ -40,7 +40,7 @@ The reviewed desktop and mobile captures show the failed NAS-copy message in ful
 
 ## Artifacts checked
 
-- Production: `services/api/archive/job_views.py`, `models.py`, `tasks.py`, `views.py`, `browse_views.py`, `services/api/ripiano/celery.py`, `urls.py`, `apps/web/src/App.tsx`, `style.css`.
+- Production: `services/api/archive/job_views.py`, `models.py`, `tasks.py`, `views.py`, `browse_views.py`, `services/api/kairos/celery.py`, `urls.py`, `apps/web/src/App.tsx`, `style.css`.
 - Migration: `services/api/archive/migrations/0035_backuprun_retry_of_browseexportrun_retry_of_and_more.py`.
 - Tests: `services/api/archive/test_job_controls.py`, existing `test_backup.py` and `test_browse_export.py`, `apps/web/e2e/job-controls.spec.ts`.
 - Reviews: `.omo/evidence/job-controls-code-review.md`, `.omo/evidence/job-controls-ux-review.md`.

@@ -42,9 +42,9 @@ None.
 
 ## Independent verification
 
-- `RIPIANO_DEBUG=1 .venv/bin/pytest archive/test_agents.py -q`: **3 passed**.
-- `RIPIANO_DEBUG=1 .venv/bin/python manage.py check`: **passed**.
-- `RIPIANO_DEBUG=1 .venv/bin/python manage.py makemigrations --check --dry-run`: **No changes detected**.
+- `KAIROS_DEBUG=1 .venv/bin/pytest archive/test_agents.py -q`: **3 passed**.
+- `KAIROS_DEBUG=1 .venv/bin/python manage.py check`: **passed**.
+- `KAIROS_DEBUG=1 .venv/bin/python manage.py makemigrations --check --dry-run`: **No changes detected**.
 - `npm run build` in `apps/web`: **passed**.
 - `git diff --check`: **passed**.
 - The executor's full API report (**170 passed, 6 skipped**) and desktop/mobile Agent-panel journey (**2 passed**) were inspected as supporting evidence. The focused API and build checks above were reproduced independently.

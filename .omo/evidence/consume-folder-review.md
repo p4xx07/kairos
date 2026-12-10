@@ -6,4 +6,4 @@ Evidence: full API baseline: `242 passed, 9 skipped`; inspected `ensure_consume_
 
 No high/medium finding in the inspected path. Synology ACLs, scanner write behavior, and a clean-stack NAS restore still need owner-side validation.
 
-Final full API verification after the review fixes: `243 passed, 9 skipped` (`RIPIANO_DEBUG=1 .venv/bin/pytest -q`).
+Final full API verification after the review fixes: `243 passed, 9 skipped` (`KAIROS_DEBUG=1 .venv/bin/pytest -q`).

@@ -18,7 +18,7 @@ No Critical or High findings.
 | ID | Severity | Area | Finding | Status |
 |----|----------|------|---------|--------|
 | M1 | Medium | Android: NativeApi, NativeQrReader.retry, NativeActivity.retryShared | Queued work read the server, token and cookies when each request ran. Connecting another server or token while the pagoPA notice queue or the pending-upload queue was being sent could send account A's queued items with account B's credentials, then delete A's queue files. | Fixed (this change) |
-| L1 | Low | pagoPA server | Mark paid / Undo could change a follow-up a person had set themselves, not only the one Ripiano opened for the notice. | Fixed in 055461a |
+| L1 | Low | pagoPA server | Mark paid / Undo could change a follow-up a person had set themselves, not only the one Kairos opened for the notice. | Fixed in 055461a |
 | L2 | Low | Android: NativeActivity | The version-file picker target and the pending save were plain Activity fields: rotating inside the picker or save dialog recreated the activity and the result was dropped silently. | Fixed (this change) |
 | L3 | Low | Android: NativeDocumentPages.uploadVersion | contentResolver.query / getType ran on the main thread (slow with cloud providers). | Fixed (this change) |
 | L4 | Low | Android: secrets on screen | No FLAG_SECURE while one-time secrets were shown (agent token, new API token, two-step setup key/QR, recovery codes). | Fixed (this change) |
@@ -45,7 +45,7 @@ No Critical or High findings.
 
 ## Tests
 
-- New instrumented tests: app/src/androidTest/java/io/ripiano/app/NativeReviewFixesTest.kt (6 tests: identity,
+- New instrumented tests: app/src/androidTest/java/io/kairos/app/NativeReviewFixesTest.kt (6 tests: identity,
   refusal after a token change, refusal after a server change or sign-out, identity across an app restart, restored
   save-file validation, secure-window counting).
 - `:app:testDebugUnitTest :app:connectedDebugAndroidTest :app:lintDebug :app:assembleDebug` on emulator-5554

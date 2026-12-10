@@ -8,4 +8,4 @@ Finding **MEDIUM, fixed**: `breaking_changes` accepted a response field that gai
 
 Limit: the contract covers the 40 recorded operations and shapes observed by its scenario, not every optional field or error response. That is consistent with the stated v1 contract, but R4 still needs wider route/behavior checks.
 
-Final full API verification after the review fixes: `243 passed, 9 skipped` (`RIPIANO_DEBUG=1 .venv/bin/pytest -q`).
+Final full API verification after the review fixes: `243 passed, 9 skipped` (`KAIROS_DEBUG=1 .venv/bin/pytest -q`).

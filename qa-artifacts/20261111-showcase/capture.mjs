@@ -1,5 +1,5 @@
 // Run from the repository root against a local stack with a small synthetic owner archive.
-// RIPIANO_SHOWCASE_USERNAME and RIPIANO_SHOWCASE_PASSWORD are required.
+// KAIROS_SHOWCASE_USERNAME and KAIROS_SHOWCASE_PASSWORD are required.
 import { createRequire } from "node:module";
 import { mkdir } from "node:fs/promises";
 import path from "node:path";
@@ -7,11 +7,11 @@ import path from "node:path";
 const require = createRequire(new URL("../../apps/web/package.json", import.meta.url));
 const { chromium } = require("playwright");
 
-const username = process.env.RIPIANO_SHOWCASE_USERNAME;
-const password = process.env.RIPIANO_SHOWCASE_PASSWORD;
-if (!username || !password) throw new Error("Set RIPIANO_SHOWCASE_USERNAME and RIPIANO_SHOWCASE_PASSWORD");
+const username = process.env.KAIROS_SHOWCASE_USERNAME;
+const password = process.env.KAIROS_SHOWCASE_PASSWORD;
+if (!username || !password) throw new Error("Set KAIROS_SHOWCASE_USERNAME and KAIROS_SHOWCASE_PASSWORD");
 
-const origin = process.env.RIPIANO_SHOWCASE_ORIGIN ?? "http://localhost:18080";
+const origin = process.env.KAIROS_SHOWCASE_ORIGIN ?? "http://localhost:18080";
 const output = path.resolve("qa-artifacts/20261111-showcase");
 const browser = await chromium.launch({ channel: "chrome", headless: true });
 

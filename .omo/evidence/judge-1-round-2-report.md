@@ -36,7 +36,7 @@ All scripts are in the session scratchpad (`.../scratchpad/j1/`). Each one ran f
 | `m4/m5/m6` | Mobile drawer: Esc, tap outside, focus, Tab order; checks the deployed bundle |
 | `m7` | Mobile location contents and location label |
 
-For the watched-folder test I put files into the shared `/sources` volume with `docker cp <dir> ripiano-maintenance_worker-1:/sources/`. I then ran `docker exec -u root ... chown -R ripiano:ripiano /sources/r2-judge1`, which touched only my own subfolder.
+For the watched-folder test I put files into the shared `/sources` volume with `docker cp <dir> kairos-maintenance_worker-1:/sources/`. I then ran `docker exec -u root ... chown -R kairos:kairos /sources/r2-judge1`, which touched only my own subfolder.
 
 ## Fixture IDs used
 
@@ -121,7 +121,7 @@ On a 390x844 phone the hero, the three counters, the saved-searches card, the se
 - **L7.** The Agents activity list does not name the document, although the docs say the document ID is recorded. Agent filters allow only one tag. For a titles-only grant, `X OR Y` returns nothing even when Y matches a title.
 - **L8.** The Sources form's "Storage" `<select>` is wrapped in a label that includes every option's text, so its accessible name is "Storage S3-compatible storage WebDAV …". The same happens for the document dialog's "From" select (Playwright `getByLabel("Condominio")` matched the sender select).
 - **L9.** Desktop sidebar at 900 px height: the Appearance select is cut off behind the user block, and Language needs an inner scroll (d01).
-- **L11.** A new source defaults to "Move it to a processed folder" and deletes processed files after 30 days (`HEAD:apps/web/src/SourcesPanel.tsx:28`). For a NAS folder the owner already organises, the default removes their files from that folder; Ripiano does keep the original. "Leave the file and remember it" is listed first but is not the default.
+- **L11.** A new source defaults to "Move it to a processed folder" and deletes processed files after 30 days (`HEAD:apps/web/src/SourcesPanel.tsx:28`). For a NAS folder the owner already organises, the default removes their files from that folder; Kairos does keep the original. "Leave the file and remember it" is listed first but is not the default.
 - **L10.** Mixed date formats: "Nov 18, 2026" in lists, "11/18/2026, 10:48:27 AM" on the Overview and Sources cards.
 
 ## Most serious finding

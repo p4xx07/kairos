@@ -1,4 +1,4 @@
-# Ripiano quality gate
+# Kairos quality gate
 
 Target: an average score of **at least 9.5/10** from three independent reviews after the release candidate is feature-complete. A score is evidence of quality only when the reviewer uses a running stack and the same representative fixture corpus. A code-only impression is not a release score.
 

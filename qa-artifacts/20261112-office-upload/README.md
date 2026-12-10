@@ -1,6 +1,6 @@
 # Office upload evidence — 12 November 2026
 
-Synthetic `.docx`, `.xlsx`, and `.pptx` fixtures only; no personal documents. The desktop and mobile Playwright journeys uploaded it through Browse files, waited for processing, compared the downloaded original byte-for-byte, checked the archive begins with `%PDF-`, and found the document using `text:Ripiano`. Each screenshot uses a fresh one-document local account.
+Synthetic `.docx`, `.xlsx`, and `.pptx` fixtures only; no personal documents. The desktop and mobile Playwright journeys uploaded it through Browse files, waited for processing, compared the downloaded original byte-for-byte, checked the archive begins with `%PDF-`, and found the document using `text:Kairos`. Each screenshot uses a fresh one-document local account.
 
 - `desktop/search.png`, `mobile/search.png`: live Library result and extracted-text snippet.
 - `desktop/document.png`, `mobile/document.png`: original, portable ZIP, searchable PDF, and reprocess actions.

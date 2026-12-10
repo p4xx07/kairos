@@ -38,4 +38,4 @@ None. The added `.bulk-selection-hint` rule uses existing semantic color, type, 
 - Scoped UX/design-system score: **9.6/10**
 - `blockers`: None.
 
-The change follows Ripiano's existing compact, action-on-demand Library hierarchy. The new prompt has low visual weight, while the selection state and completed-action notice remain easy to scan on both reviewed widths.
+The change follows Kairos's existing compact, action-on-demand Library hierarchy. The new prompt has low visual weight, while the selection state and completed-action notice remain easy to scan on both reviewed widths.

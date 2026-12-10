@@ -12,7 +12,7 @@
 
 The retention panel, control, confirmation, and state copy are live React DOM. The screenshots show real form controls and a portal modal over the Trash page; no raster image, background image, or screenshot substitute is present. The implementation reuses the existing `Button` and `Modal` primitives. New styling is driven by the established semantic color, type, radius, and spacing tokens.
 
-The desktop and mobile renders preserve the Ripiano hierarchy: Trash context, recovery state, then a bounded settings card. Default-off language, the visible age threshold, eligible-count preview, backup-retention disclosure, and danger confirmation make automatic deletion understandable before activation. The mobile dialog wraps its title cleanly and retains a visible cancellation route.
+The desktop and mobile renders preserve the Kairos hierarchy: Trash context, recovery state, then a bounded settings card. Default-off language, the visible age threshold, eligible-count preview, backup-retention disclosure, and danger confirmation make automatic deletion understandable before activation. The mobile dialog wraps its title cleanly and retains a visible cancellation route.
 
 ## Findings
 

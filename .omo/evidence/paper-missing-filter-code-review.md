@@ -7,7 +7,7 @@ Uncommitted changes after `79fd21f`: accepts `copy_status=missing` in the Librar
 ## Evidence independently checked
 
 - `git diff --check`: clean.
-- Focused API suite: `RIPIANO_DEBUG=1 .venv/bin/pytest archive/test_archive.py -q` — **30 passed**.
+- Focused API suite: `KAIROS_DEBUG=1 .venv/bin/pytest archive/test_archive.py -q` — **30 passed**.
 - Django system check and migration dry run — **passed; no changes detected**.
 - Supplied execution evidence: complete API suite **171 passed, 6 skipped**; PWA build; desktop/mobile archive Playwright **2 passed**.
 
@@ -35,7 +35,7 @@ None.
 
 ## Assessment
 
-The new value is accepted consistently by the document endpoint and saved-view boundary ([views.py](/Users/debotta/dbrepos/ripiano/services/api/archive/views.py:324), [metadata_views.py](/Users/debotta/dbrepos/ripiano/services/api/archive/metadata_views.py:173)). `missing` uses a correlated `Exists` condition on `missing_at`, retaining the pre-existing owner scoping from the outer document queryset ([views.py](/Users/debotta/dbrepos/ripiano/services/api/archive/views.py:378)). It is added to the existing signed `filters` payload, so cursors remain bound to the exact state. `SavedView.copy_status` has `max_length=7`, exactly accommodating `missing`.
+The new value is accepted consistently by the document endpoint and saved-view boundary ([views.py](services/api/archive/views.py:324), [metadata_views.py](services/api/archive/metadata_views.py:173)). `missing` uses a correlated `Exists` condition on `missing_at`, retaining the pre-existing owner scoping from the outer document queryset ([views.py](services/api/archive/views.py:378)). It is added to the existing signed `filters` payload, so cursors remain bound to the exact state. `SavedView.copy_status` has `max_length=7`, exactly accommodating `missing`.
 
 The semantics are coherent for a document with several physical copies: it appears in “Reported missing” if any copy is missing, while “Has a paper copy” remains a broader registration filter. The PWA labels make that distinction visible, and the browser scenario exercises changing a copy to missing then filtering for it.
 

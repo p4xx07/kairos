@@ -8,7 +8,7 @@ Branch: `codex/initial-implementation`. The Compose Library is still a preview; 
 
 ## Verification
 
-- An isolated local SQLite Ripiano instance contained 55 documents for the test account. On the API 37 arm64 emulator at 1080 × 2424, the first API page displayed 50 documents and [Load more](android-native-library-load-more.png). Tapping it exposed the remaining five, including the three earlier intake test documents, and the button disappeared at the [end of the list](android-native-library-page-two.png).
+- An isolated local SQLite Kairos instance contained 55 documents for the test account. On the API 37 arm64 emulator at 1080 × 2424, the first API page displayed 50 documents and [Load more](android-native-library-load-more.png). Tapping it exposed the remaining five, including the three earlier intake test documents, and the button disappeared at the [end of the list](android-native-library-page-two.png).
 - An Android instrumentation test verifies cursor extraction, a null end cursor, and duplicate removal when appending two pages. After removing the temporary local certificate, `./gradlew :app:testDebugUnitTest :app:connectedDebugAndroidTest :app:assembleDebug :app:lintDebug --no-daemon` passed with six instrumented tests on the emulator. Lint reports 0 errors, 14 warnings and 1 hint. The final APK contains no local test certificate or network override.
 
 ## Open gates

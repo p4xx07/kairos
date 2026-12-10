@@ -50,7 +50,7 @@ Fixture IDs used (from `apps/web/e2e/fixtures/`): all 15 — asn-batch-desktop.p
 - **API tokens:** blocked from `/api/agents` (with or without a trailing slash), `/api/agents/events`, creating tokens, share links and backups (403). A revoked token gets 401, and a password change revokes all tokens.
 - **CSRF, cookies and headers:**
   - A session POST without the CSRF header, or with a foreign Origin, gets 403.
-  - The session cookie is HttpOnly and SameSite=Lax. It has no Secure flag only because this stack runs `RIPIANO_DEBUG=1`; Compose defaults to 0.
+  - The session cookie is HttpOnly and SameSite=Lax. It has no Secure flag only because this stack runs `KAIROS_DEBUG=1`; Compose defaults to 0.
   - The PWA sends CSP, X-Frame-Options DENY, nosniff, Referrer-Policy and Permissions-Policy. API responses send nosniff, DENY and COOP.
   - Originals download as an attachment. Share links are `no-store` and `no-referrer`, and a revoked link gets 404.
   - Sign-in is throttled after 10 failures (429).
@@ -117,7 +117,7 @@ None.
 - **L5 — Every account can list every username.** Any non-admin account can list all 41 usernames and display names through `GET /api/people`, for the sharing picker. This matches Paperless, but is worth knowing for a family deployment.
 - **L6 — Pixel-limit gap.** Already covered under M1: images between about 89 and 179 MP pass validation and go to OCR with no RAM-aware limit.
 - **L7 — Upload error handling.** On the first upload, a 500 or 429 is shown as a failure and the file is not kept (`apps/web/src/uploadQueue.ts:77`, `App.tsx:1337`). The retry loop, by contrast, keeps the file. This is acceptable but inconsistent.
-- **L8 — Quickstart DEBUG default.** `.env.example` uses `RIPIANO_DEBUG=1` for quickstart. A LAN install copied from it would expose traceback pages; I saw one for M1. Compose defaults are safe.
+- **L8 — Quickstart DEBUG default.** `.env.example` uses `KAIROS_DEBUG=1` for quickstart. A LAN install copied from it would expose traceback pages; I saw one for M1. Compose defaults are safe.
 
 ## Single most serious finding
 

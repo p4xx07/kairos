@@ -14,7 +14,7 @@ No known high or medium finding remains in this slice. Detection is intentionall
 
 ## Verification
 
-- `cd services/api && RIPIANO_DEBUG=1 .venv/bin/pytest -q archive/test_attention_suggestions.py`: **13 passed** after the date-label correction.
+- `cd services/api && KAIROS_DEBUG=1 .venv/bin/pytest -q archive/test_attention_suggestions.py`: **13 passed** after the date-label correction.
 - `cd apps/web && npx tsc --noEmit -p .`: exit 0.
 - `cd apps/web && npm run build`: exit 0; Vite's existing large-chunk advisory remains.
 - Isolated synthetic stack on port 18122, desktop/mobile Playwright scenarios for attention, calendar file, document essentials, archive, paper location and missing copies: **12 passed**.

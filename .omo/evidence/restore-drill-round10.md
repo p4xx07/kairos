@@ -1,10 +1,10 @@
 # Clean-stack restore drill — round 10 candidate
 
-Candidate: 5bc8c7de72619aac6ebea44b3cad7c69a610b31a (`5bc8c7d`), clean working tree. New since round 9: migrations `archive:0062_processing_heartbeat_agent_revoked_reason` and `archive:0063_processing_claim_interruptions` (processing claims/heartbeat), an `mcp` container healthcheck, and the `/healthz` and `/livez` endpoints. Local Docker Desktop on macOS; two separate Compose projects with their own empty named volumes (`ripiano-drill-src` on port 18091, `ripiano-drill-dst` on port 18092), each built from this commit, and a fresh shared bind-mounted backup folder (`drill/backup10`, used by no earlier round). Script: the same drill client as rounds 8 and 9 (`client.py`, commands `setup` and `verify`), plus the Django-shell check `check10.py` (`check9.py` with this round's snapshot name and the 0062/0063 lines added) for the migration and document sets. Passwords and the setup key were read from the env files or generated at run time and are not recorded here.
+Candidate: 5bc8c7de72619aac6ebea44b3cad7c69a610b31a (`5bc8c7d`), clean working tree. New since round 9: migrations `archive:0062_processing_heartbeat_agent_revoked_reason` and `archive:0063_processing_claim_interruptions` (processing claims/heartbeat), an `mcp` container healthcheck, and the `/healthz` and `/livez` endpoints. Local Docker Desktop on macOS; two separate Compose projects with their own empty named volumes (`kairos-drill-src` on port 18091, `kairos-drill-dst` on port 18092), each built from this commit, and a fresh shared bind-mounted backup folder (`drill/backup10`, used by no earlier round). Script: the same drill client as rounds 8 and 9 (`client.py`, commands `setup` and `verify`), plus the Django-shell check `check10.py` (`check9.py` with this round's snapshot name and the 0062/0063 lines added) for the migration and document sets. Passwords and the setup key were read from the env files or generated at run time and are not recorded here.
 
 ## Procedure and results
 
-1. **Fresh install (source):** `docker compose -p ripiano-drill-src --env-file src.env up -d --build` on empty volumes; `api`, `db`, `broker`, `converter` and `mcp` reported `(healthy)`. Owner created through `POST /api/setup` with the setup key.
+1. **Fresh install (source):** `docker compose -p kairos-drill-src --env-file src.env up -d --build` on empty volumes; `api`, `db`, `broker`, `converter` and `mcp` reported `(healthy)`. Owner created through `POST /api/setup` with the setup key.
 2. **Upload / OCR / search:** `three-pages.pdf`, `judge.png`, `office-letter.docx`, `email-notice.eml` uploaded through the API → `statuses ['ready', 'ready', 'ready', 'ready']`. One document retitled "Drill lease" and tagged "Drill tag".
 3. **Physical archive:** location "Drill shelf" with nested "Drill box"; a paper copy of "Drill lease" placed in the box (sticker `R-4XW92YTM`).
 4. **Agent grants:** two MCP grants created (each confirmed with the owner's password); one revoked. Before the backup: `before backup: mcp active 200 revoked 401`.
@@ -13,7 +13,7 @@ Candidate: 5bc8c7de72619aac6ebea44b3cad7c69a610b31a (`5bc8c7d`), clean working t
    - `manifest.json` SHA-256 `e982363c5fcca1ad17513806c1ef23adcff008e26f84a5e2a3b35cf7ebadf83d`
    - Source stack then removed (`down -v`) before the target was built and started.
 6. **Restore into an empty stack (target)** as in docs/BACKUP_RESTORE.md:
-   - `docker compose -p ripiano-drill-dst --env-file dst.env build` (target images from the same commit first)
+   - `docker compose -p kairos-drill-dst --env-file dst.env build` (target images from the same commit first)
    - `up -d db broker api` → once `api` was healthy, `showmigrations archive` shows `[X] 0061_…`, `[X] 0062_processing_heartbeat_agent_revoked_reason` and `[X] 0063_processing_claim_interruptions`; all 81 migrations applied, none pending; 0 users and 0 documents in the database
    - `stop web worker maintenance_worker scheduler mcp api`
    - `run --rm --no-deps api .venv/bin/python manage.py restore_snapshot 20261119T220106551721Z-244358be --yes` → `Snapshot restored. Restart the application services.` (exit 0)
@@ -58,7 +58,7 @@ Candidate: 5bc8c7de72619aac6ebea44b3cad7c69a610b31a (`5bc8c7d`), clean working t
 
 9. **Health after the restore (new this round)**, on the restored stack after `up -d`:
 
-   `docker compose -p ripiano-drill-dst ps -a` (service, state, health) — all nine containers running; every container that defines a healthcheck reports `healthy`:
+   `docker compose -p kairos-drill-dst ps -a` (service, state, health) — all nine containers running; every container that defines a healthcheck reports `healthy`:
 
    ```
    api                 running  healthy

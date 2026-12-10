@@ -8,4 +8,4 @@ Finding **HIGH, fixed**: a recipient with document edit access and only other sh
 
 No additional high/medium finding in the inspected grant creation, revocation, owner checks, and tag update path. Real multi-user browser validation remains part of the R4 gate.
 
-Final full API verification after the review fixes: `243 passed, 9 skipped` (`RIPIANO_DEBUG=1 .venv/bin/pytest -q`).
+Final full API verification after the review fixes: `243 passed, 9 skipped` (`KAIROS_DEBUG=1 .venv/bin/pytest -q`).

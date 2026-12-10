@@ -6,7 +6,7 @@
 
 ## Scope and reference
 
-No external visual reference was supplied for this increment. Fidelity is assessed against the existing Ripiano tag-management surface, its shared primitives, and the warm-paper / olive design token system.
+No external visual reference was supplied for this increment. Fidelity is assessed against the existing Kairos tag-management surface, its shared primitives, and the warm-paper / olive design token system.
 
 ## Evidence inspected
 

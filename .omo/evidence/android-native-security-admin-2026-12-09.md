@@ -2,7 +2,7 @@
 
 ## Scope
 
-New files: `NativeAccount.kt` (pure models, request bodies, checks, role gating, QR path parser), `NativeAccountManager.kt` (screen state classes and the request controller), `NativeAccountUi.kt` (Security, People and groups, Backups and jobs screens and dialogs), and `NativeAccountTest.kt`. `NativeActivity.kt` gains three screens, three **⋮** menu entries, `usingToken`/`sessionOwner` session state (from `/api/session` after connect, sign-in, and setup), and resets the new state in `invalidateAccountUi()`. Strings in English and Italian. No backend change, no new dependency. All colours come from the theme (`Tone`; the QR code uses `RipianoLight` card/ink so it stays dark on light in every theme).
+New files: `NativeAccount.kt` (pure models, request bodies, checks, role gating, QR path parser), `NativeAccountManager.kt` (screen state classes and the request controller), `NativeAccountUi.kt` (Security, People and groups, Backups and jobs screens and dialogs), and `NativeAccountTest.kt`. `NativeActivity.kt` gains three screens, three **⋮** menu entries, `usingToken`/`sessionOwner` session state (from `/api/session` after connect, sign-in, and setup), and resets the new state in `invalidateAccountUi()`. Strings in English and Italian. No backend change, no new dependency. All colours come from the theme (`Tone`; the QR code uses `KairosLight` card/ink so it stays dark on light in every theme).
 
 **Navigation.** The Library **⋮** menu now lists Tags & filing, **Security**, **People and groups** (only when the direct session is an admin), **Backups and jobs**, Appearance and language, Sign out. System back returns to the Library and forgets typed passwords, the setup secret, recovery codes, and a just-created token.
 

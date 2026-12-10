@@ -5,8 +5,8 @@
 ## Recommended daily flow
 
 1. Upload or import a document. OCR makes it searchable; no physical identifier or filing form is needed.
-2. If keeping paper, choose **Keep paper copy**. Ripiano suggests one broad, stable **paper category** from an explicit rule or a confident tag; otherwise it proposes `VAR`. Confirm or change it once before printing. A location is optional at this step.
-3. Ripiano allocates one code and prints a label with the code in large text, a QR opening the document, the title, and the category. Put it on the paper and optionally choose its box or shelf. Moving the paper changes its location in Ripiano, never its code.
+2. If keeping paper, choose **Keep paper copy**. Kairos suggests one broad, stable **paper category** from an explicit rule or a confident tag; otherwise it proposes `VAR`. Confirm or change it once before printing. A location is optional at this step.
+3. Kairos allocates one code and prints a label with the code in large text, a QR opening the document, the title, and the category. Put it on the paper and optionally choose its box or shelf. Moving the paper changes its location in Kairos, never its code.
 4. Searching the whole code, the `MED-00042` part, the title, OCR text, or scanning the QR finds the document and its latest recorded location. A digital-only document has no paper code.
 
 The ordinary document screen shows **Paper copy: MED-00042 · Box A** or **Digital only**, with **Print label**, **Move**, and **Mark missing** when relevant. It does not show an ASN box or an **Add another copy** button in the main flow. A second physical copy, if ever needed, is available under an advanced action and gets its own code; this preserves accurate locations and movement history.

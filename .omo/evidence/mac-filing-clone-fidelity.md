@@ -2,7 +2,7 @@
 
 ## Scope reviewed
 
-Uncommitted extension of Ripiano's optional Mac local Ollama worker. It adds sender and document-type decisions alongside the existing tag path, with separate MCP grant scopes and separate write settings. This is a documentation and local-worker surface; no PWA component or rendered visual was changed.
+Uncommitted extension of Kairos's optional Mac local Ollama worker. It adds sender and document-type decisions alongside the existing tag path, with separate MCP grant scopes and separate write settings. This is a documentation and local-worker surface; no PWA component or rendered visual was changed.
 
 ## Evidence inspected
 
@@ -26,7 +26,7 @@ None. The new scope maps to the same existing MCP `documents:filing` capability 
 
 ### MEDIUM
 
-None. The setup copy gives a direct mapping from Ripiano's visible grant labels to the two independent worker write controls, keeps both disabled in the supplied configuration, and states the local-only default and remote-model opt-in. It now also explains the only expected concurrent-write outcome in plain terms: an already-filled field is counted and later documents continue. The command summary uses the same wording (`already filled`), so an operator can reconcile that result without interpreting an MCP error.
+None. The setup copy gives a direct mapping from Kairos's visible grant labels to the two independent worker write controls, keeps both disabled in the supplied configuration, and states the local-only default and remote-model opt-in. It now also explains the only expected concurrent-write outcome in plain terms: an already-filled field is counted and later documents continue. The command summary uses the same wording (`already filled`), so an operator can reconcile that result without interpreting an MCP error.
 
 ### LOW
 

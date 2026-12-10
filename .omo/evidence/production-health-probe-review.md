@@ -2,9 +2,9 @@
 
 ## Finding and fix
 
-On the Synology deployment, the API image completed migrations and started Gunicorn, but Docker marked it unhealthy. The container inspection showed that its `/healthz` probe returned HTTP 400: the probe used `localhost` as its Host while production allowed only `ripiano.p4xx07.ddns.net`. Dependent services stayed in Created state.
+On the Synology deployment, the API image completed migrations and started Gunicorn, but Docker marked it unhealthy. The container inspection showed that its `/healthz` probe returned HTTP 400: the probe used `localhost` as its Host while production allowed only `kairos.p4xx07.ddns.net`. Dependent services stayed in Created state.
 
-Both Compose stacks now run the same small Python probe for API and MCP. It connects through loopback but sends the hostname from `RIPIANO_PUBLIC_ORIGIN` as the Host header. A non-200 response still fails the healthcheck. No dependency or always-on service was added.
+Both Compose stacks now run the same small Python probe for API and MCP. It connects through loopback but sends the hostname from `KAIROS_PUBLIC_ORIGIN` as the Host header. A non-200 response still fails the healthcheck. No dependency or always-on service was added.
 
 ## Verification
 

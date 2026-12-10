@@ -6,8 +6,8 @@
 
 ## Evidence inspected
 
-- `RIPIANO_DEBUG=1 .venv/bin/pytest -q archive/test_semantic.py archive/test_archive.py` → **42 passed** on the re-review.
-- `RIPIANO_DEBUG=1 .venv/bin/pytest -q archive/test_semantic.py -k 'library_hybrid'` → **4 passed** after the rank-order test was added.
+- `KAIROS_DEBUG=1 .venv/bin/pytest -q archive/test_semantic.py archive/test_archive.py` → **42 passed** on the re-review.
+- `KAIROS_DEBUG=1 .venv/bin/pytest -q archive/test_semantic.py -k 'library_hybrid'` → **4 passed** after the rank-order test was added.
 - The executor reported a web type check and production build, but this review did not treat that as a substitute for the backend behavior checks.
 - `git diff --check` completed without whitespace errors.
 

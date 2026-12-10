@@ -6,7 +6,7 @@ The native test client gained manual Library refresh, owner-only Trash and resto
 
 ## Manual scenario on the isolated HTTPS backend
 
-- On the API 37 arm64 emulator at the Pixel 9a's 1080 × 2424 / 422 dpi screen dimensions, connect with the isolated fixture account's personal API token. Search for `ripiano-test`, open the ready fixture, tap **Move to Trash**, and confirm. The API accepts the operation and the native UI reports success.
+- On the API 37 arm64 emulator at the Pixel 9a's 1080 × 2424 / 422 dpi screen dimensions, connect with the isolated fixture account's personal API token. Search for `kairos-test`, open the ready fixture, tap **Move to Trash**, and confirm. The API accepts the operation and the native UI reports success.
 - Open Trash. The row appears with a [Restore document button](android-native-trash-restorable.png). Tap it. The native UI reports [Document restored and an empty Trash](android-native-trash-restored.png). The isolated database has `trashed_at = NULL` for the fixture afterward. A first implementation tried to open the Trash row and got the API's expected 404; the list-based restore fixes that actual workflow failure.
 - The local backend and certificate were created only for emulator testing. No user archive or real token was used. The temporary CA trust overlay was removed before the distributable APK was built.
 

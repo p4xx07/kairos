@@ -1,6 +1,6 @@
 """Write small, fictional household documents as text PDFs (standard library only).
 
-Every company, person, and address below is invented for the Ripiano demo.
+Every company, person, and address below is invented for the Kairos demo.
 Usage: python3 make_docs.py OUTPUT_FOLDER
 """
 import sys
@@ -107,7 +107,7 @@ def page(sender, line, colour, title, meta, items, total, note):
         out += f"0.95 0.95 0.95 rg 330 {y - 12} 215 36 re f\n"
         out += text(342, y, 12, total[0], True) + text(int(533 - width(total[1], 13)), y, 13, total[1], True)
     out += text(50, y - 60, 11, note)
-    out += text(50, 40, 8, "Fictional sample document generated for the Ripiano demo. Names, companies, and addresses are invented.", rgb=(0.5, 0.5, 0.5))
+    out += text(50, 40, 8, "Fictional sample document generated for the Kairos demo. Names, companies, and addresses are invented.", rgb=(0.5, 0.5, 0.5))
     return out
 
 

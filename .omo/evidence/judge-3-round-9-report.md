@@ -2,7 +2,7 @@
 
 - Candidate: `1a365f35c12509f79da9cd9c459b426dca1f4ec4` (HEAD `c2156fc` adds only `.omo/evidence/restore-drill-round9.md` and `round9-verification.md`; `git diff --stat 1a365f3 HEAD` = 2 evidence files).
 - Date: 2026-11-19.
-- Stack: my own Compose project `ripiano-j3`, http://localhost:18103, started empty; I did the first-time setup myself in the browser with the setup key (owner `owner`; passwords kept only in my scratch folder).
+- Stack: my own Compose project `kairos-j3`, http://localhost:18103, started empty; I did the first-time setup myself in the browser with the setup key (owner `owner`; passwords kept only in my scratch folder).
 - Browser: Playwright `Version 1.64.1`, Chrome channel `157.0.8103.79`. Desktop 1440x900 and mobile emulation 390x844 (`isMobile`, `hasTouch`); locale `it-IT` (the app followed the device language, Italian, throughout). No screen reader: Playwright `ariaSnapshot()` used as a stand-in.
 - Artifacts: `qa-artifacts/20261119-r9-judge-3/` (10 screenshots). Scripts, ids, passwords and tokens: scratch folder `.../scratchpad/j3r9/` (not in the repo).
 
@@ -20,9 +20,9 @@
 | Simulated 1 h stale recovery of the interrupted document | `manage.py shell` (set `processing_started_at` back 2 h, call `reconcile_pending_documents()`) |
 | Backup → `down -v` → restore (docs/BACKUP_RESTORE.md) | `p6_drill.py prep` (state capture + `POST /api/backups`); `dc.sh down -v`; `dc.sh up -d db broker api`; `showmigrations archive`; `dc.sh stop web worker maintenance_worker scheduler mcp api`; `dc.sh run --rm --no-deps api .venv/bin/python manage.py restore_snapshot 20261119T153334822719Z-1b70f292 --yes`; `dc.sh up -d`; `p6_drill.py verify` |
 | Browser journeys | `ui1.mjs` (Agenti/Persone/Panoramica), `ui3.mjs` (document → Condividi l'originale), `ui4.mjs mobile` (upload while api stopped), `ui5.mjs` (keyboard reset password, revoked agents) |
-| Gate 5 re-run | `cd services/api && RIPIANO_DEBUG=1 .venv/bin/pytest -q` → `372 passed, 15 skipped in 64.64s` |
+| Gate 5 re-run | `cd services/api && KAIROS_DEBUG=1 .venv/bin/pytest -q` → `372 passed, 15 skipped in 64.64s` |
 
-`dc.sh` = `docker compose -p ripiano-j3 --env-file .../jstacks/j3/stack.env "$@"`. No image was rebuilt; no other project was touched; the stack is left running. All agent grants I created are revoked (MCP answers 401 for all three tokens); the owner API token was ended by the password change.
+`dc.sh` = `docker compose -p kairos-j3 --env-file .../jstacks/j3/stack.env "$@"`. No image was rebuilt; no other project was touched; the stack is left running. All agent grants I created are revoked (MCP answers 401 for all three tokens); the owner API token was ended by the password change.
 
 ## Fixture IDs used
 
@@ -32,7 +32,7 @@
 
 **Account isolation (owner, anna, bruno).** anna gets 404 for the owner's document, its original, share link, bundle and Trash; the admin owner also gets 404 for anna's document (admins do not see members' archives). Shared *view* → read 200, edit 403, cannot create links, cannot re-share to bruno (404). Shared *edit* → edit 200, still no Trash, no links. Non-admin `GET /api/people` returns only id/username/name (needed for sharing).
 
-**CSRF / headers.** POST without `X-CSRFToken` → 403; correct token with `Origin: http://evil.example` → 403 with a translated message; no CORS headers for a foreign origin; CSP `default-src 'self' … frame-ancestors 'none'`, `X-Frame-Options: DENY`, `nosniff`, `Referrer-Policy: same-origin`, API `Cache-Control: private, no-store`. Session cookie HttpOnly + SameSite=Lax (Secure is off only because this judge stack runs `RIPIANO_DEBUG=1` on http; compose default is `0`). `/admin/` redirects to `/` at the proxy; admin login POST 403.
+**CSRF / headers.** POST without `X-CSRFToken` → 403; correct token with `Origin: http://evil.example` → 403 with a translated message; no CORS headers for a foreign origin; CSP `default-src 'self' … frame-ancestors 'none'`, `X-Frame-Options: DENY`, `nosniff`, `Referrer-Policy: same-origin`, API `Cache-Control: private, no-store`. Session cookie HttpOnly + SameSite=Lax (Secure is off only because this judge stack runs `KAIROS_DEBUG=1` on http; compose default is `0`). `/admin/` redirects to `/` at the proxy; admin login POST 403.
 
 **API tokens.** Creating one needs the password (wrong → 400). A token can read/download/edit, but is refused (403, clear message) for share links, bundles, agents, password, people, workflows, object access, backups, new tokens, sign-out, `/api/%61gents`, `/api/share-bundles/`, document email. `Bearer`/lowercase schemes → 401; token on `/mcp` → 401.
 
@@ -73,7 +73,7 @@ None.
 ### High
 
 **H1 — After the database restarts, every MCP agent request fails with HTTP 500 until the `mcp` container is restarted by hand.**
-Repro: with a working agent (`tools/list` → 200), run `docker compose -p ripiano-j3 … stop db`, then `start db` (or let PostgreSQL be OOM-killed/updated on its own). The API, workers and PWA recover by themselves; `POST /mcp` with a valid bearer token keeps answering 500 (`django.db.utils.OperationalError: the connection is closed` / `terminating connection due to administrator command` in `mcp` logs). I re-checked three times over ~4 minutes: all three agents `[500, 500, 500]`. Only restarting `mcp` (here: the restore's `up -d`) fixed it. Revoked agents still could not get in (fails closed), but every agent — the owner's main AI path per D1 — is silently down, the owner's activity log shows nothing, and Docker shows `mcp` as plain "Up".
+Repro: with a working agent (`tools/list` → 200), run `docker compose -p kairos-j3 … stop db`, then `start db` (or let PostgreSQL be OOM-killed/updated on its own). The API, workers and PWA recover by themselves; `POST /mcp` with a valid bearer token keeps answering 500 (`django.db.utils.OperationalError: the connection is closed` / `terminating connection due to administrator command` in `mcp` logs). I re-checked three times over ~4 minutes: all three agents `[500, 500, 500]`. Only restarting `mcp` (here: the restore's `up -d`) fixed it. Revoked agents still could not get in (fails closed), but every agent — the owner's main AI path per D1 — is silently down, the owner's activity log shows nothing, and Docker shows `mcp` as plain "Up".
 Cause: `services/api/archive/mcp_server.py:108-116` (`GrantVerifier.lookup`), `:129-133` (`_grant`), `:321-345` (`_list_allowed`, `_call`) run ORM queries through `sync_to_async` in a long-lived Uvicorn process without `django.db.close_old_connections()` (Django only does this around its own request cycle), so the broken connection is reused forever; `compose.yaml:134-141` gives `mcp` no healthcheck, so nothing restarts it. On a 4 GB DS923+ a PostgreSQL restart alone is realistic.
 
 ### Medium
@@ -87,7 +87,7 @@ Repro: upload `three-pages.pdf`, `barcode-batch-desktop.pdf`, `judge.png`; `dock
 - **L2 — Semantic-search warning box breaks its sentence into three columns** ("Passa a" | `pgvector/pgvector:pg17` | "prima di attivarla (vedi il README).") on desktop Agenti (`d-agents.png`, bottom).
 - **L3 — Revoked agents don't say why.** The "pre-pw" agent ended by the password change is shown only as "Revocato", while links and bundles now show "Revocato perché la password è cambiata". Same D11 cause, inconsistent explanation.
 - **L4 — `/healthz` returns `{"status":"ok"}` with the database or the broker stopped** (`services/api/archive/views.py:300-301`), so the api container stays "healthy" while every request fails with 500.
-- **L5 — Sign-in fails with HTTP 500 while the broker (Valkey) is down**, because the sign-in throttle reads the Redis cache without a fallback (`archive/throttle.py:20`); signed-in sessions keep working and their uploads are processed later. On this judge stack (`RIPIANO_DEBUG=1`) the 500 is a Django debug page; with the compose default it would be a generic 500.
+- **L5 — Sign-in fails with HTTP 500 while the broker (Valkey) is down**, because the sign-in throttle reads the Redis cache without a fallback (`archive/throttle.py:20`); signed-in sessions keep working and their uploads are processed later. On this judge stack (`KAIROS_DEBUG=1`) the 500 is a Django debug page; with the compose default it would be a generic 500.
 
 ## Single most serious finding
 

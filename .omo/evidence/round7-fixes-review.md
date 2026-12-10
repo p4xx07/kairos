@@ -2,7 +2,7 @@
 
 Scope: uncommitted changes on `codex/initial-implementation` (git diff plus untracked `migrations/0060_…`, `test_round7_fixes.py`, `e2e/judge-round7.spec.ts`), checked against the judge round 7 reports and DECISIONS D9 and D10. I read the code only. I ran:
 
-- `RIPIANO_DEBUG=1 .venv/bin/pytest -q archive/test_round7_fixes.py archive/test_round5_fixes.py archive/test_round2_language.py`: 22 passed, 6 skipped. The skipped tests need PostgreSQL, including the hyphenated-number search test.
+- `KAIROS_DEBUG=1 .venv/bin/pytest -q archive/test_round7_fixes.py archive/test_round5_fixes.py archive/test_round2_language.py`: 22 passed, 6 skipped. The skipped tests need PostgreSQL, including the hyphenated-number search test.
 - `npx tsc --noEmit`: clean.
 - A small script that calls `run_detail_to_italian` directly, with tricky inputs and worst-case inputs.
 
@@ -16,7 +16,7 @@ No high-severity findings.
 `services/api/archive/people_views.py:186-188` runs `_end_access(user)` only when the account goes from active to inactive (`if user.is_active and not body["is_active"]`). Some accounts are inactive without passing through that step:
 
 - accounts turned off before this deploy (migration 0060 does not backfill revocations);
-- accounts turned off in Django admin (`/admin/` is mounted, `ripiano/urls.py:145`, and the auth User change form edits `is_active` directly);
+- accounts turned off in Django admin (`/admin/` is mounted, `kairos/urls.py:145`, and the auth User change form edits `is_active` directly);
 - accounts turned off with a shell or SQL update.
 
 Their links and bundles keep `revoked_at = NULL`. While the account is off, only the new owner-inactive guard refuses them (`share_views.py:98-99`, `bundle_views.py:199`). When an admin turns the account back on in People, the guard passes again and every old link and bundle works again without the owner choosing to share anything. D9 says turning the account on "does not revive them silently". `test_round7_fixes.py:89` sets up exactly this state (`update(is_active=False)`) but never turns the account back on, so the gap is untested.
@@ -32,7 +32,7 @@ The same gap already exists for API tokens and agent grants (judge round 5, M2).
 ## Low
 
 ### L1. A bundle revoked with the account keeps its ZIP on disk for up to an hour
-`people_views.py:148` revokes bundles with a queryset `.update()`. When the owner revokes a bundle (`bundle_views.py:183-186`), `remove_bundle_files` is called on commit. Here it is not, so the ZIP of the owner's documents stays in MEDIA_ROOT until the hourly `expire-share-bundles` beat (`ripiano/celery.py:56-58`, `bundle_views.expire_bundles`). Nothing serves the ZIP during that time, because the link view refuses the bundle. The issue is data at rest and is inconsistent with a manual revoke.
+`people_views.py:148` revokes bundles with a queryset `.update()`. When the owner revokes a bundle (`bundle_views.py:183-186`), `remove_bundle_files` is called on commit. Here it is not, so the ZIP of the owner's documents stays in MEDIA_ROOT until the hourly `expire-share-bundles` beat (`kairos/celery.py:56-58`, `bundle_views.expire_bundles`). Nothing serves the ZIP during that time, because the link view refuses the bundle. The issue is data at rest and is inconsistent with a manual revoke.
 
 Fix: collect the bundles and call `transaction.on_commit(lambda: remove_bundle_files(bundles))`, as `bundle_views.py:77-79` already does.
 
@@ -91,7 +91,7 @@ The grant is deleted only after all of these pass. Plain revoke (without `forget
 - It triggers only for an unsafe request that gets a 403 and either sent no token or received the exact CSRF-failure message. That message comes only from `CSRF_FAILURE_VIEW` (`security_views.py:15-25`), which Django calls before the view runs. The app has no `csrf_exempt` views, so the first attempt cannot have had side effects.
 - It retries at most once (`csrfRetried`), so it cannot loop.
 - Re-sending a `FormData` or string body is valid.
-- Uploads carry `X-Ripiano-Scan-ID`, so even a later queue resend is deduplicated.
+- Uploads carry `X-Kairos-Scan-ID`, so even a later queue resend is deduplicated.
 - `isRetryable(403, csrfFailed)` keeps a file only for a CSRF 403. Any other 403 is still treated as a refusal.
 
 **`stickerCodeFrom` (PhysicalPanel).**

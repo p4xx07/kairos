@@ -29,10 +29,10 @@ The PWA uses semantic search, fieldset, radios, shared buttons, and design token
 
 ## Evidence reproduced
 
-- `RIPIANO_DEBUG=1 ./.venv/bin/pytest archive/test_versions.py -q`: **9 passed**.
-- `RIPIANO_DEBUG=1 ./.venv/bin/pytest -q`: **175 passed, 7 skipped**.
-- `RIPIANO_DEBUG=1 ./.venv/bin/python manage.py check`: no issues.
-- `RIPIANO_DEBUG=1 ./.venv/bin/python manage.py makemigrations --check --dry-run`: no changes.
+- `KAIROS_DEBUG=1 ./.venv/bin/pytest archive/test_versions.py -q`: **9 passed**.
+- `KAIROS_DEBUG=1 ./.venv/bin/pytest -q`: **175 passed, 7 skipped**.
+- `KAIROS_DEBUG=1 ./.venv/bin/python manage.py check`: no issues.
+- `KAIROS_DEBUG=1 ./.venv/bin/python manage.py makemigrations --check --dry-run`: no changes.
 - `npm run build`: production PWA build passed.
 - `git diff --check`: passed.
 - Final browser evidence after the wording change: desktop and mobile journeys passed **2/2** and assert source-stale recovery, page-editor preservation, target current bytes, previous-version download bytes, source bytes, and source version independence. The temporary account and its files were removed afterward.
@@ -44,7 +44,7 @@ The PWA uses semantic search, fieldset, radios, shared buttons, and design token
 - `services/api/archive/version_views.py`
 - `services/api/archive/test_versions.py`
 - `services/api/archive/views.py`
-- `services/api/ripiano/urls.py`
+- `services/api/kairos/urls.py`
 - `apps/web/src/PagesPanel.tsx`
 - `apps/web/src/style.css`
 - `apps/web/src/api.ts`

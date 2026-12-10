@@ -1,6 +1,6 @@
 # Judge 1 — round 11 report
 
-- Candidate: `1c823549b93d3d9f8a65866d2e2d26e192e1df5e` (branch `codex/initial-implementation`; HEAD `5925b9a` adds evidence files only). Running build: my own stack `ripiano-j1`, http://localhost:18101, built from the candidate and empty at start.
+- Candidate: `1c823549b93d3d9f8a65866d2e2d26e192e1df5e` (branch `codex/initial-implementation`; HEAD `5925b9a` adds evidence files only). Running build: my own stack `kairos-j1`, http://localhost:18101, built from the candidate and empty at start.
 - Date: 2026-11-20 (09:30–10:15 CET).
 - Browser: Playwright 1.64.1 (`npx playwright --version`), Google Chrome 157.0.8103.79 (channel `chrome`, headless). Desktop 1440x900; mobile emulation 390x844 `isMobile`, `hasTouch`, DSF 3. Languages en-GB and it-IT (plus the machine's device language, which is Italian).
 - Accessibility: no screen reader installed; Playwright `locator.ariaSnapshot()` was used as the stand-in.
@@ -12,18 +12,18 @@
 All scripts are Node ESM files in my scratch folder. I ran them from `apps/web` with `node <script>`, which loads `@playwright/test` through `createRequire`.
 - `02-setup.mjs`: first-run setup through the UI (setup key read from the env file; owner password generated with `openssl rand` and kept only in scratch).
 - `04-upload-batch.mjs`: desktop "Browse files" batch upload. `08-mobile-upload.mjs`: mobile "Take a photo" (`capture=environment`), "Choose from photos", and "Browse files".
-- Watched folder: `docker compose -p ripiano-j1 --env-file …/j1/stack.env exec -T maintenance_worker sh -c 'cat > /consume/…'` with `office-slides.pptx` (in a subfolder) and `outlook-notice.msg`.
+- Watched folder: `docker compose -p kairos-j1 --env-file …/j1/stack.env exec -T maintenance_worker sh -c 'cat > /consume/…'` with `office-slides.pptx` (in a subfolder) and `outlook-notice.msg`.
 - `07-file.mjs`: manual filing in the document dialog. `09-suggest.mjs` and `10-correct.mjs`: suggestions, and correcting them in one screen on mobile.
 - `12-search.mjs`: 22 Library queries. `14-paper.mjs`, `15-label-move.mjs`, `16-move.mjs`, `17-label2.mjs`, `18-camscan.mjs`: locations, sticker, label print, move, reprint, then the camera scan. For the scan, the reprinted label was turned into a fake camera feed with `ffmpeg … label2.y4m` and Chrome's `--use-file-for-fake-video-capture`, and the in-app "Scan with camera" read it.
 - `19-agents.mjs`, `mcp.mjs` (MCP Streamable HTTP client), `20-revoke.mjs`, `34-revokeB.mjs`: two agents, their tool lists, tool calls, the audit log, and revocation. `21-person.mjs`, `22-workflow.mjs`, `27-share.mjs`: a family account, the D12 agent-started workflow hold-back, and document sharing.
 - `23-keyboard.mjs`, `24-focus-return.mjs`, `11-tour.mjs` (every screen, desktop in English and mobile in Italian, with console errors and horizontal overflow recorded), `31-italian.mjs`, `29-paths.mjs`, `32-overlap.mjs`, `33-font.mjs`, `30-edge.mjs` (mixed-validity batch and edit conflict).
 - Reliability:
-  - `docker compose -p ripiano-j1 … kill worker` mid-split, then `start worker`.
+  - `docker compose -p kairos-j1 … kill worker` mid-split, then `start worker`.
   - `stop api` during a browser upload (`26-offline-upload.mjs` phases A and B, with a persistent browser profile and a page reload), then `start api`.
   - `stop broker` / `start broker`, and `restart db`.
   - `28-backup.mjs` (Back up now) twice, the second with the worker killed mid-split.
   - Then the drill from docs/BACKUP_RESTORE.md: `down -v` → `up -d db broker api` → `stop web worker maintenance_worker scheduler mcp api` → `run --rm --no-deps api .venv/bin/python manage.py restore_snapshot 20261120T090740167388Z-99af7a87 --yes` → `up -d`. I compared the state before and after with `state.mjs`.
-- `cd services/api && RIPIANO_DEBUG=1 .venv/bin/pytest -q -p no:cacheprovider` → `438 passed, 17 skipped in 76.28s`.
+- `cd services/api && KAIROS_DEBUG=1 .venv/bin/pytest -q -p no:cacheprovider` → `438 passed, 17 skipped in 76.28s`.
 - Not exercised because permission was denied: plain `curl` to the stack. I made the same HTTP calls with Playwright's `request` context instead, which the brief also allows.
 
 ## Scores
@@ -70,7 +70,7 @@ No severe or high findings.
 - Why it matters: USER_GUIDE says dialogs "return it afterwards".
 
 **L2. Nothing warns the owner when the OCR worker is not running.**
-- Repro: `docker compose -p ripiano-j1 kill worker` while a scan is processing.
+- Repro: `docker compose -p kairos-j1 kill worker` while a scan is processing.
 - What happens: Overview says the document "was interrupted and will be tried again by itself" (`11-overview-worker-down.png`), but with no worker nothing ever runs. `/healthz` checks only the database and broker. The only hint is "Background queues: 9 OCR" for 3 waiting documents, and that number does not match.
 - Mitigating: Compose restarts crashed containers. I killed it by hand, which Docker does not restart.
 

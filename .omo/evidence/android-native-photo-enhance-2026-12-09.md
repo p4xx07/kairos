@@ -2,7 +2,7 @@
 
 ## Scope
 
-Owner request: photos received via **Share → Ripiano** and the **Photos** picker should be cropped to the page and made high-contrast like phone scanner apps. Before this slice `SharedImport.kt` placed images unchanged into a PDF. The ML Kit **Scan** flow (`SCANNER_MODE_FULL`, own crop and filters) is unchanged.
+Owner request: photos received via **Share → Kairos** and the **Photos** picker should be cropped to the page and made high-contrast like phone scanner apps. Before this slice `SharedImport.kt` placed images unchanged into a PDF. The ML Kit **Scan** flow (`SCANNER_MODE_FULL`, own crop and filters) is unchanged.
 
 New files: `NativeEnhance.kt` (filters, preference store, page detection, homography warp), `NativePdfWriter.kt` (streaming image PDF writer), `NativePhotoReview.kt` (review controller and Compose screen), `NativeEnhanceTest.kt`. `SharedImport.kt` gains review staging, recovery, cancel, and send; `NativeActivity.kt` routes image shares and picked photos to the review and renders the screen over any other screen (no server needed). Strings in English and Italian. All colours come from the theme (`Tone`). No backend change, no new dependency (pure Kotlin on `Bitmap`/`IntArray`; no OpenCV).
 
@@ -16,7 +16,7 @@ New files: `NativeEnhance.kt` (filters, preference store, page detection, homogr
 
 **Durability**: received images are copied (fsync) to `files/photo-review/<id>.staging/`, then `meta.json` (origin, account, name, type, page count) is written and the folder renamed to `<id>`; nothing is reported queued and nothing is uploaded yet. `<id>` becomes the queued file's UUID, which `NativeApi.upload` uses as the idempotency key, so one review gives exactly one document. Send writes `<id>__name.pdf.part` into the existing pending folder for that server/account, then a durable `sent` marker, renames the part into the queue, and deletes the review folder. A restart after the marker completes the rename instead of reopening the review; before it, the review reopens. Cancel (button or system back), also during processing (checked between pages and just before the marker), deletes the part and the review folder. Image work runs on one process-wide thread, so a Send started by a destroyed activity finishes before a new activity looks at the same session. On start or recreation the oldest waiting review reopens; a share that arrives while another review is open waits its turn. Upload success is still only reported after the API accepts the file (unchanged `retryShared`). Single shared PDFs skip the review and keep the old path.
 
-**Screen**: title and help, large preview of the selected page, thumbnail strip (tab role, page x of n descriptions) for several pages, filter chips (48 dp) that apply to all pages, **Auto-crop** switch row (toggleable, switch role), preparing/progress text with a progress bar while sending, Cancel and Send. The filter and crop choice persist in SharedPreferences (`ripiano.photo_enhance`; default Enhanced + auto-crop on).
+**Screen**: title and help, large preview of the selected page, thumbnail strip (tab role, page x of n descriptions) for several pages, filter chips (48 dp) that apply to all pages, **Auto-crop** switch row (toggleable, switch role), preparing/progress text with a progress bar while sending, Cancel and Send. The filter and crop choice persist in SharedPreferences (`kairos.photo_enhance`; default Enhanced + auto-crop on).
 
 ## Tests
 

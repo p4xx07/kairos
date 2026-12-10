@@ -41,7 +41,7 @@ The slice satisfies the scoped outcome. The Overview control is optional and doe
 
 ## Independently reproduced evidence
 
-- `RIPIANO_DEBUG=1 .venv/bin/pytest archive/test_archive.py -q`: **29 passed**.
+- `KAIROS_DEBUG=1 .venv/bin/pytest archive/test_archive.py -q`: **29 passed**.
 - `npm run build`: **passed**, including TypeScript and Vite PWA production output.
 - `manage.py check`: **passed**.
 - `manage.py makemigrations --check --dry-run`: **No changes detected**.

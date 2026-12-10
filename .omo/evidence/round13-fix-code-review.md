@@ -58,7 +58,7 @@ None.
 
 ## Correctness and scope
 
-The email filter is limited to the two MIME types Ripiano renders as mail. It
+The email filter is limited to the two MIME types Kairos renders as mail. It
 removes display-only recipient/date/attachment header values and email addresses
 from the first header block, while retaining sender, subject, and body evidence.
 The regression covers both PDF text layouts produced by the email renderer,

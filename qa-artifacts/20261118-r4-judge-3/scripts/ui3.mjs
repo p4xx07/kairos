@@ -1,6 +1,6 @@
-import { chromium } from "/Users/debotta/dbrepos/ripiano/apps/web/node_modules/@playwright/test/index.mjs";
+import { chromium } from "apps/web/node_modules/@playwright/test/index.mjs";
 import fs from "node:fs";import { PW } from "./lib.mjs";
-const SHOT="/Users/debotta/dbrepos/ripiano/qa-artifacts/20261118-r4-judge-3/";const P=JSON.parse(fs.readFileSync("phys.json"));
+const SHOT="qa-artifacts/20261118-r4-judge-3/";const P=JSON.parse(fs.readFileSync("phys.json"));
 const browser=await chromium.launch({channel:"chrome"});
 for(const [tag,opts] of [["desktop",{viewport:{width:1440,height:900},locale:"en-US"}],["mobile",{viewport:{width:390,height:844},isMobile:true,hasTouch:true,deviceScaleFactor:2,locale:"en-US"}]]){
  const ctx=await browser.newContext(opts);const page=await ctx.newPage();const errs=[];page.on("pageerror",e=>errs.push(String(e)));

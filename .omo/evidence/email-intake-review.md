@@ -12,7 +12,7 @@ An independent read-only reviewer covered code, security, and UX, and returned *
 | MEDIUM | Filing was not atomic with document creation; a crash lost it; a phrase rule could later remove an email tag. | The document and its filing are written in one transaction, and OCR is queued with `on_commit(robust=True)`. When a message is seen again, missing filing and email origin are repaired. Tags that phrase rules had set to `RULE` are changed to `SOURCE`. Tested. |
 | LOW | Distinct network errors allowed internal port probing. | All network failures share one message. Sign-in failure stays distinct, because people need it. Hosts on the local network stay allowed, because local IMAP is a supported use. |
 | LOW | Unencrypted connections had no warning. | The UI shows a warning when security is "None". |
-| LOW | Key rotation, invalid keys, OAuth wording. | `RIPIANO_MAIL_KEY` accepts a comma-separated list (MultiFernet: the first key encrypts, older keys still decrypt). An invalid key gives a clear message. Wording differs for password and OAuth accounts. |
+| LOW | Key rotation, invalid keys, OAuth wording. | `KAIROS_MAIL_KEY` accepts a comma-separated list (MultiFernet: the first key encrypts, older keys still decrypt). An invalid key gives a clear message. Wording differs for password and OAuth accounts. |
 | LOW | A PATCH could write back a stale rotated refresh token. | A PATCH saves only the fields it changes, and the secret only when a new one is entered. |
 | LOW | Outlook `preferred_username` might be a UPN. | Accepted: the `email` claim is preferred and the scope requests it. |
 | LOW | The OAuth redirect showed arbitrary text from the URL. | The callback sends fixed error codes, and the client maps them to fixed text. |

@@ -13,7 +13,7 @@ const ppl = await iso.req("GET","/api/people"); out.peopleKeys = Object.keys(ppl
 const s = await iso.req("GET", "/api/documents?q=office-letter"); out.searchOwn = s.data.documents?.length;
 const sv = await iso.req("GET", "/api/documents?view=shared"); out.sharedBefore = sv.data.documents?.length;
 // MCP: try judge3 grant A against iso? n/a. Version from other's doc: iso uploads own doc then tries from-document with judge3 doc as source
-const fd = new FormData(); fd.append("document", new Blob([fs.readFileSync("/Users/debotta/dbrepos/ripiano/apps/web/e2e/fixtures/judge.png")]), "iso-judge.png");
+const fd = new FormData(); fd.append("document", new Blob([fs.readFileSync("apps/web/e2e/fixtures/judge.png")]), "iso-judge.png");
 const up = await iso.req("POST","/api/documents", fd); const isoDoc = up.data.id; out.isoUpload = up.status;
 out.isoDocFromOwner = (await own.req("GET", `/api/documents/${isoDoc}`)).status; // admin can't read member doc?
 const vf = await iso.req("POST", `/api/documents/${isoDoc}/versions/from-document`, {source_id: D, document_id: D, source_document_id: D}); out.versionSteal = vf.status + " " + JSON.stringify(vf.data).slice(0,150);

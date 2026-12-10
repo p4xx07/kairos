@@ -7,7 +7,7 @@ Uncommitted changes after `21ede7f`: a per-owner, case-insensitive barcode value
 ## Evidence independently checked
 
 - `git diff --check`: clean.
-- Focused backend suite: `RIPIANO_DEBUG=1 .venv/bin/pytest archive/test_barcodes.py archive/test_classification.py -q` — **19 passed, 6 skipped**. The skips require zbar, unavailable on the macOS environment.
+- Focused backend suite: `KAIROS_DEBUG=1 .venv/bin/pytest archive/test_barcodes.py archive/test_classification.py -q` — **19 passed, 6 skipped**. The skips require zbar, unavailable on the macOS environment.
 - Django check and migration drift check — **passed**.
 - Examined the executor's current worktree evidence: full API suite **173 passed, 7 skipped**, production PWA build passed, and the desktop/mobile Playwright journey exercised the Linux Docker worker with real QR PDFs.
 - Inspected migration `0038`, the API route and generated-schema mechanism, model/export mechanism, scanner, task, label response, PWA type/UI, tests, and current desktop/mobile captures.
@@ -36,9 +36,9 @@ None.
 
 ## Assessment
 
-The model and migration preserve a blank default for existing archives and enforce owner-local, case-insensitive uniqueness only for nonblank values ([models.py](/Users/debotta/dbrepos/ripiano/services/api/archive/models.py:214), [0038_tag_barcode_value_tag_unique_tag_barcode_owner_ci.py](/Users/debotta/dbrepos/ripiano/services/api/archive/migrations/0038_tag_barcode_value_tag_unique_tag_barcode_owner_ci.py:1)). API validation keeps control codes out of the configurable mapping and exposes only owner-scoped values ([metadata_views.py](/Users/debotta/dbrepos/ripiano/services/api/archive/metadata_views.py:63), [metadata_views.py](/Users/debotta/dbrepos/ripiano/services/api/archive/metadata_views.py:482)). Escaping plus a restrictive CSP protect the printable label.
+The model and migration preserve a blank default for existing archives and enforce owner-local, case-insensitive uniqueness only for nonblank values ([models.py](services/api/archive/models.py:214), [0038_tag_barcode_value_tag_unique_tag_barcode_owner_ci.py](services/api/archive/migrations/0038_tag_barcode_value_tag_unique_tag_barcode_owner_ci.py:1)). API validation keeps control codes out of the configurable mapping and exposes only owner-scoped values ([metadata_views.py](services/api/archive/metadata_views.py:63), [metadata_views.py](services/api/archive/metadata_views.py:482)). Escaping plus a restrictive CSP protect the printable label.
 
-The worker only queries mapped tags belonging to the document owner, adds the tag with `source` origin, and honors a prior TagOverride ([tasks.py](/Users/debotta/dbrepos/ripiano/services/api/archive/tasks.py:425)). It bounds raw decoded non-control values and avoids loading all account tags per document ([barcodes.py](/Users/debotta/dbrepos/ripiano/services/api/archive/barcodes.py:44)). The tests cover reserved-value validation, owner isolation, label access and escaping, automatic mapping, real decode coverage where zbar is available, manual suppression, and the user-facing journey.
+The worker only queries mapped tags belonging to the document owner, adds the tag with `source` origin, and honors a prior TagOverride ([tasks.py](services/api/archive/tasks.py:425)). It bounds raw decoded non-control values and avoids loading all account tags per document ([barcodes.py](services/api/archive/barcodes.py:44)). The tests cover reserved-value validation, owner isolation, label access and escaping, automatic mapping, real decode coverage where zbar is available, manual suppression, and the user-facing journey.
 
 **Scoped score:** 9.7 / 10.
 

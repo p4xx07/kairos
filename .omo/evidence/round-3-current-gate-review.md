@@ -6,7 +6,7 @@
 
 ## Original intent
 
-Run Ripiano's documented judge system until the application earns a defensible 9.5/10 release score, while applying owner decision D7: real phone installs/capture, real Telegram/cloud accounts, and DS923+ checks remain owner-side checks and do not lower local judge scores.
+Run Kairos's documented judge system until the application earns a defensible 9.5/10 release score, while applying owner decision D7: real phone installs/capture, real Telegram/cloud accounts, and DS923+ checks remain owner-side checks and do not lower local judge scores.
 
 ## Desired outcome
 
@@ -64,7 +64,7 @@ The available round-three evidence does not establish the desired outcome. Judge
 - `qa-artifacts/20261118-r3-judge-{1,2,3}/`
 - Current `git diff`, including API, migration, PWA, CSS, and regression tests
 - Fresh `git diff --check`
-- Fresh `RIPIANO_DEBUG=1 .venv/bin/python manage.py makemigrations --check --dry-run`
+- Fresh `KAIROS_DEBUG=1 .venv/bin/python manage.py makemigrations --check --dry-run`
 
 ## Exact evidence gaps before the next release-score run
 

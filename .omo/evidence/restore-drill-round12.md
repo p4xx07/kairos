@@ -2,16 +2,16 @@
 
 Candidate: 71315f4531f0ef02d0205aa77bfdce0019c9c127 (`71315f4`), clean working tree. New since round 11: migration `archive:0065_worker_heartbeat_queued_at` (worker heartbeat, queue mark), and healthchecks on `worker` and `maintenance_worker`. As in round 11, the restored snapshot was taken **with the OCR worker killed in the middle of a split**.
 
-Local Docker Desktop on macOS; two separate Compose projects with their own empty named volumes (`ripiano-drill-src` on port 18091, `ripiano-drill-dst` on port 18092), each built from this commit, and a fresh shared bind-mounted backup folder (`drill/backup12`, used by no earlier round). Scripts: the drill client of rounds 8–10 (`client.py`, commands `setup` and `verify`), a new `interrupt.py` (upload, kill the worker, back up), and `check12.py` (`check10.py` with this snapshot's name and the 0064 and 0065 lines). Passwords and the setup key were read from the env files or generated at run time and are not recorded here.
+Local Docker Desktop on macOS; two separate Compose projects with their own empty named volumes (`kairos-drill-src` on port 18091, `kairos-drill-dst` on port 18092), each built from this commit, and a fresh shared bind-mounted backup folder (`drill/backup12`, used by no earlier round). Scripts: the drill client of rounds 8–10 (`client.py`, commands `setup` and `verify`), a new `interrupt.py` (upload, kill the worker, back up), and `check12.py` (`check10.py` with this snapshot's name and the 0064 and 0065 lines). Passwords and the setup key were read from the env files or generated at run time and are not recorded here.
 
 ## Procedure and results
 
-1. **Fresh install (source):** `docker compose -p ripiano-drill-src --env-file src12.env up -d --build` on empty volumes; api healthy. Owner created through `POST /api/setup` with the setup key.
+1. **Fresh install (source):** `docker compose -p kairos-drill-src --env-file src12.env up -d --build` on empty volumes; api healthy. Owner created through `POST /api/setup` with the setup key.
 2. **Upload / OCR / search:** `three-pages.pdf`, `judge.png`, `office-letter.docx`, `email-notice.eml` → `statuses ['ready', 'ready', 'ready', 'ready']`. One document retitled "Drill lease" and tagged "Drill tag".
 3. **Physical archive:** location "Drill shelf" with nested "Drill box"; a paper copy of "Drill lease" placed in the box (sticker `R-EFRXR2YY`).
 4. **Agent grants:** two MCP grants created (each confirmed with the owner's password); one revoked → `before backup: mcp active 200 revoked 401`.
 5. **First backup:** `backup complete (first backup, not restored)`.
-6. **Backup with the worker killed (new):** `asn-batch-mobile.pdf` uploaded; once it reported `processing`, one more second, then `docker compose -p ripiano-drill-src kill worker`; then `POST /api/backups`:
+6. **Backup with the worker killed (new):** `asn-batch-mobile.pdf` uploaded; once it reported `processing`, one more second, then `docker compose -p kairos-drill-src kill worker`; then `POST /api/backups`:
 
    ```
    status before kill: processing
@@ -25,7 +25,7 @@ Local Docker Desktop on macOS; two separate Compose projects with their own empt
    - `manifest.json` SHA-256 `e7352bdef477a4df7844cbe67a2ee855156fef632511dbdbfc392c6e127c083b`
    - Source stack then removed (`down -v`) before the target was built and started.
 7. **Restore into an empty stack (target)** as in docs/BACKUP_RESTORE.md:
-   - `docker compose -p ripiano-drill-dst --env-file dst12.env build`
+   - `docker compose -p kairos-drill-dst --env-file dst12.env build`
    - `up -d db broker api` → api healthy; `showmigrations archive` ends with `[X] 0062 … [X] 0063 … [X] 0064 … [X] 0065_worker_heartbeat_queued_at`; `users 0 documents 0`
    - `stop web worker maintenance_worker scheduler mcp api`
    - `run --rm --no-deps api .venv/bin/python manage.py restore_snapshot 20261120T101022109306Z-a58bfa65 --yes` → `Snapshot restored. Restart the application services.` (exit 0)
@@ -61,7 +61,7 @@ Local Docker Desktop on macOS; two separate Compose projects with their own empt
     ```
 
     The `MISMATCH` line is expected for this snapshot, not a restore defect: the check compares database documents with archive copies, and the interrupted document had no archive copy yet when the backup ran. By the time the check ran, the restored worker had split it, so the database held 7 rows (the 4 fixtures, the split source, which the library hides, and its 2 parts). `d46e1068f71f5fa1` is `asn-batch-mobile.pdf`; the other two new hashes are its part files.
-11. **Health after the restore**, `docker compose -p ripiano-drill-dst ps -a`: api, broker, converter, db, mcp, maintenance_worker, worker `running healthy` (the two workers have a healthcheck from this round); scheduler and web running (no healthcheck defined). Endpoints:
+11. **Health after the restore**, `docker compose -p kairos-drill-dst ps -a`: api, broker, converter, db, mcp, maintenance_worker, worker `running healthy` (the two workers have a healthcheck from this round); scheduler and web running (no healthcheck defined). Endpoints:
 
     ```
     /healthz 200 {"status": "ok", "database": "ok", "broker": "ok"}   (inside api)

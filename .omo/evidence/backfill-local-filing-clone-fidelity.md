@@ -37,6 +37,6 @@ None. The final desktop and mobile captures show the live Library surface after 
 
 `recommendation`: **APPROVE**
 
-Scoped design-system score: **9.6/10**. The control is a real extension of Ripiano's existing bulk interface, not a separately styled or screenshot-driven surface. Final desktop/mobile captures confirm that the shared layout wraps cleanly, preserves touch-sized controls, and communicates the result without a modal or blocking interruption.
+Scoped design-system score: **9.6/10**. The control is a real extension of Kairos's existing bulk interface, not a separately styled or screenshot-driven surface. Final desktop/mobile captures confirm that the shared layout wraps cleanly, preserves touch-sized controls, and communicates the result without a modal or blocking interruption.
 
 `blockers`: None.

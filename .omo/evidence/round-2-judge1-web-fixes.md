@@ -57,7 +57,7 @@ At 570px or narrower:
 ## M3: offline Library. Done.
 - `loadDocuments` treats a network failure (status 0) or 502–504 as "unreachable".
   - If a list was already loaded, it keeps the documents, the counts, and the cursor.
-  - It shows a `role=status` notice: "You're offline or Ripiano can't be reached. Showing the documents loaded at HH:MM; searching and changes need a connection.", with **Retry**.
+  - It shows a `role=status` notice: "You're offline or Kairos can't be reached. Showing the documents loaded at HH:MM; searching and changes need a connection.", with **Retry**.
 - Coming back online (`online` event), Retry, or Refresh reloads the list, and the notice disappears.
 - Other errors, or no list loaded yet:
   - the existing error with Retry is shown;
@@ -71,7 +71,7 @@ At 570px or narrower:
 - **Create a tag** in the document dialog posts `{name}` to `/api/tags`, adds the tag to the picker, ticks it, focuses its checkbox, and announces "…Save changes to keep it…". Enter in the name field creates the tag and does not submit the form.
 - Each learned suggestion now has a × button: "Dismiss suggestion “Add tag: X”".
   - **The API cannot store a dismissal** (`filing-suggestions` is GET-only, and nothing in `learning_views.py` does it).
-  - So the dismissal is kept per document, suggestion kind, and item in `sessionStorage` (`ripiano.dismissedSuggestions`), wrapped in try/catch, with an in-memory fallback.
+  - So the dismissal is kept per document, suggestion kind, and item in `sessionStorage` (`kairos.dismissedSuggestions`), wrapped in try/catch, with an in-memory fallback.
   - It lasts for this browser session only; `USER_GUIDE.md` says so. A persistent "reject" belongs to `services/api`.
 - The accept buttons' accessible names are unchanged, so `filing-suggestions.spec.ts` still matches.
 

@@ -19,7 +19,7 @@ Reviewed commits: `98c8e9d` and `5016572` on `codex/initial-implementation`.
 Independent verification run:
 
 ```text
-RIPIANO_DEBUG=1 uv run pytest -q \
+KAIROS_DEBUG=1 uv run pytest -q \
   archive/test_archive.py::test_bulk_ocr_retries_failures_and_rebuilds_ready_documents_without_crossing_owners \
   archive/test_archive.py::test_bulk_ocr_pending_work_survives_an_unavailable_queue \
   archive/test_trash.py::test_bulk_trash_and_restore_are_atomic_owner_scoped_and_preserve_links

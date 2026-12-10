@@ -6,11 +6,11 @@ The uncommitted change adds `POST /api/documents/bulk-learned-filing` and a Libr
 
 ## Independent verification
 
-- `RIPIANO_DEBUG=1 ./.venv/bin/pytest archive/test_learning.py -q` — **7 passed**.
+- `KAIROS_DEBUG=1 ./.venv/bin/pytest archive/test_learning.py -q` — **7 passed**.
 - `npm run build` in `apps/web` — passed.
 - `git diff --check` — passed.
-- `RIPIANO_DEBUG=1 ./.venv/bin/python manage.py check` — no issues.
-- `RIPIANO_DEBUG=1 ./.venv/bin/python manage.py makemigrations --check --dry-run` — no changes detected.
+- `KAIROS_DEBUG=1 ./.venv/bin/python manage.py check` — no issues.
+- `KAIROS_DEBUG=1 ./.venv/bin/python manage.py makemigrations --check --dry-run` — no changes detected.
 
 ## Findings
 

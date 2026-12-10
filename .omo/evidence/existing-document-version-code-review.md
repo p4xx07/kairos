@@ -4,8 +4,8 @@ Scope reviewed: the uncommitted version-copy API, PWA picker, API shape, docs, f
 
 Final review evidence inspected:
 
-- `RIPIANO_DEBUG=1 ./.venv/bin/pytest archive/test_versions.py -q`: 9 passed (re-run in this review)
-- `RIPIANO_DEBUG=1 ./.venv/bin/python manage.py check`: passed (re-run in this review)
+- `KAIROS_DEBUG=1 ./.venv/bin/pytest archive/test_versions.py -q`: 9 passed (re-run in this review)
+- `KAIROS_DEBUG=1 ./.venv/bin/python manage.py check`: passed (re-run in this review)
 - `npm run build`: passed (re-run in this review)
 - Desktop and mobile browser journeys: 2/2 passed, reported by the executor; the added browser assertion was inspected here.
 

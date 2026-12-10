@@ -6,7 +6,7 @@ Uncommitted extension of `agents/local_classifier` allowing an optional local Ol
 
 ## Independent verification
 
-- `RIPIANO_DEBUG=1 ./.venv/bin/pytest archive/test_agents.py -q` — **5 passed**.
+- `KAIROS_DEBUG=1 ./.venv/bin/pytest archive/test_agents.py -q` — **5 passed**.
 - `uv run python -m unittest -q test_classify.py` — **6 passed**.
 - `git diff --check` — passed.
 - Inspected the worker's live MCP contract, locked filing setter, state persistence, and existing agent permission tests.

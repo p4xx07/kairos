@@ -10,11 +10,11 @@ The required `remove-ai-slops` and `programming` skill files were not available 
 
 ## Evidence independently inspected
 
-- `RIPIANO_DEBUG=1 uv run pytest -q archive/test_retention.py archive/test_purge.py` — **6 passed**.
-- `RIPIANO_DEBUG=1 uv run python manage.py makemigrations --check --dry-run` — **No changes detected**.
-- `RIPIANO_DEBUG=1 uv run pytest -q archive/test_retention.py` — **2 passed**.
-- `RIPIANO_DEBUG=1 uv run python manage.py check` — **no issues**.
-- Code review confirmed cleanup reaches `purge_document`, whose shared backup-media lock at `archive/tasks.py:121` serializes live-file removal with snapshots. The daily task is routed to the maintenance queue in `ripiano/settings.py:107` and scheduled in `ripiano/celery.py:22-25`.
+- `KAIROS_DEBUG=1 uv run pytest -q archive/test_retention.py archive/test_purge.py` — **6 passed**.
+- `KAIROS_DEBUG=1 uv run python manage.py makemigrations --check --dry-run` — **No changes detected**.
+- `KAIROS_DEBUG=1 uv run pytest -q archive/test_retention.py` — **2 passed**.
+- `KAIROS_DEBUG=1 uv run python manage.py check` — **no issues**.
+- Code review confirmed cleanup reaches `purge_document`, whose shared backup-media lock at `archive/tasks.py:121` serializes live-file removal with snapshots. The daily task is routed to the maintenance queue in `kairos/settings.py:107` and scheduled in `kairos/celery.py:22-25`.
 
 ## Findings
 

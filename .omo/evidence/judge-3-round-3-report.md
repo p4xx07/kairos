@@ -37,7 +37,7 @@ All scripts are in `scripts.tar`. API scripts were run as `node <script>`; brows
 | `b8.mjs` (`d`, `m`), `b9.mjs` | Offline upload, offline reload, lost response, 503, ended session, sign-out with waiting files |
 | `b10`–`b13.mjs` | Keyboard-only use, focus return, shortcuts, API token and backup screens, tag deletion, mobile camera/gallery/document dialog in Italian |
 
-Unit tests: `cd services/api && RIPIANO_DEBUG=1 .venv/bin/pytest -q -p no:cacheprovider -x` on the candidate code: all passed, 13 skipped (318 collected).
+Unit tests: `cd services/api && KAIROS_DEBUG=1 .venv/bin/pytest -q -p no:cacheprovider -x` on the candidate code: all passed, 13 skipped (318 collected).
 
 Fixtures used: `three-pages.pdf`, `judge.png`, `office-letter.docx`, `office-sheet.xlsx`, `email-notice.eml`, `outlook-notice.msg`, `barcode-batch-desktop.pdf`, `tag-barcode-desktop.pdf`.
 
@@ -69,7 +69,7 @@ Fixtures used: `three-pages.pdf`, `judge.png`, `office-letter.docx`, `office-she
 | 1. Parity rows have scenarios | Not verified row by row in this review; the rows I exercised (upload, formats, OCR, search, tags, paper copies, sharing, API tokens, agents, backup, Italian, shortcuts) work |
 | 2. Install, upload/OCR/search, backup, clean restore | Partly demonstrated. Backup creation shown live. `.omo/evidence/restore-drill-20261118.md` is credible for originals and tags, but it ran on `f2b9416`, not this candidate, and by its own statement did not check locations or revoked grants |
 | 3. Real devices | Out of scope by owner decision (D7): installed iOS/Android PWA, native Android capture, real Telegram/Google/Microsoft/Dropbox accounts, DS923+ checks |
-| 4. Security review | Demonstrated for account and agent isolation, token revocation, CSRF, upload validation, and no transfer of content to a model provider by Ripiano itself. Sign-in throttling was read in code only (the per-address limit is shared by all judges on this stack) |
+| 4. Security review | Demonstrated for account and agent isolation, token revocation, CSRF, upload validation, and no transfer of content to a model provider by Kairos itself. Sign-in throttling was read in code only (the per-address limit is shared by all judges on this stack) |
 | 5. Tests, builds, journeys, migrations | Unit/API tests pass on the candidate. Production builds, the e2e suite, and deployment checks were not rerun by me |
 
 ## Findings

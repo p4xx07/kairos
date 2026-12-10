@@ -7,7 +7,7 @@ The separate Compose detail screen offers Save original and, when an archive ver
 ## Verification
 
 - After removing local test trust configuration, `JAVA_HOME=/opt/homebrew/opt/openjdk@17/libexec/openjdk.jdk/Contents/Home ANDROID_HOME=/Users/debotta/Library/Android/sdk ./gradlew :app:connectedDebugAndroidTest :app:lintDebug :app:assembleDebug --no-daemon` passed on the API 37 arm64 emulator with 9 instrumentation tests (including a MediaStore round-trip proving saved bytes match the source and the private temporary file is removed), lint, and APK assembly.
-- Manual scenario against an isolated HTTPS Ripiano backend: signed in, searched for `shared-images`, opened the native PDF detail, tapped Save original, selected Downloads in Android's document picker, and saw [the success state](android-native-save-success.png). `adb shell ls -l /sdcard/Download/shared-images.pdf` showed 4,846 bytes. After pulling it, `pdfinfo` reported two A4 pages (595 × 842 pt).
+- Manual scenario against an isolated HTTPS Kairos backend: signed in, searched for `shared-images`, opened the native PDF detail, tapped Save original, selected Downloads in Android's document picker, and saw [the success state](android-native-save-success.png). `adb shell ls -l /sdcard/Download/shared-images.pdf` showed 4,846 bytes. After pulling it, `pdfinfo` reported two A4 pages (595 × 842 pt).
 - The local self-signed certificate was trusted only by a temporary debug-only network-security config for this manual test. It was removed before the final build and is not included in the APK.
 - `unzip -l apps/android/app/build/outputs/apk/debug/app-debug.apk | rg 'local_dev_ca|local_test_network_security'` returned no matches.
 

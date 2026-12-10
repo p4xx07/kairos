@@ -1,6 +1,6 @@
 # Implementation plan
 
-This plan sequences an independent Ripiano implementation. The parity baseline is Paperless-ngx v3.4.2; the first useful release is not described as full parity. Each milestone ends with a demonstrable user journey and a restore check.
+This plan sequences an independent Kairos implementation. The parity baseline is Paperless-ngx v3.4.2; the first useful release is not described as full parity. Each milestone ends with a demonstrable user journey and a restore check.
 
 ## R0 — foundation and evaluation fixtures
 
@@ -17,7 +17,7 @@ This plan sequences an independent Ripiano implementation. The parity baseline i
 1. User accounts/sessions, document ownership, permission checks, immutable original storage, checksums, upload idempotency, and processing job state.
 2. Browser/file upload and watch-folder intake; PDF/image extraction, OCRmyPDF/Tesseract, archive PDF/A where supported, thumbnails and preview.
 3. PostgreSQL full-text indexing and basic field/metadata filters; direct download of original and archive versions.
-4. Initial PWA Add/Inbox/Library/document screens with Condivisa-inspired clarity and Ripiano's own visual tokens. No metadata is required to safely save a document.
+4. Initial PWA Add/Inbox/Library/document screens with Condivisa-inspired clarity and Kairos's own visual tokens. No metadata is required to safely save a document.
 5. First scheduled complete backup to a mounted volume and an automated clean-stack restore scenario.
 
 **Gate:** Upload a fixture document, restart the stack, find its OCR text, download its original, and restore it from backup. A failed OCR job remains visible and retryable.
@@ -45,7 +45,7 @@ This plan sequences an independent Ripiano implementation. The parity baseline i
 ## R4 — parity, release, and operations
 
 1. Audit every row in [FEATURE_PARITY.md](FEATURE_PARITY.md) against the frozen v3.4.2 upstream documentation and API. Fill gaps discovered by that audit.
-2. Run comparative fixture tests against Paperless where behavior is expected to match, and specific Ripiano tests where behavior intentionally improves.
+2. Run comparative fixture tests against Paperless where behavior is expected to match, and specific Kairos tests where behavior intentionally improves.
 3. Verify backup retention, a clean-stack restore, upgrades with pre-upgrade backup, index rebuild, agent grant revocation, and NAS path permissions.
 4. Complete accessibility, Italian/English localization, Android release build, PWA install guidance, responsive design review, and security review.
 5. Publish a pinned image, the Portainer stack, operator guide, and user guide. Label the release feature-complete only after every parity row is verified.
@@ -60,7 +60,7 @@ This plan sequences an independent Ripiano implementation. The parity baseline i
 - Keep local rules and baseline classification working without a PC agent or external model.
 - Pin runtime dependencies and image digests at releases; record migration and restore compatibility.
 - Test behavior with representative files and real mobile hardware; avoid tests that only duplicate implementation details.
-- Preserve the ability to export originals plus metadata in an open format so users can leave Ripiano.
+- Preserve the ability to export originals plus metadata in an open format so users can leave Kairos.
 
 ## First implementation task
 

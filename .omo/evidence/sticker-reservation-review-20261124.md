@@ -16,7 +16,7 @@ No high or medium finding remains from this review. This was a separate review p
 
 ## Verification
 
-- API: `RIPIANO_DEBUG=1 .venv/bin/pytest -q` — 482 passed, 17 skipped.
+- API: `KAIROS_DEBUG=1 .venv/bin/pytest -q` — 482 passed, 17 skipped.
 - Focused physical, API language, and API contract tests — 22 passed.
 - Web TypeScript and production build — passed. Migration dry run — no changes. `git diff --check` — clean.
 - Playwright against the rebuilt local stack: reserve then activate on desktop Chrome and mobile Chrome emulation — 2 passed. The first attempt used `127.0.0.1` instead of the configured `localhost` origin and was rejected by CSRF; rerunning with `localhost` passed.

@@ -10,7 +10,7 @@
 
 | Command | Result |
 |---|---|
-| `cd services/api && RIPIANO_DEBUG=1 .venv/bin/pytest -q` | 297 passed, 9 skipped (49 s) |
+| `cd services/api && KAIROS_DEBUG=1 .venv/bin/pytest -q` | 297 passed, 9 skipped (49 s) |
 | `cd apps/web && npx tsc --noEmit -p .` | exit 0, no errors |
 | `search_syntax.parse` probes (`date:>9999`, `date:<0001`, `a OR OR b`, `"date:2026"`, `-`) | see finding L1 / L7 |
 
@@ -29,7 +29,7 @@ Fix: forget only on definite content refusals (400/413/415/409). Stop and keep t
 ### Medium
 
 **M1. Queued uploads survive sign-out on a shared device** — `apps/web/src/App.tsx:1114-1125` (`signOut`), `apps/web/src/uploadQueue.ts`.
-Sign-out clears documents and the selection but leaves `ripiano-uploads` in IndexedDB. On a shared or family tablet, the next person (or anyone with devtools) can read A's queued originals, and they stay until A signs in again on that browser. Sign-out should either warn ("N files are still waiting; sign out and discard them?") or delete the owner's entries. The parity text should also stop saying entries are private to the person.
+Sign-out clears documents and the selection but leaves `kairos-uploads` in IndexedDB. On a shared or family tablet, the next person (or anyone with devtools) can read A's queued originals, and they stay until A signs in again on that browser. Sign-out should either warn ("N files are still waiting; sign out and discard them?") or delete the owner's entries. The parity text should also stop saying entries are private to the person.
 
 **M2. nginx `real_ip` trusts every private range, including the Docker bridge gateway** — `apps/web/nginx.conf:9-15`.
 Behind Traefik (which overwrites untrusted XFF) or the Synology reverse proxy (which appends), `real_ip_recursive on` picks the rightmost untrusted address, so internet clients cannot spoof through those paths. That part is correct. But:
@@ -66,6 +66,6 @@ Mitigation: trust only the known proxy addresses (Pi gateway IP, Docker gateway)
 
 - **H1 fixed:** the offline queue removes a file only when the server refuses the file itself (400/409/413/415). Any other answer (401/403, 429, 5xx, a captive-portal page, no answer) keeps it and stops the pass. The loop stops as soon as the signed-in user changes, so files are never sent into another account (`App.tsx` `sendWaiting`, `uploadQueue.isRefusal`).
 - **M1 fixed:** with files still waiting, Sign out first asks: keep them for the next sign-in on this device, discard them, or stay signed in (`App.tsx` `requestSignOut`, `uploadQueue.forgetAll`).
-- **M2 fixed:** nginx no longer trusts every private range. It trusts only localhost and Docker networks (how the Synology proxy on the same NAS arrives), plus addresses in `RIPIANO_TRUSTED_PROXIES` (for example the Pi gateway), generated at container start by `apps/web/real-ip.sh`; invalid entries are ignored. Documented in both Compose files, `deploy/portainer.env.example`, and `deploy/gateway/README.md`.
+- **M2 fixed:** nginx no longer trusts every private range. It trusts only localhost and Docker networks (how the Synology proxy on the same NAS arrives), plus addresses in `KAIROS_TRUSTED_PROXIES` (for example the Pi gateway), generated at container start by `apps/web/real-ip.sh`; invalid entries are ignored. Documented in both Compose files, `deploy/portainer.env.example`, and `deploy/gateway/README.md`.
 - **Low fixed:** `date:>9999`, `date:<0001` and similar now return the readable date message (`search_syntax.date_range`, tested). The upload-queue comment no longer claims retries can't duplicate (exact copies are flagged for duplicate review instead).
 - **Low, left as documented behavior:** retries and scheduled backups are serialized by the existing backup lock; history shows rule/workflow/agent names to share recipients (the owner chose to share the document; no content is exposed); API tokens may share tags/saved views (no document access); upload-queue entries keyed by username; quoted `"date:…"` still parsed as a field; SQLite-only row-lock gap for location moves (production uses PostgreSQL).

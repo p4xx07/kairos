@@ -5,7 +5,7 @@
 - **Browser:** Playwright 1.64.1 (`npx playwright --version`), Google Chrome 157.0.8103.79 (`channel: "chrome"`). Desktop 1440x900; mobile emulation 390x844, `isMobile`, `hasTouch`, DPR 2; locales `en-US` and `it-IT`.
 - **Account:** judge1 (password read from judges.env at run time, never written down).
 - **Artifacts:** `qa-artifacts/20261119-r8-judge-1/` (screenshots; agent tokens blurred before capture).
-- **Scripts (kept outside the repo):** `<scratchpad>/j1r8/lib.mjs`, `s1.mjs`…`s27.mjs`, `mcp.mjs`, `qr.mjs`; each run as `cd apps/web && node <scratchpad>/j1r8/sNN.mjs`. `mcp.mjs` speaks Streamable HTTP JSON-RPC (`initialize`, `tools/list`, `tools/call`) with a bearer token. Watched-folder drop: `docker exec -i ripiano-maintenance_worker-1 sh -c 'cat > /sources/r2-judge1/.r8j1-watched.tmp && mv … r8j1-watched.pdf' < fixtures/tag-barcode-mobile.pdf` (judge1's own existing NAS-folder source; no container was restarted or changed).
+- **Scripts (kept outside the repo):** `<scratchpad>/j1r8/lib.mjs`, `s1.mjs`…`s27.mjs`, `mcp.mjs`, `qr.mjs`; each run as `cd apps/web && node <scratchpad>/j1r8/sNN.mjs`. `mcp.mjs` speaks Streamable HTTP JSON-RPC (`initialize`, `tools/list`, `tools/call`) with a bearer token. Watched-folder drop: `docker exec -i kairos-maintenance_worker-1 sh -c 'cat > /sources/r2-judge1/.r8j1-watched.tmp && mv … r8j1-watched.pdf' < fixtures/tag-barcode-mobile.pdf` (judge1's own existing NAS-folder source; no container was restarted or changed).
 
 ## Fixture IDs used
 
@@ -15,7 +15,7 @@
 
 **Capture (desktop):** camera input with judge.png; one 8-file batch through "Browse files" (PDF, DOCX, EML, XLSX, truncated PDF, garbage PDF, empty PDF, PNG named .pdf). Result: 6 added, and one clear summary for the two refused files ("could not be read as a PDF. It may be damaged, or it is not really a PDF." / "File is empty"). The two 400 responses in the console are those refusals. The EML got its subject as title, a tag, and its date. Every stored original downloaded byte-identical to its input (SHA-256 compared for 8 documents). The PNG named `.pdf` downloads as `r8j1-png-named.png`. The truncated PDF ends `failed` with an honest message ("kept the original and made the pages it could read searchable"), and its page‑1 word "otter" is findable.
 
-**Capture (mobile):** the "Add" sheet's camera input; then an aborted upload (first POST reset): the item queued with "Ripiano couldn't be reached; trying again… Send now" and arrived. An offline upload: the offline banner plus "1 file is waiting… sends it when the connection is back"; it arrived after reconnecting. No horizontal scroll (scrollWidth 390).
+**Capture (mobile):** the "Add" sheet's camera input; then an aborted upload (first POST reset): the item queued with "Kairos couldn't be reached; trying again… Send now" and arrived. An offline upload: the offline banner plus "1 file is waiting… sends it when the connection is back"; it arrived after reconnecting. No horizontal scroll (scrollWidth 390).
 
 **Filing / suggestion correction in one screen:** in the lease document I typed a title and date, then tapped the suggestion "Set sender: R7J1 Lontra Immobiliare". The sender was saved at once and my unsaved title and date stayed in place ("Sender … saved. Other edits still need Save changes."). Then Save changes.
 

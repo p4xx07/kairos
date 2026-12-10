@@ -13,8 +13,8 @@ To regenerate (the password stays outside the repository):
 
 ```sh
 python3 qa-artifacts/20261119-readme/make_docs.py /tmp/ripiano-demo-docs
-RIPIANO_DEMO_PASSWORD=... uv run --no-project --with httpx python qa-artifacts/20261119-readme/fill.py http://localhost:18080 demo-readme /tmp/ripiano-demo-docs
-cd apps/web && RIPIANO_DEMO_PASSWORD=... node ../../qa-artifacts/20261119-readme/shots.mjs http://localhost:18080 demo-readme ../../qa-artifacts/20261119-readme
+KAIROS_DEMO_PASSWORD=... uv run --no-project --with httpx python qa-artifacts/20261119-readme/fill.py http://localhost:18080 demo-readme /tmp/ripiano-demo-docs
+cd apps/web && KAIROS_DEMO_PASSWORD=... node ../../qa-artifacts/20261119-readme/shots.mjs http://localhost:18080 demo-readme ../../qa-artifacts/20261119-readme
 ```
 
 Create the account first (as the owner in **People**, or with `manage.py shell` in the API container).

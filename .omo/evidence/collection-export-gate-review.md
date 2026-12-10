@@ -10,7 +10,7 @@ This approval is scoped to selected-document collection export. It is not an R4,
 
 ## Original intent
 
-Continue Ripiano toward Paperless feature parity while preserving its simpler responsive UX, NAS-first storage model, portable data, and judge-reviewed checkpoints. This slice adds a practical way to export several selected Library documents together without claiming complete archive export/import.
+Continue Kairos toward Paperless feature parity while preserving its simpler responsive UX, NAS-first storage model, portable data, and judge-reviewed checkpoints. This slice adds a practical way to export several selected Library documents together without claiming complete archive export/import.
 
 ## Desired outcome and criteria
 
@@ -29,7 +29,7 @@ The current desktop and mobile captures are clean and show two selected document
 
 ## Artifacts checked
 
-- Production diff: `services/api/archive/export_views.py`, `services/api/ripiano/urls.py`, `apps/web/src/App.tsx`, `apps/web/src/style.css`.
+- Production diff: `services/api/archive/export_views.py`, `services/api/kairos/urls.py`, `apps/web/src/App.tsx`, `apps/web/src/style.css`.
 - Tests: `services/api/archive/test_collection_export.py`, `services/api/archive/test_export.py`, `apps/web/e2e/collection-export.spec.ts`.
 - Evidence: `.omo/evidence/collection-export-code-review.md`, `.omo/evidence/collection-export-clone-fidelity.md`, `.omo/evidence/collection-export-live-check.md`.
 - Visuals: `qa-artifacts/20261112-collection-export/desktop/selected.png`, `qa-artifacts/20261112-collection-export/mobile/selected.png`.
@@ -37,9 +37,9 @@ The current desktop and mobile captures are clean and show two selected document
 
 ## Independent checks
 
-- `RIPIANO_DEBUG=1 .venv/bin/pytest -q archive/test_collection_export.py archive/test_export.py` — **3 passed**.
-- `RIPIANO_DEBUG=1 .venv/bin/python manage.py check` — no issues.
-- `RIPIANO_DEBUG=1 .venv/bin/python manage.py makemigrations --check --dry-run` — no changes.
+- `KAIROS_DEBUG=1 .venv/bin/pytest -q archive/test_collection_export.py archive/test_export.py` — **3 passed**.
+- `KAIROS_DEBUG=1 .venv/bin/python manage.py check` — no issues.
+- `KAIROS_DEBUG=1 .venv/bin/python manage.py makemigrations --check --dry-run` — no changes.
 - `git diff --check` — clean.
 - Direct inspection confirmed route ordering before the UUID route, bounded UUID parsing, owner/Trash filtering, request-order restoration, UUID folder naming, all-or-nothing original verification, and reuse of the existing single-export file writer.
 - Direct visual inspection confirmed the current desktop and mobile captures have no duplicate warning, clipping, or horizontal overflow.

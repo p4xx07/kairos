@@ -1,4 +1,4 @@
-"""Drive a Ripiano stack over HTTP for the restore drill. Usage: client.py <origin> <command> [args]"""
+"""Drive a Kairos stack over HTTP for the restore drill. Usage: client.py <origin> <command> [args]"""
 import hashlib, json, sys, time
 from pathlib import Path
 import httpx

@@ -22,7 +22,7 @@ None. The language UI is live semantic DOM: native labelled selects, React state
 
 ### HIGH
 
-None. The selector reuses the existing `appearance-control` pattern and its established semantic color, spacing, radius, and focus tokens. The rendered sidebar, controls, navigation, and Action empty state match Ripiano’s existing hierarchy at desktop and mobile widths.
+None. The selector reuses the existing `appearance-control` pattern and its established semantic color, spacing, radius, and focus tokens. The rendered sidebar, controls, navigation, and Action empty state match Kairos’s existing hierarchy at desktop and mobile widths.
 
 ### MEDIUM
 

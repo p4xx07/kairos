@@ -4,13 +4,13 @@ Date: 2026-11-19. Machine: macOS (Darwin 25.6.0), Docker Desktop. Playwright 1.6
 
 | Check | Command | Result |
 | --- | --- | --- |
-| API test suite | `cd services/api && RIPIANO_DEBUG=1 .venv/bin/pytest -q` | `372 passed, 15 skipped in 65.74s` |
-| Migrations complete | `RIPIANO_DEBUG=1 .venv/bin/python manage.py makemigrations --check --dry-run` | `No changes detected` |
+| API test suite | `cd services/api && KAIROS_DEBUG=1 .venv/bin/pytest -q` | `372 passed, 15 skipped in 65.74s` |
+| Migrations complete | `KAIROS_DEBUG=1 .venv/bin/python manage.py makemigrations --check --dry-run` | `No changes detected` |
 | Migration 0061 down/up on a populated database | `manage.py migrate archive 0060` then `manage.py migrate` (local stack, port 18080) | `Unapplying archive.0061… OK`, `Applying archive.0061… OK` |
 | Web type check | `cd apps/web && npx tsc --noEmit -p .` | exit 0, no output |
 | Web production build | `cd apps/web && npm run build` | exit 0; PWA precache 8 entries (830.29 KiB) |
 | Compose build and start | `docker compose --env-file <local env> up -d --build` | all services started; api healthy |
-| Browser e2e, desktop + mobile | `RIPIANO_E2E_ORIGIN=http://localhost:18080 … npx playwright test --grep-invert visual` | `257 passed, 1 failed, 42 skipped (9.9m)` |
+| Browser e2e, desktop + mobile | `KAIROS_E2E_ORIGIN=http://localhost:18080 … npx playwright test --grep-invert visual` | `257 passed, 1 failed, 42 skipped (9.9m)` |
 | Re-run of the one failure | `npx playwright test e2e/judge-round5-api.spec.ts:95` (twice) | `2 passed` both times |
 | Clean-stack install → backup → restore | see `restore-drill-round9.md` | PASS, snapshot `20261119T142011471143Z-cfc7e57c` |
 

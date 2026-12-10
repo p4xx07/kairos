@@ -1,8 +1,8 @@
 # Judge 2 — round 12 report
 
-- **Candidate:** `71315f4531f0ef02d0205aa77bfdce0019c9c127`. The checked-out HEAD is `57c76a3`, which adds only evidence files on top of it. The running stack `ripiano-j2` was built from the candidate.
+- **Candidate:** `71315f4531f0ef02d0205aa77bfdce0019c9c127`. The checked-out HEAD is `57c76a3`, which adds only evidence files on top of it. The running stack `kairos-j2` was built from the candidate.
 - **Date:** 2026-11-20, 11:15–11:45 CET
-- **Stack:** http://localhost:18102, Compose project `ripiano-j2`. It started empty; I did first-time setup through the UI with the setup key.
+- **Stack:** http://localhost:18102, Compose project `kairos-j2`. It started empty; I did first-time setup through the UI with the setup key.
 - **Browser:** Playwright 1.64.1 (`npx playwright --version`), Chrome channel, Google Chrome 157.0.8103.79, macOS (Darwin 25.6.0).
   - Desktop runs used a 1440x900 viewport.
   - Mobile runs used emulation: 390x844, `isMobile`, `hasTouch`, DPR 2.
@@ -14,10 +14,10 @@
 ## Commands and scripts
 
 - **API suite:**
-  - Command: `cd services/api && RIPIANO_DEBUG=1 .venv/bin/pytest -q`
+  - Command: `cd services/api && KAIROS_DEBUG=1 .venv/bin/pytest -q`
   - Result: `457 passed, 17 skipped in 78.92s`, which matches `round12-verification.md`.
 - **Compose wrapper (`dc`):**
-  - `docker compose -p ripiano-j2 --env-file …/jstacks/j2/stack.env <cmd>`
+  - `docker compose -p kairos-j2 --env-file …/jstacks/j2/stack.env <cmd>`
   - I used it for `kill worker`, `start worker`, `stop/start api`, `stop/start broker`, `down -v`, `up -d db broker api`, `stop web worker maintenance_worker scheduler mcp api`, and `run --rm --no-deps api .venv/bin/python manage.py restore_snapshot 20261120T103444018773Z-3d623b1b --yes`.
   - I also used it to copy a file into the maintenance worker's `/consume` (`cp … maintenance_worker:/consume/`).
   - Read-only checks used `exec -T api /app/.venv/bin/python manage.py shell`.

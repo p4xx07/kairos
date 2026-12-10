@@ -26,7 +26,7 @@ None. The change introduces no visual styling or hard-coded palette. Existing CS
 
 ### MEDIUM
 
-None in the implemented daily Library scope. The desktop capture is orderly and readable: Italian title, summary, saved search, search input, filter controls, and empty-state hierarchy follow the existing Ripiano layout. The mobile capture cleanly stacks search, sort, action buttons, and the filter form without overflow.
+None in the implemented daily Library scope. The desktop capture is orderly and readable: Italian title, summary, saved search, search input, filter controls, and empty-state hierarchy follow the existing Kairos layout. The mobile capture cleanly stacks search, sort, action buttons, and the filter form without overflow.
 
 ### LOW
 

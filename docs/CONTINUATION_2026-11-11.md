@@ -1,8 +1,8 @@
-# Ripiano handoff — updated 11 November 2026
+# Kairos handoff — updated 11 November 2026
 
 Historical snapshot. Continue from [the 12 November handoff](CONTINUATION_2026-11-12.md).
 
-The user asked Codex to continue implementation regularly after the credit balance reset, with periodic GitHub checkpoints and judge-system evidence. Work in the real checkout `/Users/debotta/dbrepos/ripiano`, branch `codex/initial-implementation`, draft PR [#1](https://github.com/p4xx07/ripiano/pull/1). Do not return to the old temporary checkout. The user authorized merging into `main` **when the app is actually done** and its release gates pass; the draft is not at that point.
+The user asked Codex to continue implementation regularly after the credit balance reset, with periodic GitHub checkpoints and judge-system evidence. Work in the real checkout `/Users/debotta/dbrepos/ripiano`, branch `codex/initial-implementation`, draft PR [#1](https://github.com/p4xx07/kairos/pull/1). Do not return to the old temporary checkout. The user authorized merging into `main` **when the app is actually done** and its release gates pass; the draft is not at that point.
 
 ## Current checkpoint
 
@@ -28,5 +28,5 @@ The user asked Codex to continue implementation regularly after the credit balan
 ## Open gates and constraints
 
 - This is a draft, with **no 9.5 judge score or feature-complete claim**. The parity matrix, calibrated local classification, installed iOS/Android PWA capture, real Android scanner hardware, Synology ACLs/restore, and released digest-pinned images remain open.
-- GitGuardian flags `${RIPIANO_DB_PASSWORD:?Set RIPIANO_DB_PASSWORD}` in historical commit `c7e63c0` at `deploy/compose.portainer.yaml:12` as a generic password. It is a variable placeholder, not a literal credential, but the external check is red. Resolve that incident or the PR history before merging without weakening the Compose secret requirement.
+- GitGuardian flags `${KAIROS_DB_PASSWORD:?Set KAIROS_DB_PASSWORD}` in historical commit `c7e63c0` at `deploy/compose.portainer.yaml:12` as a generic password. It is a variable placeholder, not a literal credential, but the external check is red. Resolve that incident or the PR history before merging without weakening the Compose secret requirement.
 - Backblaze B2 via Synology Hyper Backup is the user's configuration responsibility. Keep the draft PR and `main` separate until the user's “when done” condition is met.

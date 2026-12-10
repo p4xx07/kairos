@@ -7,8 +7,8 @@ Reviewed the uncommitted Trash permanent-deletion slice: durable `PurgeJob` stat
 ## Evidence inspected
 
 - `git diff --check` completed with no whitespace errors.
-- `RIPIANO_DEBUG=1 uv run pytest -q archive/test_purge.py` completed: 4 passed.
-- `RIPIANO_DEBUG=1 uv run python manage.py makemigrations --check --dry-run` completed: no changes detected.
+- `KAIROS_DEBUG=1 uv run pytest -q archive/test_purge.py` completed: 4 passed.
+- `KAIROS_DEBUG=1 uv run python manage.py makemigrations --check --dry-run` completed: no changes detected.
 - The executor supplied fresh full-suite evidence: 62 API tests and 56 browser journeys passed. This review independently verified the focused deletion suite above.
 
 ## Skill-perspective check

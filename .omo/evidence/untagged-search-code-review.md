@@ -40,9 +40,9 @@ None.
 
 ## Independent verification
 
-- `RIPIANO_DEBUG=1 .venv/bin/pytest archive/test_archive.py -q` from `services/api`: **29 passed**.
-- `RIPIANO_DEBUG=1 .venv/bin/python manage.py check`: **passed**.
-- `RIPIANO_DEBUG=1 .venv/bin/python manage.py makemigrations --check --dry-run`: **No changes detected**.
+- `KAIROS_DEBUG=1 .venv/bin/pytest archive/test_archive.py -q` from `services/api`: **29 passed**.
+- `KAIROS_DEBUG=1 .venv/bin/python manage.py check`: **passed**.
+- `KAIROS_DEBUG=1 .venv/bin/python manage.py makemigrations --check --dry-run`: **No changes detected**.
 - `git diff --check`: **passed**.
 - Inspected the executor's reported full API run (**169 passed, 6 skipped**), PWA build, and desktop/mobile Playwright run (**2 passed**) as supporting evidence. The focused API run above was reproduced independently.
 

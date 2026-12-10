@@ -8,7 +8,7 @@ Verdict: **APPROVE WITH CHANGES**. No high findings, 2 medium, 5 low. The templa
 
 | Command | Result |
 | --- | --- |
-| `RIPIANO_DEBUG=1 .venv/bin/pytest -q archive/test_api_language.py archive/test_telegram.py archive/test_api_contract.py archive/test_object_access.py` | 18 passed |
+| `KAIROS_DEBUG=1 .venv/bin/pytest -q archive/test_api_language.py archive/test_telegram.py archive/test_api_contract.py archive/test_object_access.py` | 18 passed |
 | `npx tsc --noEmit -p .` (apps/web) | clean |
 | Script: `extract()` compared with `EXACT`/`TEMPLATES` | 476 exact and 59 templates extracted; none missing today |
 | Script: `to_italian` on 23 representative messages | See findings |

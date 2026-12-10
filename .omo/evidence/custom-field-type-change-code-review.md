@@ -8,14 +8,14 @@
 
 - API conversion preview and commit: `services/api/archive/custom_field_views.py:146-232`.
 - Owner-lock serialization added around saved-view create/update: `services/api/archive/metadata_views.py:219-269`.
-- Route and PWA management/review dialog: `services/api/ripiano/urls.py:31-35`, `apps/web/src/CustomFieldsPanel.tsx:105-223`.
+- Route and PWA management/review dialog: `services/api/kairos/urls.py:31-35`, `apps/web/src/CustomFieldsPanel.tsx:105-223`.
 - API and desktop/mobile browser scenarios: `services/api/archive/test_custom_field_type_change.py`, `apps/web/e2e/custom-field-type-change.spec.ts`.
 
 ## Verification reproduced
 
-- `RIPIANO_DEBUG=1 uv run pytest -q archive/test_custom_field_type_change.py archive/test_custom_fields.py` — **4 passed**.
-- `RIPIANO_DEBUG=1 uv run python manage.py check` — no issues.
-- `RIPIANO_DEBUG=1 uv run python manage.py makemigrations --check --dry-run` — no changes detected.
+- `KAIROS_DEBUG=1 uv run pytest -q archive/test_custom_field_type_change.py archive/test_custom_fields.py` — **4 passed**.
+- `KAIROS_DEBUG=1 uv run python manage.py check` — no issues.
+- `KAIROS_DEBUG=1 uv run python manage.py makemigrations --check --dry-run` — no changes detected.
 - `git diff --check` — clean.
 
 The evidence provided for this slice also includes a passing desktop/mobile Playwright journey and clean synthetic screenshots under `qa-artifacts/20261112-custom-type`; I inspected those artifacts and the browser scenario source.

@@ -10,7 +10,7 @@ Branch: `codex/initial-implementation`. This is a native preview slice; the laun
 
 ## Verification
 
-- On the API 37 arm64 emulator, the [detail screen](android-native-document-detail.png) rendered at 1080 × 2424. Through the actual local HTTPS Ripiano backend, the preview changed `shared-document` to `shared-document checked` and set its follow-up state to `open`. A direct query of the isolated SQLite test database confirmed both values. The native Needs action tab then showed the renamed document. The [Library navigation screenshot](android-native-library-navigation.png) shows the vector icons.
+- On the API 37 arm64 emulator, the [detail screen](android-native-document-detail.png) rendered at 1080 × 2424. Through the actual local HTTPS Kairos backend, the preview changed `shared-document` to `shared-document checked` and set its follow-up state to `open`. A direct query of the isolated SQLite test database confirmed both values. The native Needs action tab then showed the renamed document. The [Library navigation screenshot](android-native-library-navigation.png) shows the vector icons.
 - After removing the temporary local test certificate configuration, `./gradlew :app:testDebugUnitTest :app:connectedDebugAndroidTest :app:assembleDebug :app:lintDebug --no-daemon` passed. Five instrumented tests passed, including tests for selective PATCH fields, null date handling, and blocking view-only edit construction. Lint reports 0 errors, 14 warnings and 1 hint.
 - A first lint run while the temporary test certificate was present failed because its throwaway network XML omitted `includeSubdomains`. The certificate and XML were removed, and the clean build passed. They are absent from the source tree and final APK.
 

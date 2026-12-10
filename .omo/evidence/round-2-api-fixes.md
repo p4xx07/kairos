@@ -3,7 +3,7 @@
 - **Date:** 2026-11-18
 - **Branch:** `codex/initial-implementation`. Not committed.
 - **Base report:** `.omo/evidence/judge-2-round-2-report.md`
-- **Scope:** `services/api` only. I did not edit `apps/web` or the docs. Docker was used only for a temporary `pgvector/pgvector:pg17` test container (`ripiano-pgtest2` on 127.0.0.1:55434), which has since been removed. Port 55433 was already in use by another project.
+- **Scope:** `services/api` only. I did not edit `apps/web` or the docs. Docker was used only for a temporary `pgvector/pgvector:pg17` test container (`kairos-pgtest2` on 127.0.0.1:55434), which has since been removed. Port 55433 was already in use by another project.
 
 ## Per-finding status
 
@@ -11,7 +11,7 @@
 | --- | --- | --- |
 | M4: no Italian stemming | **Fixed** | Stored language-aware `tsvector` (simple + italian + english), filled by a trigger. Each query word matches in its written, Italian-stemmed or English-stemmed form. |
 | M5: "No type" on the Overview | **Fixed (server-side)** | `by_type[].name` is "Nessun tipo" when the request is Italian. |
-| M5: "Initial placement" in paper-copy history | **Fixed (server-side)** | Notes Ripiano wrote itself (the movement kind labels "Initial placement", "Move", "Marked missing", "Marked found") are returned in the request language. User notes are returned unchanged. |
+| M5: "Initial placement" in paper-copy history | **Fixed (server-side)** | Notes Kairos wrote itself (the movement kind labels "Initial placement", "Move", "Marked missing", "Marked found") are returned in the request language. User notes are returned unchanged. |
 | M5: raw `[Errno 13] … '/backup/staging'` | **Fixed (server-side)** | New runs already stored a readable message. The list now also sanitizes legacy rows and translates the message for Italian requests. |
 | M5: "Subject" in email search snippets | **Not changed (deliberate)** | The text is the archived document's own content: the rendered email PDF and its OCR text. Translating it would change stored content, and a search for "Subject" would stop working. Only new emails could change. I recommend leaving it as is. |
 | M5: trigger "schedule" / OAuth message | **Web-only** | The backend value is `schedule` (default in `BackupRun.trigger`). The web IT map uses the key `scheduled` and should add `schedule`. The OAuth message is hard-coded in `App.tsx:605`. |
@@ -26,7 +26,7 @@
 - **Before:** every search computed `to_tsvector('simple', …)` on the fly for every document row. There was no stored vector and no index.
 - **Now:** migration `0055_document_search_tsv` does the following, on PostgreSQL only. On SQLite it is a no-op, and the dev/test `icontains` fallback is unchanged.
   - Adds column `archive_document.search_tsv tsvector`. It is not a Django model field, so ordinary document queries never load it.
-  - Adds the IMMUTABLE function `ripiano_document_search_tsv(title, text, note)`. It builds `setweight(simple||italian||english, A/B/C)` for title, text and note, the same weights as before.
+  - Adds the IMMUTABLE function `kairos_document_search_tsv(title, text, note)`. It builds `setweight(simple||italian||english, A/B/C)` for title, text and note, the same weights as before.
     - If PostgreSQL's 1 MB tsvector limit is hit, it retries with the text cut to 400k, then 100k, then 20k characters, so saving a document never fails. A test covers about 1.6 MB of unique words.
   - Adds a `BEFORE INSERT OR UPDATE` trigger. It re-stems only when `title`, `extracted_text` or `action_note` actually changed, so status, tag and date edits cost nothing extra.
   - Backfills existing rows once.
@@ -113,7 +113,7 @@ FEATURE_PARITY search row. Add: "Full-text search is language-aware (Italian + E
 
 ## Verification
 
-- `RIPIANO_DEBUG=1 .venv/bin/pytest -q` (SQLite): **304 passed, 12 skipped**.
+- `KAIROS_DEBUG=1 .venv/bin/pytest -q` (SQLite): **304 passed, 12 skipped**.
 - The same suite on PostgreSQL 17 (pgvector image, temporary container): **308 passed, 8 skipped**.
 - `manage.py makemigrations --check --dry-run`: **No changes detected**.
 - On PostgreSQL, `migrate` forward and `migrate archive 0054` reverse both succeed.

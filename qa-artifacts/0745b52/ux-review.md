@@ -1,4 +1,4 @@
-# Ripiano interim clone and design-system fidelity review — `0745b52`
+# Kairos interim clone and design-system fidelity review — `0745b52`
 
 ## Scope and evidence inspected
 
@@ -10,7 +10,7 @@
 ## What is verified
 
 - The application is live React DOM. The screen is composed from DOM buttons, inputs, dialog markup, and Lucide icons; no screenshot/raster image or CSS background stands in for the UI.
-- Ripiano has a distinct olive-green/sidebar and warm-paper palette. It does not visually copy Condivisa's teal system.
+- Kairos has a distinct olive-green/sidebar and warm-paper palette. It does not visually copy Condivisa's teal system.
 - The desktop layout is coherent: persistent navigation, constrained content column, search, document rows, and a document detail panel have clear hierarchy.
 
 ## Findings
@@ -21,9 +21,9 @@ None. There is no evidence of pasted screenshot or raster-image substitution.
 
 ### HIGH
 
-1. **The CSS is not a token-driven design system.** `apps/web/src/style.css:1-14` defines only raw base values, then the rest of the 1,600-line file repeatedly hardcodes colors, radii, gaps, font sizes, and shadows. Examples include raw dark/sidebar values at `37-123`, button values at `236-259`, search/focus values at `326-352`, modal values at `511-599`, and an additional repeated detail-panel set at `1121-1189`. There are no semantic color, spacing, type, radius, or elevation variables for Ripiano. This makes palette, contrast, density, and component consistency expensive to change and fails the requested rigorous design-system criterion. Condivisa demonstrates the intended baseline through semantic token definitions in `src/index.css:12-91`.
+1. **The CSS is not a token-driven design system.** `apps/web/src/style.css:1-14` defines only raw base values, then the rest of the 1,600-line file repeatedly hardcodes colors, radii, gaps, font sizes, and shadows. Examples include raw dark/sidebar values at `37-123`, button values at `236-259`, search/focus values at `326-352`, modal values at `511-599`, and an additional repeated detail-panel set at `1121-1189`. There are no semantic color, spacing, type, radius, or elevation variables for Kairos. This makes palette, contrast, density, and component consistency expensive to change and fails the requested rigorous design-system criterion. Condivisa demonstrates the intended baseline through semantic token definitions in `src/index.css:12-91`.
 
-2. **Core controls are styled classes, not reused component primitives.** The six Ripiano TSX files all emit native `button`, form field, alert, header, and dialog markup independently. Search found no shared `Button`, `Modal`, `Field`, `SectionTitle`, or equivalent component in `apps/web/src`. For example, the Add modal is hand-built in `App.tsx:858-923`, while the document detail dialog is hand-built in `DocumentPanel.tsx:159-357`; their close behavior, focus behavior, spacing, and styles are separately implemented. Condivisa centralizes these primitives in `src/ui.tsx:18-48`. This is a structural design-system gap, not merely code cleanup.
+2. **Core controls are styled classes, not reused component primitives.** The six Kairos TSX files all emit native `button`, form field, alert, header, and dialog markup independently. Search found no shared `Button`, `Modal`, `Field`, `SectionTitle`, or equivalent component in `apps/web/src`. For example, the Add modal is hand-built in `App.tsx:858-923`, while the document detail dialog is hand-built in `DocumentPanel.tsx:159-357`; their close behavior, focus behavior, spacing, and styles are separately implemented. Condivisa centralizes these primitives in `src/ui.tsx:18-48`. This is a structural design-system gap, not merely code cleanup.
 
 ### MEDIUM
 
@@ -39,4 +39,4 @@ None. There is no evidence of pasted screenshot or raster-image substitution.
 
 ## Recommendation
 
-**REQUEST_CHANGES.** The product has a real, original live interface and a promising desktop composition, but it does not yet meet the required rigorous token-driven/reused-primitive standard. Replace the raw CSS approach with Ripiano-owned semantic tokens and common interactive primitives, then fix mobile tag summarization and modal/focus behavior before a UX judge can approve it. This remains an interim review only; it does not assign a 9.5 score because the release hard gates are incomplete.
+**REQUEST_CHANGES.** The product has a real, original live interface and a promising desktop composition, but it does not yet meet the required rigorous token-driven/reused-primitive standard. Replace the raw CSS approach with Kairos-owned semantic tokens and common interactive primitives, then fix mobile tag summarization and modal/focus behavior before a UX judge can approve it. This remains an interim review only; it does not assign a 9.5 score because the release hard gates are incomplete.
