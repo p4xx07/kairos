@@ -1,4 +1,4 @@
-"""Share several originals behind one expiring link, and email a document from Ripiano.
+"""Share several originals behind one expiring link, and email a document from Kairos.
 
 A bundle's ZIP is built once in the background, verifying each original while it is copied, and is then
 served as a plain file. Bundles are immutable: moving a document to Trash or adding a new version revokes
@@ -162,7 +162,7 @@ def share_bundles(request):
         return JsonResponse({"error": "Revoke an active bundle before creating another"}, status=409)
     token = secrets.token_urlsafe(32)
     with transaction.atomic():
-        bundle = ShareBundle.objects.create(owner=request.user, device=getattr(request, "ripiano_device", None), title=title.strip() or f"{len(documents)} documents",
+        bundle = ShareBundle.objects.create(owner=request.user, device=getattr(request, "kairos_device", None), title=title.strip() or f"{len(documents)} documents",
                                             token_hash=hashlib.sha256(token.encode("ascii")).hexdigest(),
                                             expires_at=timezone.now() + timedelta(days=days))
         bundle.documents.set(documents)
@@ -230,7 +230,7 @@ def _email_json(item):
 
 @require_http_methods(["GET", "POST"])
 def document_email(request, document_id):
-    """Email one document (original or searchable PDF). Needs RIPIANO_DOCUMENT_EMAIL=1 and SMTP settings."""
+    """Email one document (original or searchable PDF). Needs KAIROS_DOCUMENT_EMAIL=1 and SMTP settings."""
     from django.contrib.auth import get_user_model
 
     from .tasks import send_document_email
@@ -241,7 +241,7 @@ def document_email(request, document_id):
     document = Document.objects.filter(pk=document_id, owner=request.user, trashed_at__isnull=True).first()
     if document is None:
         return JsonResponse({"error": "Document not found"}, status=404)
-    enabled = bool(settings.EMAIL_HOST) and settings.RIPIANO_DOCUMENT_EMAIL
+    enabled = bool(settings.EMAIL_HOST) and settings.KAIROS_DOCUMENT_EMAIL
     if request.method == "GET":
         DocumentEmailSend.objects.filter(document=document, status=DocumentEmailSend.Status.QUEUED,
                                          created_at__lt=timezone.now() - timedelta(minutes=STALE_EMAIL_MINUTES)).update(
@@ -273,8 +273,8 @@ def document_email(request, document_id):
             return JsonResponse({"error": "The searchable PDF is not ready yet"}, status=409)
     else:
         size = document.original_size
-    if size > settings.RIPIANO_EMAIL_ATTACH_MAX_BYTES:
-        return JsonResponse({"error": f"This file is larger than {settings.RIPIANO_EMAIL_ATTACH_MAX_BYTES // (1024 * 1024)} MB. Share a link instead."}, status=400)
+    if size > settings.KAIROS_EMAIL_ATTACH_MAX_BYTES:
+        return JsonResponse({"error": f"This file is larger than {settings.KAIROS_EMAIL_ATTACH_MAX_BYTES // (1024 * 1024)} MB. Share a link instead."}, status=400)
     with transaction.atomic():
         get_user_model().objects.select_for_update().filter(pk=request.user.pk).first()  # serialise the hourly limit
         recent = DocumentEmailSend.objects.filter(owner=request.user, created_at__gte=timezone.now() - timedelta(hours=1)).values_list("recipients", flat=True)

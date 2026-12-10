@@ -1,7 +1,7 @@
 """Starter tags: a small English set every new account begins with, renamable like any other tag.
 
 Each top-level tag (except Warranties) lines up with a default paper category, so choosing tags is enough for
-Ripiano to propose the paper code prefix (see apps/web/src/paperCategorySuggestion.ts).
+Kairos to propose the paper code prefix (see apps/web/src/paperCategorySuggestion.ts).
 """
 from django.contrib.auth import get_user_model
 from django.db import transaction

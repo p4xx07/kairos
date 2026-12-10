@@ -64,7 +64,7 @@ def _sync_parent_directory(path):
 
 
 def download_name(original_name, stored_path):
-    """The file name to download an original under, with the extension of the type Ripiano detected.
+    """The file name to download an original under, with the extension of the type Kairos detected.
 
     A PDF uploaded as "scan.png" is stored as a PDF; downloading it as "scan.png" would make the computer open it
     with the wrong app (judge 3 round 6, L3). The stored path carries the detected extension.
@@ -89,7 +89,7 @@ def save_original(upload):
         with temp_path.open("xb") as destination:
             for chunk in upload.chunks():
                 size += len(chunk)
-                if size > settings.RIPIANO_MAX_UPLOAD_BYTES:
+                if size > settings.KAIROS_MAX_UPLOAD_BYTES:
                     raise InvalidDocument("File exceeds the upload limit")
                 destination.write(chunk)
                 digest.update(chunk)

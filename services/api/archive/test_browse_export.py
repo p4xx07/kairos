@@ -45,7 +45,7 @@ def test_browse_export_is_owner_scoped_readable_and_checksum_verified(tmp_path):
     assert client.get("/api/browse-exports").status_code == 403
     assert client.post("/api/browse-exports").status_code == 403
     client.force_login(owner)
-    with override_settings(MEDIA_ROOT=media, RIPIANO_BACKUP_ROOT=backup, RIPIANO_BROWSE_RETENTION=1):
+    with override_settings(MEDIA_ROOT=media, KAIROS_BACKUP_ROOT=backup, KAIROS_BROWSE_RETENTION=1):
         with patch("archive.browse_views.build_browse_export.delay"):
             started = client.post("/api/browse-exports")
         assert started.status_code == 202
@@ -86,7 +86,7 @@ def test_browse_export_does_not_publish_a_changed_original(tmp_path):
     document, _, _ = make_document(owner, media)
     (media / document.original_path).write_bytes(b"changed")
     run = BrowseExportRun.objects.create(owner=owner)
-    with override_settings(MEDIA_ROOT=media, RIPIANO_BACKUP_ROOT=backup):
+    with override_settings(MEDIA_ROOT=media, KAIROS_BACKUP_ROOT=backup):
         build_browse_export(str(run.id))
         run.refresh_from_db()
         assert run.status == BrowseExportRun.Status.FAILED

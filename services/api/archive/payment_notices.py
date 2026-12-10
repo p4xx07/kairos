@@ -16,6 +16,7 @@ from django.http import JsonResponse
 from django.utils import timezone
 from django.views.decorators.http import require_http_methods
 
+from .client_headers import client_header
 from . import access as document_access
 from . import history
 from . import pagopa
@@ -57,7 +58,7 @@ _GENERATED_NOTE = re.compile(r"^Pay (?:\S+ – )?pagoPA notice \d|^Pay \d+ pagoP
 
 
 def is_generated_follow_up(note):
-    """True when a follow-up note is still one Ripiano wrote for pagoPA notices (see pagopa.follow_up_note)."""
+    """True when a follow-up note is still one Kairos wrote for pagoPA notices (see pagopa.follow_up_note)."""
     return bool(note) and bool(_GENERATED_NOTE.match(note))
 
 
@@ -86,9 +87,9 @@ def record_scanned_notices(document, codes):
 
 
 def apply_payment_due_date(document):
-    """After text recognition: date the follow-up Ripiano opened for a notice from an explicit due date in the text.
+    """After text recognition: date the follow-up Kairos opened for a notice from an explicit due date in the text.
 
-    Only while the follow-up is still exactly the one Ripiano wrote (open, no due date, the generated note).
+    Only while the follow-up is still exactly the one Kairos wrote (open, no due date, the generated note).
     """
     from .attention_suggestions import suggest_attention
 
@@ -141,7 +142,7 @@ def notice_pdf(notice, title, today):
         b"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >>",
         b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>",
         b"<< /Length %d >>\nstream\n" % len(content) + bytes(content) + b"endstream",
-        b"<< /Title (" + _pdf_text(title) + b") /Producer (Ripiano) >>",
+        b"<< /Title (" + _pdf_text(title) + b") /Producer (Kairos) >>",
     ]
     output = bytearray(b"%PDF-1.4\n%\xe2\xe3\xcf\xd3\n")
     offsets = []
@@ -204,7 +205,7 @@ def create_from_qr(request):
     from .storage import InvalidDocument
     from .tasks import queue_document
 
-    source = Document.Source.ANDROID if request.headers.get("X-Ripiano-Client", "") == "android" else Document.Source.WEB
+    source = Document.Source.ANDROID if client_header(request, "Client") == "android" else Document.Source.WEB
     today = timezone.localdate()
     upload = SimpleUploadedFile(f"avviso-pagopa-{notice.notice_code}.pdf", notice_pdf(notice, title, today), "application/pdf")
     try:
@@ -267,7 +268,7 @@ def mark_paid(request, document_id, notice_id):
         changes = [{"field": "payment_notice", "name": pagopa.group_notice_code(notice.notice_code),
                     "from": "unpaid" if paid else "paid", "to": "paid" if paid else "unpaid"}]
         all_paid = not PaymentNotice.objects.filter(document=document, paid_at__isnull=True).exists()
-        # Only the follow-up Ripiano opened for the notices follows Mark paid; a person's own follow-up is left alone.
+        # Only the follow-up Kairos opened for the notices follows Mark paid; a person's own follow-up is left alone.
         generated = is_generated_follow_up(document.action_note)
         if paid and all_paid and generated and document.action_status == Document.ActionStatus.OPEN:
             document.action_status, document.action_completed_at = Document.ActionStatus.DONE, timezone.now()

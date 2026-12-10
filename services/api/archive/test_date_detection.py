@@ -40,11 +40,11 @@ def test_formats_in_italian_english_and_numbers(text, expected):
 
 def test_ambiguous_numeric_dates_follow_the_configured_order():
     assert detect_date("04/05/2025", today=TODAY) == date(2025, 5, 4)
-    with override_settings(RIPIANO_DATE_ORDER="MDY"):
+    with override_settings(KAIROS_DATE_ORDER="MDY"):
         assert detect_date("04/05/2025", today=TODAY) == date(2025, 4, 5)
         # An impossible month-first reading still yields the only valid date.
         assert detect_date("25/12/2024", today=TODAY) == date(2024, 12, 25)
-    with override_settings(RIPIANO_DATE_ORDER="YMD"):
+    with override_settings(KAIROS_DATE_ORDER="YMD"):
         assert detect_date("Ref 25.06.30", today=TODAY) == date(2025, 6, 30)
         assert detect_date("2025-06-30", today=TODAY) == date(2025, 6, 30)
 
@@ -90,7 +90,7 @@ def _process(document, tmp_path, text=""):
     def fake_convert(source, name, mime, destination):
         Path(destination).write_bytes(_pdf_bytes())
 
-    with override_settings(MEDIA_ROOT=tmp_path, RIPIANO_BARCODES=False), patch("archive.tasks.subprocess.run", side_effect=fake_ocr), \
+    with override_settings(MEDIA_ROOT=tmp_path, KAIROS_BARCODES=False), patch("archive.tasks.subprocess.run", side_effect=fake_ocr), \
             patch("archive.tasks.convert_office", side_effect=fake_convert), \
             patch("archive.tasks.PdfReader", lambda path: type("R", (), {"pages": [_Page(text)]})()):
         process_document(str(document.id))
@@ -131,7 +131,7 @@ def test_processing_fills_an_empty_date_and_records_it(owner, tmp_path):
 
 @pytest.mark.django_db
 def test_detection_can_be_switched_off(owner, tmp_path):
-    with override_settings(RIPIANO_DATE_DETECTION=False):
+    with override_settings(KAIROS_DATE_DETECTION=False):
         document = _process(_upload(owner, tmp_path, "letter.pdf", _pdf_bytes()), tmp_path, "Milano, 10/11/2025")
     assert document.document_date is None and document.document_date_origin == Document.DateOrigin.NONE
 

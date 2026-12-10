@@ -34,7 +34,7 @@ def no_queue(monkeypatch):
 def root(tmp_path):
     folder = tmp_path / "sources"
     folder.mkdir()
-    with override_settings(RIPIANO_SOURCES_ROOT=str(folder), MEDIA_ROOT=str(tmp_path / "media")):
+    with override_settings(KAIROS_SOURCES_ROOT=str(folder), MEDIA_ROOT=str(tmp_path / "media")):
         yield folder
 
 
@@ -81,8 +81,8 @@ def test_paths_cannot_leave_the_mounted_folder_and_only_the_owner_may_use_folder
 
 @pytest.mark.django_db
 def test_missing_mount_is_explained(owner, tmp_path):
-    with override_settings(RIPIANO_SOURCES_ROOT=str(tmp_path / "not-mounted")):
-        with pytest.raises(SourceError, match="RIPIANO_SOURCES_PATH"):
+    with override_settings(KAIROS_SOURCES_ROOT=str(tmp_path / "not-mounted")):
+        with pytest.raises(SourceError, match="KAIROS_SOURCES_PATH"):
             preview(make_source(owner))
 
 
@@ -101,7 +101,7 @@ def test_consume_folder_is_created_when_mounted_and_consumes_dropped_files(owner
     from archive.storage_sources import ensure_consume_source
 
     consume = tmp_path / "consume"
-    with override_settings(RIPIANO_CONSUME_ROOT=str(consume), MEDIA_ROOT=str(tmp_path / "media")):
+    with override_settings(KAIROS_CONSUME_ROOT=str(consume), MEDIA_ROOT=str(tmp_path / "media")):
         assert ensure_consume_source() is None  # not mounted: nothing is created
         consume.mkdir()
         source = ensure_consume_source()
@@ -126,7 +126,7 @@ def test_consume_folder_waits_for_an_archive_owner(db, tmp_path):
     from archive.storage_sources import ensure_consume_source
 
     (tmp_path / "consume").mkdir()
-    with override_settings(RIPIANO_CONSUME_ROOT=str(tmp_path / "consume")):
+    with override_settings(KAIROS_CONSUME_ROOT=str(tmp_path / "consume")):
         assert ensure_consume_source() is None
 
 

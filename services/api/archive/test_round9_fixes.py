@@ -1,6 +1,6 @@
 """Round-9 judge findings: the MCP server survives a database restart and has a health check, interrupted documents
 recover within minutes and can be retried or cancelled, /healthz reports the database and queue server, sign-in works
-while the queue server is down, agents ended by Ripiano say why, and document edits from a stale copy are refused."""
+while the queue server is down, agents ended by Kairos say why, and document edits from a stale copy are refused."""
 
 import json
 import time
@@ -66,7 +66,7 @@ def test_every_mcp_entry_point_uses_the_connection_handling():
     owner = User.objects.create_user("owner", password=PASSWORD)
     _grant(owner)
     with patch.object(mcp_server, "release_stale_connections") as release:
-        assert async_to_sync(mcp_server.GrantVerifier().verify_token)("rpa_unknown") is None
+        assert async_to_sync(mcp_server.GrantVerifier().verify_token)("kaia_unknown") is None
         with patch("archive.mcp_server._grant", return_value=None):
             async_to_sync(mcp_server._list_allowed)()
             async_to_sync(mcp_server._call)("search_documents", {})
@@ -81,7 +81,7 @@ def test_mcp_token_check_works_after_the_database_dropped_its_connection():
     import psycopg
 
     owner = User.objects.create_user("owner", password=PASSWORD)
-    token = "rpa_" + "x" * 40
+    token = "kaia_" + "x" * 40
     _grant(owner, hashlib.sha256(token.encode()).hexdigest())
     connection.ensure_connection()
     pid = connection.connection.info.backend_pid
@@ -147,13 +147,13 @@ def test_public_healthz_is_cheap_and_does_not_say_which_part_is_down(fresh_healt
     client = Client()
     with patch("archive.health.broker_ok", return_value=False) as broker, patch("archive.health.database_ok", return_value=True) as database:
         for _ in range(5):
-            public = client.get("/healthz", HTTP_X_RIPIANO_FORWARDED="1")
+            public = client.get("/healthz", HTTP_X_KAIROS_FORWARDED="1")
             assert public.status_code == 503 and public.json() == {"status": "unavailable"}
         assert client.get("/healthz").json() == {"status": "unavailable", "database": "ok", "broker": "down"}  # inside the stack
         assert broker.call_count == 1 and database.call_count == 1
     with patch("archive.health.broker_ok", return_value=True), patch("archive.health.database_ok", return_value=True), \
             patch("archive.health.CACHE_SECONDS", 0):
-        assert client.get("/healthz", HTTP_X_RIPIANO_FORWARDED="1").json() == {"status": "ok"}
+        assert client.get("/healthz", HTTP_X_KAIROS_FORWARDED="1").json() == {"status": "ok"}
 
 
 def test_the_web_container_forwards_livez_and_marks_healthz():
@@ -162,7 +162,7 @@ def test_the_web_container_forwards_livez_and_marks_healthz():
 
     conf = (Path(__file__).resolve().parents[3] / "apps/web/nginx.conf").read_text()
     health_block = conf.split("location = /healthz {")[1].split("}")[0]
-    assert 'proxy_set_header X-Ripiano-Forwarded "1";' in health_block
+    assert 'proxy_set_header X-Kairos-Forwarded "1";' in health_block
     assert "location = /livez {" in conf
 
 
@@ -249,7 +249,7 @@ def test_sign_in_is_still_limited_per_process_while_the_cache_is_down():
 
 
 @pytest.mark.django_db
-def test_agents_ended_by_ripiano_carry_a_reason():
+def test_agents_ended_by_kairos_carry_a_reason():
     owner = User.objects.create_superuser("owner", password=PASSWORD)
     member = User.objects.create_user("anna", password=PASSWORD)
     own = _grant(owner, "a" * 64)
@@ -424,7 +424,7 @@ def _process_with(tmp_path, owner, during):
         during(Document.objects.get(owner=owner))
         return fake_ocr(args, **kwargs)
 
-    with override_settings(MEDIA_ROOT=tmp_path, RIPIANO_BARCODES=False), patch("archive.ingestion.process_document.delay"), \
+    with override_settings(MEDIA_ROOT=tmp_path, KAIROS_BARCODES=False), patch("archive.ingestion.process_document.delay"), \
             patch("archive.tasks.process_document.delay"), patch("archive.tasks.subprocess.run", side_effect=run), \
             patch("archive.workflows.run_for_document") as workflows, patch("archive.tasks.apply_rules") as rules:
         document = ingest_document(owner, SimpleUploadedFile("letter.pdf", pdf(page("A letter"))))
@@ -459,7 +459,7 @@ def test_a_run_that_was_requeued_meanwhile_cannot_finish_over_the_new_attempt(tm
 def _process_again(tmp_path, document):
     from archive.test_barcodes import fake_ocr
 
-    with override_settings(MEDIA_ROOT=tmp_path, RIPIANO_BARCODES=False), patch("archive.tasks.subprocess.run", side_effect=fake_ocr), \
+    with override_settings(MEDIA_ROOT=tmp_path, KAIROS_BARCODES=False), patch("archive.tasks.subprocess.run", side_effect=fake_ocr), \
             patch("archive.workflows.run_for_document") as workflows, patch("archive.tasks.apply_rules") as rules:
         process_document(str(document.id))
     return Document.objects.get(pk=document.pk), workflows, rules
@@ -498,7 +498,7 @@ def test_a_failing_run_that_lost_its_claim_does_not_record_its_failure(tmp_path)
             assert client_for(owner).post(f"/api/documents/{document.id}/retry").status_code == 202
         raise subprocess.CalledProcessError(1, args, stderr="boom")
 
-    with override_settings(MEDIA_ROOT=tmp_path, RIPIANO_BARCODES=False), patch("archive.ingestion.process_document.delay"), \
+    with override_settings(MEDIA_ROOT=tmp_path, KAIROS_BARCODES=False), patch("archive.ingestion.process_document.delay"), \
             patch("archive.tasks.subprocess.run", side_effect=run):
         document = ingest_document(owner, SimpleUploadedFile("letter.pdf", pdf(page("A letter"))))
         process_document(str(document.id))

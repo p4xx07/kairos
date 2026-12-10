@@ -6,13 +6,13 @@ One front door for every self-hosted service: **Traefik** receives all traffic f
 Internet ─80/443─▶ Router ─▶ Raspberry Pi 4
                                ├─ Traefik  (certificates, routing)
                                │    └─ not signed in? ─▶ Authelia login at auth.<domain>
-                               ├─ ripiano.<domain>  ─▶ http://NAS_IP:8080
+                               ├─ kairos.<domain>  ─▶ http://NAS_IP:8080
                                └─ jellyfin.<domain> ─▶ http://NAS_IP:8096
 ```
 
 - **Subdomains**, one per service. Your wildcard DNS record already points every subdomain at your home IP.
 - **One sign-in for all services** (a cookie for the whole domain). Tick **Remember me** on your own devices to stay signed in for 30 days.
-- **Ripiano keeps its own accounts.** Authelia is only a door: you sign in to Authelia, then to Ripiano (both sessions persist).
+- **Kairos keeps its own accounts.** Authelia is only a door: you sign in to Authelia, then to Kairos (both sessions persist).
 - **Resources:** two containers capped at 128 MB RAM each (in practice about 30–50 MB each). Nothing runs on the NAS.
 
 ## Files
@@ -39,7 +39,7 @@ Internet ─80/443─▶ Router ─▶ Raspberry Pi 4
 
 1. **Copy this folder to the Pi**, for example to `~/gateway`, and open a shell there.
 2. **Settings:** `cp gateway.env.example .env`, then edit `.env`: `DOMAIN`, `NAS_IP`, the ports, and `ACME_EMAIL`.
-   On the NAS, set `RIPIANO_TRUSTED_PROXIES` to the Pi's fixed LAN address in the Ripiano stack's environment and redeploy, so Ripiano throttles failed sign-ins per person instead of for everyone coming through the Pi.
+   On the NAS, set `KAIROS_TRUSTED_PROXIES` to the Pi's fixed LAN address in the Kairos stack's environment and redeploy, so Kairos throttles failed sign-ins per person instead of for everyone coming through the Pi.
 3. **Secrets** (random values Authelia uses to sign and encrypt):
    ```sh
    mkdir -p secrets
@@ -68,26 +68,27 @@ Internet ─80/443─▶ Router ─▶ Raspberry Pi 4
    ```
    Open that link and scan the QR code with an authenticator app.
 
-## Ripiano settings
+## Kairos settings
 
-- In the Ripiano stack's environment, set `RIPIANO_PUBLIC_ORIGIN=https://ripiano.<domain>` and `RIPIANO_ALLOWED_HOSTS=ripiano.<domain>`.
-- **Android app:** on the server screen, enter the Ripiano address and choose **Sign in with the browser**. The phone's browser passes Authelia and the Ripiano sign-in as usual; after you allow the phone, the app gets its own device credential (`Token ripd_…`) and never sees a browser cookie (decision D16). See [apps/android/README.md](../../apps/android/README.md).
-- These requests **skip the Authelia sign-in**, because Ripiano checks them itself:
+- In the Kairos stack's environment, set `KAIROS_PUBLIC_ORIGIN=https://kairos.<domain>` and `KAIROS_ALLOWED_HOSTS=kairos.<domain>`.
+- Kairos answers on `<KAIROS_SUBDOMAIN>.<domain>` (`kairos` unless `.env` sets `KAIROS_SUBDOMAIN`). A gateway set up before the rename used the `ripiano` subdomain: set `KAIROS_SUBDOMAIN=ripiano` in the gateway's `.env` to keep that address, or move to `kairos.<domain>` and change `KAIROS_PUBLIC_ORIGIN` and `KAIROS_ALLOWED_HOSTS` on the server at the same time. An existing `.env` that still sets `RIPIANO_PORT` keeps working. <!-- legacy name -->
+- **Android app:** on the server screen, enter the Kairos address and choose **Sign in with the browser**. The phone's browser passes Authelia and the Kairos sign-in as usual; after you allow the phone, the app gets its own device credential (`Token kaid_…`) and never sees a browser cookie (decision D16). See [apps/android/README.md](../../apps/android/README.md).
+- These requests **skip the Authelia sign-in**, because Kairos checks them itself:
   - share links and share bundles (`/api/share-links/…`, `/api/share-bundles/…`), so people without an account can download what you shared;
   - the PWA manifests and icons, which browsers fetch without cookies;
-  - MCP agents (`/mcp` with `Authorization: Bearer …`), personal API tokens (`/api/…` with `Authorization: Token rip_…`), and phones signed in through the browser (`/api/…` with `Authorization: Token ripd_…`). A token header does not open any page;
-  - the app's sign-in exchange, `POST /api/app-auth/token` only. It carries no credential yet: Ripiano accepts only a single-use, 2-minute code created on the allow-this-phone page, which stays behind Authelia, plus a secret only the app that started the sign-in knows. Nothing else under `/api/app-auth/` skips Authelia.
-- Ripiano's sign-in throttling sees the Pi's address for every outside request, so all outside clients share one limit. Authelia's lockout (5 failures in 10 minutes → 30-minute ban) runs first.
+  - MCP agents (`/mcp` with `Authorization: Bearer …`), personal API tokens (`/api/…` with `Authorization: Token kai_…`), and phones signed in through the browser (`/api/…` with `Authorization: Token kaid_…`). A token header does not open any page;
+  - the app's sign-in exchange, `POST /api/app-auth/token` only. It carries no credential yet: Kairos accepts only a single-use, 2-minute code created on the allow-this-phone page, which stays behind Authelia, plus a secret only the app that started the sign-in knows. Nothing else under `/api/app-auth/` skips Authelia.
+- Kairos's sign-in throttling sees the Pi's address for every outside request, so all outside clients share one limit. Authelia's lockout (5 failures in 10 minutes → 30-minute ban) runs first.
 
 ## Jellyfin
 
-- Web browsers go through the Authelia sign-in like Ripiano.
+- Web browsers go through the Authelia sign-in like Kairos.
 - TV and phone apps cannot show a web sign-in. Requests carrying Jellyfin's own authorization headers (`Authorization: MediaBrowser …`, `X-Emby-Authorization`, `X-Emby-Token`, `X-MediaBrowser-Token`) skip Authelia and are checked by Jellyfin. Use strong Jellyfin passwords.
 - In Jellyfin → Dashboard → Networking, add the Pi's address under **Known proxies**, so Jellyfin sees real client addresses.
 
 ## Using the domain at home (Pi-hole)
 
-Inside your home, `ripiano.<domain>` must point to the Pi, not to your public IP. Point every subdomain at the Pi with one DNS line:
+Inside your home, `kairos.<domain>` must point to the Pi, not to your public IP. Point every subdomain at the Pi with one DNS line:
 
 - Pi-hole v6: `sudo pihole-FTL --config misc.dnsmasq_lines '["address=/<domain>/<Pi IP>"]'`
 - Older Pi-hole: put `address=/<domain>/<Pi IP>` in `/etc/dnsmasq.d/99-gateway.conf` and run `pihole restartdns`.
@@ -121,7 +122,7 @@ Point the router's 80/443 forwards back to the NAS. The Synology reverse proxy a
 ## Known limits
 
 - If the Pi is off, nothing is reachable from outside. Services still work at home by NAS address and port.
-- Services on the NAS remain reachable on your home network without the Authelia sign-in (by `NAS_IP:port`). Ripiano and Jellyfin still require their own sign-in.
+- Services on the NAS remain reachable on your home network without the Authelia sign-in (by `NAS_IP:port`). Kairos and Jellyfin still require their own sign-in.
 - Self-service password reset is off (no email server). Reset a password by generating a new hash (step 4) and editing `users.yml`; Authelia reloads the file.
 
 ## What was tested
@@ -129,8 +130,8 @@ Point the router's 80/443 forwards back to the NAS. The Synology reverse proxy a
 On 2026-11-17, this exact configuration (`traefik:v3.5.3`, `authelia/authelia:4.39.4`) ran locally with a test backend standing in for the NAS:
 
 - Pages and `/api` without a token redirect to `https://auth.<domain>/`.
-- Share links, share bundles, manifests, and icons reach Ripiano.
-- `/mcp` with a `Bearer` token and `/api` with a `Token` header reach Ripiano; a token on `/`, a `Bearer` token on `/api`, and Basic auth are refused or redirected.
+- Share links, share bundles, manifests, and icons reach Kairos.
+- `/mcp` with a `Bearer` token and `/api` with a `Token` header reach Kairos; a token on `/`, a `Bearer` token on `/api`, and Basic auth are refused or redirected.
 - Jellyfin redirects browsers and lets requests with Jellyfin app headers through.
 - The Authelia portal answers.
 

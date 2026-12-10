@@ -1,4 +1,4 @@
-"""Folder backend for storage sources: subfolders of one mounted folder mounted at RIPIANO_SOURCES_ROOT.
+"""Folder backend for storage sources: subfolders of one mounted folder mounted at KAIROS_SOURCES_ROOT.
 
 Paths always stay inside the mounted root; symbolic links are never followed. Files changed within the
 last minute are left for the next check, so a scanner that is still writing is not imported half-done.
@@ -21,7 +21,7 @@ MAX_DEPTH = 25
 
 
 def sources_root():
-    return Path(settings.RIPIANO_SOURCES_ROOT)
+    return Path(settings.KAIROS_SOURCES_ROOT)
 
 
 def _clean(value):
@@ -33,11 +33,11 @@ def _clean(value):
 
 class FolderBackend:
     def __init__(self, source, root=None, now=None):
-        self.root = Path(root or (settings.RIPIANO_CONSUME_ROOT if source.builtin else sources_root()))
+        self.root = Path(root or (settings.KAIROS_CONSUME_ROOT if source.builtin else sources_root()))
         if not self.root.is_dir():
             if source.builtin:
-                raise SourceError("The consume folder is not mounted. Set RIPIANO_CONSUME_PATH in the stack (see the README).")
-            raise SourceError("No folder is mounted for sources. Set RIPIANO_SOURCES_PATH in the stack (see the README).")
+                raise SourceError("The consume folder is not mounted. Set KAIROS_CONSUME_PATH in the stack (see the README).")
+            raise SourceError("No folder is mounted for sources. Set KAIROS_SOURCES_PATH in the stack (see the README).")
         self.real_root = self.root.resolve()
         self.base = _clean(source.path)
         self.now = now or time.time()
@@ -62,7 +62,7 @@ class FolderBackend:
             try:
                 items = sorted(os.scandir(folder), key=lambda item: item.name)
             except OSError as exc:
-                raise SourceError(f"Ripiano cannot read the folder “{folder.relative_to(self.root)}” (check folder permissions)") from exc
+                raise SourceError(f"Kairos cannot read the folder “{folder.relative_to(self.root)}” (check folder permissions)") from exc
             for item in items:
                 if item.is_symlink() or item.name.startswith("."):
                     continue  # hidden files and links are never imported
@@ -99,7 +99,7 @@ class FolderBackend:
         try:
             descriptor = os.open(path, os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0))
         except OSError as exc:
-            raise SourceError(f"Ripiano cannot read “{entry.relative}” (check folder permissions)") from exc
+            raise SourceError(f"Kairos cannot read “{entry.relative}” (check folder permissions)") from exc
         with os.fdopen(descriptor, "rb") as source:
             copied = 0
             for chunk in iter(lambda: source.read(64 * 1024), b""):
@@ -130,10 +130,10 @@ class FolderBackend:
                     target.unlink(missing_ok=True)  # never leave a second copy behind
                     raise
         except OSError as exc:
-            raise SourceError(f"Ripiano cannot move “{entry.relative}” (it needs write access to the mounted folder)") from exc
+            raise SourceError(f"Kairos cannot move “{entry.relative}” (it needs write access to the mounted folder)") from exc
 
     def delete(self, entry):
         try:
             self._path(entry.key).unlink(missing_ok=True)
         except OSError as exc:
-            raise SourceError(f"Ripiano cannot delete “{entry.relative}” (it needs write access to the mounted folder)") from exc
+            raise SourceError(f"Kairos cannot delete “{entry.relative}” (it needs write access to the mounted folder)") from exc

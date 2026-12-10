@@ -223,7 +223,7 @@ def source_detail(request, source_id):
         return JsonResponse({"error": "Source not found"}, status=404)
     if request.method == "DELETE":
         if source.builtin:
-            return JsonResponse({"error": "The consume folder is built in. Pause it instead, or unmount RIPIANO_CONSUME_PATH."}, status=409)
+            return JsonResponse({"error": "The consume folder is built in. Pause it instead, or unmount KAIROS_CONSUME_PATH."}, status=409)
         source.delete()  # imported documents stay in the archive
         return JsonResponse({"deleted": True})
     body = _body(request)
@@ -330,13 +330,13 @@ def source_oauth_callback(request):
         return HttpResponseRedirect("/?" + urlencode({"view": "sources", **params}))
 
     if not request.user.is_authenticated:
-        return back(source_error="Sign in to Ripiano first, then use Connect account again.")
+        return back(source_error="Sign in to Kairos first, then use Connect account again.")
     if request.GET.get("error"):
         return back(source_error="The sign-in was cancelled.")
     try:
         state = read_state(request.GET.get("state", ""))
         if state.get("user") != request.user.pk:
-            raise SourceError("This sign-in belongs to another Ripiano account.")
+            raise SourceError("This sign-in belongs to another Kairos account.")
         source = StorageSource.objects.filter(pk=state.get("source"), owner=request.user, kind__in=CLOUD_KINDS).first()
         if source is None:
             raise SourceError("The source was removed while signing in.")
@@ -385,6 +385,6 @@ def source_apps(request):
     return JsonResponse({"redirect_uri": redirect_uri(), "providers": [{
         "provider": key, "label": value["label"], "console": value["console"],
         "client_id": apps[key].client_id if key in apps and request.user.is_superuser else "",
-        "configured": key in apps or bool(value["fallback"] and settings.RIPIANO_MAIL_OAUTH.get(value["fallback"])),
-        "from_environment": key not in apps and bool(value["fallback"] and settings.RIPIANO_MAIL_OAUTH.get(value["fallback"])),
+        "configured": key in apps or bool(value["fallback"] and settings.KAIROS_MAIL_OAUTH.get(value["fallback"])),
+        "from_environment": key not in apps and bool(value["fallback"] and settings.KAIROS_MAIL_OAUTH.get(value["fallback"])),
     } for key, value in PROVIDERS.items()]})

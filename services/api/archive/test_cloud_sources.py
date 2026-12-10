@@ -267,7 +267,7 @@ def test_connect_account_flow_and_sign_in_app_settings(owner, monkeypatch):
     assert client.get("/api/sources").json()["sources"][0]["connected"] is True
     stranger = get_user_model().objects.create_user("stranger", password="secure-password-2")
     client.force_login(stranger)
-    assert "another Ripiano account" in unquote(client.get("/api/sources/oauth/callback", {"state": state, "code": "x"})["Location"]).replace("+", " ")
+    assert "another Kairos account" in unquote(client.get("/api/sources/oauth/callback", {"state": state, "code": "x"})["Location"]).replace("+", " ")
     # Sign-in apps: only the archive owner changes them; secrets are never returned.
     assert client.put("/api/source-apps", {"provider": "dropbox", "client_id": "x", "client_secret": "y"}, content_type="application/json").status_code == 403
     admin = get_user_model().objects.create_superuser("admin", password="secure-password-3")
@@ -285,6 +285,6 @@ def test_gmail_and_outlook_clients_are_the_fallback(owner):
     from archive.cloud_sources import client_for
 
     CloudApp.objects.all().delete()
-    with override_settings(RIPIANO_MAIL_OAUTH={"gmail": ("gmail-id", "gmail-secret")}):
+    with override_settings(KAIROS_MAIL_OAUTH={"gmail": ("gmail-id", "gmail-secret")}):
         assert client_for("gdrive") == ("gmail-id", "gmail-secret")
         assert client_for("onedrive") == (None, None) and client_for("dropbox") == (None, None)

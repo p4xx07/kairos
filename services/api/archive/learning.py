@@ -307,7 +307,7 @@ def request_training(owner_id):
         if status in (FilingModel.Status.QUEUED, FilingModel.Status.TRAINING):
             return record, "Learning is already running"
         if record.trained_at and record.trained_at > now - RETRAIN_COOLDOWN:
-            return record, "Ripiano learned a few minutes ago. Try again in 10 minutes."
+            return record, "Kairos learned a few minutes ago. Try again in 10 minutes."
         record.status, record.requested_at, record.error = FilingModel.Status.QUEUED, now, ""
         record.save(update_fields=["status", "requested_at", "error"])
         return record, None

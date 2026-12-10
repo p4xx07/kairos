@@ -1,6 +1,6 @@
 """Build minimal Outlook .msg files (MS-CFB compound files) for tests.
 
-Only what Ripiano reads is written: string and binary property streams, attachment storages.
+Only what Kairos reads is written: string and binary property streams, attachment storages.
 Small streams use the mini stream, as the specification requires.
 """
 

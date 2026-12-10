@@ -125,7 +125,7 @@ def export_document(request, document_id):
             manifest = {"format_version": 1, "exported_at": datetime.now(timezone.utc).isoformat(), "document": _metadata(document), "files": files}
             bundle.writestr("manifest.json", json.dumps(manifest, ensure_ascii=False, indent=2, sort_keys=True).encode("utf-8"))
         output.seek(0)
-        return FileResponse(output, content_type="application/zip", as_attachment=True, filename=f"ripiano-{document.id}.zip")
+        return FileResponse(output, content_type="application/zip", as_attachment=True, filename=f"kairos-{document.id}.zip")
     except (OSError, ValueError):
         output.close()
         return JsonResponse({"error": "Export could not verify the document files"}, status=503)
@@ -159,7 +159,7 @@ def export_documents(request):
             manifest = {"format_version": 1, "kind": "document_collection", "exported_at": datetime.now(timezone.utc).isoformat(), "documents": entries}
             bundle.writestr("manifest.json", json.dumps(manifest, ensure_ascii=False, indent=2, sort_keys=True).encode("utf-8"))
         output.seek(0)
-        return FileResponse(output, content_type="application/zip", as_attachment=True, filename="ripiano-documents.zip")
+        return FileResponse(output, content_type="application/zip", as_attachment=True, filename="kairos-documents.zip")
     except (OSError, ValueError):
         output.close()
         return JsonResponse({"error": "Export could not verify the selected document files"}, status=503)

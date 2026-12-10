@@ -150,13 +150,13 @@ def test_display_text_follows_the_request_language():
     client.patch(f"/api/copies/{copy['id']}/status", json.dumps({"missing": False, "note": "Move"}), content_type="application/json")
 
     label = client.get(f"/api/copies/{copy['id']}/label", HTTP_ACCEPT_LANGUAGE="it-IT").content.decode()
-    assert '<html lang="it">' in label and "Ripiano adesivo" in label
+    assert '<html lang="it">' in label and "Kairos adesivo" in label
     assert '<html lang="en">' in client.get(f"/api/copies/{copy['id']}/label").content.decode()
     location_label = client.get(f"/api/locations/{box['id']}/label", HTTP_ACCEPT_LANGUAGE="it").content.decode()
-    assert '<html lang="it">' in location_label and "ripiano · posizione" in location_label
+    assert '<html lang="it">' in location_label and "kairos · posizione" in location_label
     tag = client.post("/api/tags", {"name": "Bollette <casa>", "barcode_value": "BOLLETTE"}, content_type="application/json").json()
     tag_label = client.get(f"/api/tags/{tag['id']}/label", HTTP_ACCEPT_LANGUAGE="it").content.decode()
-    assert '<html lang="it">' in tag_label and "ripiano · etichetta" in tag_label and "Bollette &lt;casa&gt;" in tag_label
+    assert '<html lang="it">' in tag_label and "kairos · etichetta" in tag_label and "Bollette &lt;casa&gt;" in tag_label
     assert "<casa>" not in tag_label
 
 
@@ -188,8 +188,8 @@ def test_backup_list_never_shows_raw_os_errors_and_follows_the_language():
     BackupRun.objects.create(status=BackupRun.Status.FAILED, error="[Errno 13] Permission denied: '/backup/staging'")
     english = client.get("/api/backups").json()["runs"][0]["error"]
     italian = client.get("/api/backups", HTTP_ACCEPT_LANGUAGE="it").json()["runs"][0]["error"]
-    assert english.startswith("Ripiano cannot write to the backup folder") and "Errno" not in english
-    assert italian.startswith("Ripiano non può scrivere nella cartella dei backup")
+    assert english.startswith("Kairos cannot write to the backup folder") and "Errno" not in english
+    assert italian.startswith("Kairos non può scrivere nella cartella dei backup")
 
 
 @pytest.mark.django_db(transaction=True)

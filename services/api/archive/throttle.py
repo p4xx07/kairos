@@ -29,12 +29,12 @@ except ImportError:  # pragma: no cover - the cache client is always installed w
 # Only "the cache server cannot be reached"; a programming error must still surface.
 CACHE_ERRORS = (RedisError, ConnectionError, TimeoutError, OSError)
 
-_fallback = LocMemCache("ripiano-sign-in-fallback", {"TIMEOUT": WINDOW_SECONDS, "OPTIONS": {"MAX_ENTRIES": 2000}})
+_fallback = LocMemCache("kairos-sign-in-fallback", {"TIMEOUT": WINDOW_SECONDS, "OPTIONS": {"MAX_ENTRIES": 2000}})
 _cache_down_until = 0.0
 
 
 def client_address(request):
-    """The client address the web server in front of Ripiano passes in X-Real-IP (apps/web/nginx.conf), else the peer."""
+    """The client address the web server in front of Kairos passes in X-Real-IP (apps/web/nginx.conf), else the peer."""
     return request.META.get("HTTP_X_REAL_IP") or request.META.get("REMOTE_ADDR", "")
 
 

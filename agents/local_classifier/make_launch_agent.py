@@ -10,12 +10,12 @@ def main():
     if not uv:
         raise SystemExit("Install uv first and rerun this script")
     project = Path(__file__).resolve().parent
-    logs = Path.home() / ".local/share/ripiano-classifier"
+    logs = Path.home() / ".local/share/kairos-classifier"
     logs.mkdir(parents=True, exist_ok=True, mode=0o700)
-    destination = Path.home() / "Library/LaunchAgents/com.ripiano.classifier.plist"
+    destination = Path.home() / "Library/LaunchAgents/com.kairos.classifier.plist"
     destination.parent.mkdir(parents=True, exist_ok=True)
     data = {
-        "Label": "com.ripiano.classifier",
+        "Label": "com.kairos.classifier",
         "ProgramArguments": [uv, "run", "--project", str(project), "python", str(project / "classify.py")],
         "StartCalendarInterval": {"Hour": 10, "Minute": 0},
         "RunAtLoad": True,

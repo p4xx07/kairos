@@ -1,7 +1,7 @@
 # Local-only test mail server for the email intake browser journey.
 # Start after the main stack: docker compose -f deploy/compose.mailtest.yaml up -d
 # Any username/password is accepted; mail sent to SMTP port 3025 lands in that user's INBOX.
-name: ripiano-mailtest
+name: kairos-mailtest
 services:
   greenmail:
     image: greenmail/standalone:2.1.2
@@ -14,5 +14,5 @@ services:
         aliases: [mailtest]
 networks:
   default:
-    name: ripiano_default
+    name: kairos_default
     external: true

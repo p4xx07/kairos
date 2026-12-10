@@ -3,12 +3,12 @@
 An OAuth-style authorization code with PKCE (RFC 7636, RFC 8252 "native apps"):
 
 1. The app opens the system browser at ``GET /api/app-auth/authorize`` with a S256 code challenge, a state value,
-   and the phone's name. The browser passes the optional gateway like any page and needs a Ripiano session
+   and the phone's name. The browser passes the optional gateway like any page and needs a Kairos session
    (with two-step sign-in when it is on). Signed out, it goes to the PWA sign-in and comes back.
-2. The person confirms with their password (``POST``, CSRF-protected). Ripiano stores a single-use code for
-   120 seconds, bound to that person and challenge, and redirects to the app's fixed address ``io.ripiano.app:/auth``.
+2. The person confirms with their password (``POST``, CSRF-protected). Kairos stores a single-use code for
+   120 seconds, bound to that person and challenge, and redirects to the app's fixed address ``io.kairos.app:/auth``.
 3. The app sends the code and its verifier to ``POST /api/app-auth/token`` and receives a device credential
-   ``ripd_…``. Only its hash is kept. It is sent as ``Authorization: Token ripd_…``, never as a cookie, so it needs
+   ``kaid_…``. Only its hash is kept. It is sent as ``Authorization: Token kaid_…``, never as a cookie, so it needs
    no CSRF token, and it passes the gateway exactly like a personal API token.
 
 A device credential acts like the person's own session: the same permission and admin checks apply, and actions
@@ -36,9 +36,15 @@ from django.views.decorators.http import require_http_methods
 from .api_language import display, wants_italian
 from .models import AppAuthorizationCode, DeviceCredential
 
-CLIENT_ID = "ripiano-android"
-REDIRECT_URI = "io.ripiano.app:/auth"
-DEVICE_PREFIX = "ripd_"
+CLIENT_ID = "kairos-android"
+REDIRECT_URI = "io.kairos.app:/auth"
+LEGACY_CLIENT_ID = "ripiano-android"  # legacy name: the app installed before the rename to Kairos still signs in
+LEGACY_REDIRECT_URI = "io.ripiano.app:/auth"  # legacy name: that app's fixed address
+# Each app's client id with the one address its approval may be sent to.
+APP_CLIENTS = {CLIENT_ID: REDIRECT_URI, LEGACY_CLIENT_ID: LEGACY_REDIRECT_URI}
+DEVICE_PREFIX = "kaid_"
+LEGACY_DEVICE_PREFIX = "ripd_"  # legacy name: phones signed in before the rename stay signed in
+DEVICE_PREFIXES = (DEVICE_PREFIX, LEGACY_DEVICE_PREFIX)
 CODE_SECONDS = 120
 IDLE_DAYS = 90
 MAX_DAYS = 365
@@ -80,7 +86,7 @@ def _throttle_keys(request):
 # --- Authenticating requests -------------------------------------------------------------------------------------
 
 def authenticate(request, token):
-    """Act as the phone's owner for this request, or answer 401. Called by ApiTokenMiddleware for `Token ripd_…`."""
+    """Act as the phone's owner for this request, or answer 401. Called by ApiTokenMiddleware for `Token kaid_…`."""
     record = None
     if len(token) < 100:
         record = DeviceCredential.objects.select_related("user").filter(token_hash=hash_secret(token)).first()
@@ -89,10 +95,10 @@ def authenticate(request, token):
         return JsonResponse({"error": APP_AUTH_ERRORS["invalid"]}, status=401)
     request.user = record.user
     request._dont_enforce_csrf_checks = True  # header credential: a browser never sends it on its own
-    request.ripiano_auth = "device"
-    request.ripiano_device = record
+    request.kairos_auth = "device"
+    request.kairos_device = record
     # A password change made from this phone keeps this phone signed in, like the browser session that changes it.
-    record.user._ripiano_device_credential_id = record.pk
+    record.user._kairos_device_credential_id = record.pk
     if not record.last_used_at or now - record.last_used_at > timedelta(minutes=5):
         record.expires_at = min(now + timedelta(days=IDLE_DAYS), record.created_at + timedelta(days=MAX_DAYS))
         DeviceCredential.objects.filter(pk=record.pk).update(last_used_at=now, expires_at=record.expires_at)
@@ -167,7 +173,12 @@ def _page(request, title, body, status=200):
 def _problem_page(request, text, status):
     title = display(request, "This sign-in does not work")
     return _page(request, title, f"<h1>{escape(title)}</h1><p class=\"problem\">{escape(text)}</p>"
-                 f"<p>{escape(display(request, 'Start again from the Ripiano app.'))}</p>", status)
+                 f"<p>{escape(display(request, 'Start again from the Kairos app.'))}</p>", status)
+
+
+def _redirect_for(client_id):
+    """The fixed address of a known app client, or None."""
+    return APP_CLIENTS.get(client_id) if isinstance(client_id, str) else None
 
 
 def _params(source):
@@ -175,7 +186,7 @@ def _params(source):
     values = {name: str(source.get(name, "")) for name in ("response_type", "client_id", "redirect_uri", "code_challenge",
                                                           "code_challenge_method", "state", "device_name")}
     name = "".join(ch for ch in values["device_name"] if ch.isprintable()).strip()
-    if (values["response_type"] != "code" or values["client_id"] != CLIENT_ID or values["redirect_uri"] != REDIRECT_URI
+    if (values["response_type"] != "code" or _redirect_for(values["client_id"]) != values["redirect_uri"]
             or values["code_challenge_method"] != "S256" or not _CHALLENGE.fullmatch(values["code_challenge"])
             or not _STATE.fullmatch(values["state"]) or not 1 <= len(name) <= 100):
         return None
@@ -186,19 +197,19 @@ def _params(source):
 def _consent_page(request, params, problem="", status=200):
     title = display(request, "Allow this phone?")
     hidden = "".join(f'<input type="hidden" name="{name}" value="{escape(value)}">' for name, value in params.items())
-    question = escape(display(request, "Allow “{0}” to use Ripiano as {1}?", params["device_name"], request.user.get_username()))
+    question = escape(display(request, "Allow “{0}” to use Kairos as {1}?", params["device_name"], request.user.get_username()))
     problem_html = f'<p class="problem" role="alert">{escape(problem)}</p>' if problem else ""
     body = (
         f"<h1>{escape(title)}</h1><p>{question}</p>"
-        # RFC 8252 §8.1: another app on the phone could claim the io.ripiano.app address. PKCE keeps a stolen code
+        # RFC 8252 §8.1: another app on the phone could claim the io.kairos.app address. PKCE keeps a stolen code
         # useless, but a page someone else opened could still be approved by mistake, so the page says plainly what
         # Allow does and when to choose Cancel (residual risk accepted in docs/DECISIONS.md D16).
-        f'<p class="warning" role="note"><strong>{escape(display(request, "Allow sends this approval to the Ripiano app on this phone, through the {0} link.", "io.ripiano.app"))}</strong> '
-        f"{escape(display(request, 'Only approve if you just tapped “Sign in with the browser” in the Ripiano app on your own phone; if you didn’t, choose Cancel.'))}</p>"
+        f'<p class="warning" role="note"><strong>{escape(display(request, "Allow sends this approval to the Kairos app on this phone, through the {0} link.", params["redirect_uri"].split(":")[0]))}</strong> '
+        f"{escape(display(request, 'Only approve if you just tapped “Sign in with the browser” in the Kairos app on your own phone; if you didn’t, choose Cancel.'))}</p>"
         f"<p class=\"hint\">{escape(display(request, 'The phone stays signed in until you sign out on it or remove it under Security.'))}</p>"
         f'<form method="post" action="/api/app-auth/authorize">'
         f'<input type="hidden" name="csrfmiddlewaretoken" value="{escape(get_token(request))}">{hidden}'
-        f'<label for="password">{escape(display(request, "Your Ripiano password"))}</label>'
+        f'<label for="password">{escape(display(request, "Your Kairos password"))}</label>'
         f'<input id="password" type="password" name="password" autocomplete="current-password" required autofocus>'
         f"{problem_html}"
         f'<div class="actions"><button class="allow" type="submit" name="decision" value="allow">{escape(display(request, "Allow"))}</button>'
@@ -210,30 +221,30 @@ def _consent_page(request, params, problem="", status=200):
 
 class _AppRedirect(HttpResponseRedirect):
     status_code = 303
-    allowed_schemes = ["io.ripiano.app"]
+    allowed_schemes = [address.split(":")[0] for address in APP_CLIENTS.values()]
 
 
-def _back_to_app(**values):
-    return _AppRedirect(f"{REDIRECT_URI}?{urlencode(values)}")
+def _back_to_app(params, **values):
+    return _AppRedirect(f"{params['redirect_uri']}?{urlencode(values)}")
 
 
 @require_http_methods(["GET", "POST"])
 def authorize(request):
-    """The browser page where a signed-in person lets a phone use Ripiano."""
+    """The browser page where a signed-in person lets a phone use Kairos."""
     params = _params(request.GET if request.method == "GET" else request.POST)
     if params is None:
         return _problem_page(request, display(request, "The link from the app is incomplete or changed."), 400)
-    if getattr(request, "ripiano_auth", None):
+    if getattr(request, "kairos_auth", None):
         # Only a browser session can approve a phone: a phone cannot sign in another phone.
-        return _problem_page(request, display(request, "Open this page in a browser where you are signed in to Ripiano."), 403)
+        return _problem_page(request, display(request, "Open this page in a browser where you are signed in to Kairos."), 403)
     if not request.user.is_authenticated:
         if request.method == "GET":
             return HttpResponseRedirect("/?next=" + quote(request.get_full_path(), safe=""))
-        return _problem_page(request, display(request, "Open this page in a browser where you are signed in to Ripiano."), 401)
+        return _problem_page(request, display(request, "Open this page in a browser where you are signed in to Kairos."), 401)
     if request.method == "GET":
         return _consent_page(request, params)
     if request.POST.get("decision") != "allow":
-        return _back_to_app(error="access_denied", state=params["state"])
+        return _back_to_app(params, error="access_denied", state=params["state"])
 
     from .throttle import record_sign_in_failure, sign_in_blocked, sign_in_throttle_key
 
@@ -248,7 +259,7 @@ def authorize(request):
     code = secrets.token_urlsafe(32)
     AppAuthorizationCode.objects.create(user=request.user, code_hash=hash_secret(code), code_challenge=params["code_challenge"],
                                         device_name=params["device_name"], expires_at=now + timedelta(seconds=CODE_SECONDS))
-    return _back_to_app(code=code, state=params["state"])
+    return _back_to_app(params, code=code, state=params["state"])
 
 
 # --- The app's side -----------------------------------------------------------------------------------------------
@@ -272,7 +283,8 @@ def _exchange(request):
     if not isinstance(body, dict):
         return JsonResponse({"error": "Invalid JSON"}, status=400)
     code, verifier = body.get("code"), body.get("code_verifier")
-    if (body.get("grant_type") != "authorization_code" or body.get("client_id") != CLIENT_ID or body.get("redirect_uri") != REDIRECT_URI
+    if (body.get("grant_type") != "authorization_code" or _redirect_for(body.get("client_id")) is None
+            or _redirect_for(body.get("client_id")) != body.get("redirect_uri")
             or not isinstance(code, str) or not _CODE.fullmatch(code) or not isinstance(verifier, str) or not _VERIFIER.fullmatch(verifier)):
         record_sign_in_failure(keys)
         return JsonResponse({"error": APP_AUTH_ERRORS["request"]}, status=400)
@@ -303,10 +315,10 @@ def _exchange(request):
 def token(request):
     """POST: exchange a browser sign-in code for a device credential. DELETE: the phone signs itself out."""
     if request.method == "POST":
-        if getattr(request, "ripiano_auth", None) or request.META.get("HTTP_AUTHORIZATION"):
+        if getattr(request, "kairos_auth", None) or request.META.get("HTTP_AUTHORIZATION"):
             return JsonResponse({"error": APP_AUTH_ERRORS["request"]}, status=400)
         return _exchange(request)
-    device = getattr(request, "ripiano_device", None)
+    device = getattr(request, "kairos_device", None)
     if device is None:
         return JsonResponse({"error": APP_AUTH_ERRORS["not_app"]}, status=401)
     revoke_device({"pk": device.pk}, "signed_out")
@@ -318,7 +330,7 @@ def devices(request):
     """The person's signed-in phones."""
     if not request.user.is_authenticated:
         return JsonResponse({"error": "Sign in required"}, status=401)
-    current = getattr(request, "ripiano_device", None)
+    current = getattr(request, "kairos_device", None)
     items = DeviceCredential.objects.filter(user=request.user, revoked_at__isnull=True, expires_at__gt=timezone.now())[:50]
     return JsonResponse({"devices": [_device_json(item, current) for item in items]})
 

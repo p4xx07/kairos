@@ -37,7 +37,7 @@ class BackupError(RuntimeError):
 @contextmanager
 def backup_media_lock():
     """Exclude file removal while a snapshot may still need live media."""
-    root = Path(settings.RIPIANO_BACKUP_ROOT)
+    root = Path(settings.KAIROS_BACKUP_ROOT)
     root.mkdir(parents=True, exist_ok=True)
     with (root / ".lock").open("a+b") as lock:
         try:
@@ -102,7 +102,7 @@ def _applied_migrations():
 
 
 def _snapshots():
-    complete = settings.RIPIANO_BACKUP_ROOT / "complete"
+    complete = settings.KAIROS_BACKUP_ROOT / "complete"
     if not complete.exists():
         return []
     return sorted(path for path in complete.iterdir() if path.is_dir() and (path / "manifest.json").is_file())
@@ -178,7 +178,7 @@ def _copy_file(source, destination, previous_file, previous_digest):
         except FileNotFoundError:
             if source.exists():
                 raise
-            # Ripiano removes only files of uncommitted documents without the backup lock (the parts of a barcode
+            # Kairos removes only files of uncommitted documents without the backup lock (the parts of a barcode
             # split that was rolled back). The caller checks that no document uses this one before accepting it.
             destination.unlink(missing_ok=True)
             return None
@@ -216,7 +216,7 @@ def _copy_media(stage):
 
 
 def create_snapshot():
-    root = Path(settings.RIPIANO_BACKUP_ROOT)
+    root = Path(settings.KAIROS_BACKUP_ROOT)
     staging = root / "staging"
     complete = root / "complete"
     staging.mkdir(parents=True, exist_ok=True)
@@ -254,7 +254,7 @@ def create_snapshot():
             os.replace(stage, destination)
             _sync_directory(complete)
             snapshots = _snapshots()
-            for old in snapshots[:-settings.RIPIANO_BACKUP_RETENTION]:
+            for old in snapshots[:-settings.KAIROS_BACKUP_RETENTION]:
                 shutil.rmtree(old)
             return destination
         except Exception:
@@ -275,7 +275,7 @@ def verify_snapshot(snapshot, *, check_schema=True):
     if not isinstance(manifest.get("database"), dict) or not isinstance(manifest.get("files"), list):
         raise BackupError("Snapshot manifest is incomplete")
     if check_schema and manifest.get("migrations") != _applied_migrations():
-        raise BackupError("Snapshot schema differs from this Ripiano release")
+        raise BackupError("Snapshot schema differs from this Kairos release")
     dump = snapshot / "database.dump"
     if not dump.is_file() or dump.stat().st_size != manifest["database"]["size"] or _hash_file(dump) != manifest["database"]["sha256"]:
         raise BackupError("Database dump checksum failed")
@@ -338,7 +338,7 @@ def _remove_unknown_media(copied, media_root):
 
 
 def restore_snapshot(name):
-    root = Path(settings.RIPIANO_BACKUP_ROOT)
+    root = Path(settings.KAIROS_BACKUP_ROOT)
     if Path(name).name != name:
         raise BackupError("Use a snapshot name from the complete directory")
     snapshot = root / "complete" / name
@@ -346,7 +346,7 @@ def restore_snapshot(name):
         raise BackupError("Snapshot does not exist")
     manifest = verify_snapshot(snapshot)
     if get_user_model().objects.exists() or Document.objects.exists():
-        raise BackupError("Restore requires an empty Ripiano database")
+        raise BackupError("Restore requires an empty Kairos database")
     media_root = Path(settings.MEDIA_ROOT)
     # Leftover temporary files of document processing do not count; the worker removes them when it starts.
     if media_root.exists() and any(path.is_file() and not _work_file(path.relative_to(media_root)) for path in media_root.rglob("*")):

@@ -7,7 +7,7 @@ from unittest.mock import patch
 import io
 import json
 
-from classify import call, propose, propose_filing, run, validate_decision, validate_filing_decision
+from classify import call, config, propose, propose_filing, run, validate_decision, validate_filing_decision
 
 
 class DecisionTests(unittest.TestCase):
@@ -101,8 +101,8 @@ class FilingTests(unittest.TestCase):
             proposed.append((senders, types))
             return {"correspondent_id": "council-id", "document_type_id": ""}
 
-        with tempfile.TemporaryDirectory() as directory, patch.dict("classify.os.environ", {"RIPIANO_STATE_FILE": str(Path(directory) / "state.db")}):
-            with patch("classify.config", return_value=("https://archive.example/mcp", "local-model", "rpa_token",
+        with tempfile.TemporaryDirectory() as directory, patch.dict("classify.os.environ", {"KAIROS_STATE_FILE": str(Path(directory) / "state.db")}):
+            with patch("classify.config", return_value=("https://archive.example/mcp", "local-model", "kaia_token",
                                                        "http://127.0.0.1:11434", False, False)) as settings, \
                  patch("classify.Client", return_value=FakeContext()), \
                  patch("classify.streamable_http_client", return_value=object()), \
@@ -110,7 +110,7 @@ class FilingTests(unittest.TestCase):
                  patch("classify.propose_filing", side_effect=fake_proposal):
                 asyncio.run(run())
                 self.assertFalse(any(name == "set_document_filing" for name, _ in called))
-                settings.return_value = ("https://archive.example/mcp", "local-model", "rpa_token",
+                settings.return_value = ("https://archive.example/mcp", "local-model", "kaia_token",
                                          "http://127.0.0.1:11434", False, True)
                 asyncio.run(run())
                 self.assertEqual([args for name, args in called if name == "set_document_filing"],
@@ -175,8 +175,8 @@ class ConflictTests(unittest.TestCase):
                 return {"document_id": arguments["document_id"]}
             raise AssertionError(name)
 
-        with tempfile.TemporaryDirectory() as directory, patch.dict("classify.os.environ", {"RIPIANO_STATE_FILE": str(Path(directory) / "state.db")}):
-            with patch("classify.config", return_value=("https://archive.example/mcp", "local-model", "rpa_token",
+        with tempfile.TemporaryDirectory() as directory, patch.dict("classify.os.environ", {"KAIROS_STATE_FILE": str(Path(directory) / "state.db")}):
+            with patch("classify.config", return_value=("https://archive.example/mcp", "local-model", "kaia_token",
                                                        "http://127.0.0.1:11434", False, True)), \
                  patch("classify.Client", return_value=FakeContext()), \
                  patch("classify.streamable_http_client", return_value=object()), \
@@ -188,3 +188,32 @@ class ConflictTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class NameTests(unittest.TestCase):
+    def _home(self, home, name, token):
+        token_file = Path(home, f".local/share/{name}-classifier/token")
+        token_file.parent.mkdir(parents=True)
+        token_file.write_text(token)
+        token_file.chmod(0o600)
+        config_file = Path(home, f".config/{name}-classifier/config.json")
+        config_file.parent.mkdir(parents=True)
+        config_file.write_text(json.dumps({"model": f"{name}-model"}))
+
+    def test_a_setup_from_before_the_rename_keeps_working(self):
+        with tempfile.TemporaryDirectory() as home:
+            self._home(home, "ripiano", "rpa_" + "x" * 40)  # legacy name: files and token of an older setup
+            environment = {"HOME": home, "RIPIANO_MCP_URL": "https://archive.example/mcp"}  # legacy name: older variable
+            with patch.dict("classify.os.environ", environment, clear=True):
+                url, model, token, *_ = config()
+        self.assertEqual((url, model, token), ("https://archive.example/mcp", "ripiano-model", "rpa_" + "x" * 40))  # legacy name
+
+    def test_kairos_names_win_over_the_older_ones(self):
+        with tempfile.TemporaryDirectory() as home:
+            self._home(home, "kairos", "kaia_" + "y" * 40)
+            self._home(home, "ripiano", "rpa_" + "x" * 40)  # legacy name: an older setup left in place
+            environment = {"HOME": home, "KAIROS_MCP_URL": "https://new.example/mcp",
+                           "RIPIANO_MCP_URL": "https://old.example/mcp"}  # legacy name: ignored when the new one is set
+            with patch.dict("classify.os.environ", environment, clear=True):
+                url, model, token, *_ = config()
+        self.assertEqual((url, model, token), ("https://new.example/mcp", "kairos-model", "kaia_" + "y" * 40))

@@ -1,7 +1,7 @@
 """Telegram bot input for storage sources: files sent to the bot in an allowed private chat become documents.
 
-The owner pastes the bot token in Ripiano. Anyone who writes to the bot is listed as "waiting" until the
-owner allows that chat. Ripiano asks Telegram for new messages every minute (no inbound port, no extra
+The owner pastes the bot token in Kairos. Anyone who writes to the bot is listed as "waiting" until the
+owner allows that chat. Kairos asks Telegram for new messages every minute (no inbound port, no extra
 process); Telegram keeps undelivered messages for 24 hours.
 """
 
@@ -76,20 +76,20 @@ class TelegramClient:
 # Replies sent to people writing to the bot, in the language chosen on the source.
 REPLIES = {
     "en": {
-        "waiting": "Ripiano received your request. The archive owner can allow this chat in Ripiano → Sources.",
-        "ready": "Ready. Send or forward PDF, image, Office, or email files and Ripiano will file them.",
-        "too_large": "This file is larger than {mb} MB. Use the Ripiano app instead.",
+        "waiting": "Kairos received your request. The archive owner can allow this chat in Kairos → Sources.",
+        "ready": "Ready. Send or forward PDF, image, Office, or email files and Kairos will file them.",
+        "too_large": "This file is larger than {mb} MB. Use the Kairos app instead.",
         "skipped": "Not imported: {reason}.",
-        "unsupported": "Ripiano accepts PDF, image, Office, and email files.",
-        "saved": "Saved to Ripiano.",
+        "unsupported": "Kairos accepts PDF, image, Office, and email files.",
+        "saved": "Saved to Kairos.",
     },
     "it": {
-        "waiting": "Ripiano ha ricevuto la tua richiesta. Il proprietario dell'archivio può autorizzare questa chat in Ripiano → Sorgenti.",
-        "ready": "Pronto. Invia o inoltra file PDF, immagini, documenti Office o email e Ripiano li archivierà.",
-        "too_large": "Questo file supera i {mb} MB. Usa invece l'app Ripiano.",
+        "waiting": "Kairos ha ricevuto la tua richiesta. Il proprietario dell'archivio può autorizzare questa chat in Kairos → Sorgenti.",
+        "ready": "Pronto. Invia o inoltra file PDF, immagini, documenti Office o email e Kairos li archivierà.",
+        "too_large": "Questo file supera i {mb} MB. Usa invece l'app Kairos.",
         "skipped": "Non importato: {reason}.",
-        "unsupported": "Ripiano accetta file PDF, immagini, documenti Office ed email.",
-        "saved": "Salvato in Ripiano.",
+        "unsupported": "Kairos accetta file PDF, immagini, documenti Office ed email.",
+        "saved": "Salvato in Kairos.",
     },
 }
 # Skip reasons from storage_sources.skip_reason, for replies in Italian.
@@ -149,7 +149,7 @@ def handle_update(source, update, client):
         if (message.get("text") or "").startswith("/start"):
             return chat_id, _say(source, "ready"), False
         return None
-    limit = min(source.max_size_mb * 1024 * 1024, settings.RIPIANO_MAX_UPLOAD_BYTES, TELEGRAM_MAX_DOWNLOAD_BYTES)
+    limit = min(source.max_size_mb * 1024 * 1024, settings.KAIROS_MAX_UPLOAD_BYTES, TELEGRAM_MAX_DOWNLOAD_BYTES)
     from datetime import datetime, timezone as dt_timezone
 
     entry = Entry(key=filename, relative=filename, size=attachment.get("file_size", 0),

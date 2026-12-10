@@ -4,7 +4,7 @@ Drives a realistic scenario through the public API and compares every request/re
 recorded contract (archive/api_contract_v1.json): fields may be added, but never removed or retyped, and
 recorded routes never disappear. Regenerate after an intended, compatible change:
 
-    RIPIANO_WRITE_CONTRACT=1 RIPIANO_DEBUG=1 .venv/bin/pytest -q archive/test_api_contract.py
+    KAIROS_WRITE_CONTRACT=1 KAIROS_DEBUG=1 .venv/bin/pytest -q archive/test_api_contract.py
 """
 
 import json
@@ -152,7 +152,7 @@ def _routes():
 @pytest.mark.django_db
 def test_api_v1_contract_is_kept(tmp_path, monkeypatch):
     operations = scenario(tmp_path, monkeypatch)
-    if os.environ.get("RIPIANO_WRITE_CONTRACT") == "1":
+    if os.environ.get("KAIROS_WRITE_CONTRACT") == "1":
         CONTRACT_FILE.write_text(json.dumps({"version": API_VERSION, "operations": dict(sorted(operations.items()))}, indent=1, sort_keys=False) + "\n")
         pytest.skip("Contract written")
     contract = load()

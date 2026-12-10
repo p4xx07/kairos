@@ -1,4 +1,4 @@
-# Routes from https://<service>.<DOMAIN> to services on the NAS.
+# Routes from https://<service>.<DOMAIN> to services on the NAS. Kairos answers on https://<KAIROS_SUBDOMAIN>.<DOMAIN>.
 # Traefik fills in {{ env "..." }} from the variables in compose.yaml (.env). Saved changes apply without a restart.
 #
 # Every browser request needs an Authelia sign-in. The "-direct" routers skip Authelia only for
@@ -23,42 +23,42 @@ http:
       middlewares: [hsts]
       service: authelia
 
-    # --- Ripiano -------------------------------------------------------------
-    ripiano:
-      rule: Host(`ripiano.{{ env "DOMAIN" }}`)
+    # --- Kairos -------------------------------------------------------------
+    kairos:
+      rule: Host(`{{ env "KAIROS_SUBDOMAIN" }}.{{ env "DOMAIN" }}`)
       entryPoints: [websecure]
       middlewares: [hsts, authelia]
-      service: ripiano
+      service: kairos
       priority: 10
 
-    # Share links are for people without an account; Ripiano checks the token, expiry, and revocation.
+    # Share links are for people without an account; Kairos checks the token, expiry, and revocation.
     # The PWA manifests and icons are fetched without cookies by browsers, so they must not redirect.
-    # The app's sign-in code exchange (POST /api/app-auth/token only) carries no cookie or header yet: Ripiano
+    # The app's sign-in code exchange (POST /api/app-auth/token only) carries no cookie or header yet: Kairos
     # accepts only a single-use, 120-second code minted on the authorize page, which stays behind Authelia, plus the
     # PKCE verifier only the app knows. The authorize page itself is not listed here.
-    ripiano-direct-public:
+    kairos-direct-public:
       rule: >-
-        Host(`ripiano.{{ env "DOMAIN" }}`) && (
+        Host(`{{ env "KAIROS_SUBDOMAIN" }}.{{ env "DOMAIN" }}`) && (
         PathPrefix(`/api/share-links/`) || PathPrefix(`/api/share-bundles/`) ||
         (Path(`/api/app-auth/token`) && Method(`POST`)) ||
         PathRegexp(`^/manifest(-dark|-amoled)?(-it)?\.webmanifest$`) ||
-        PathRegexp(`^/icon-[0-9]+\.png$`))
+        PathRegexp(`^/icon-(maskable-)?[0-9]+\.png$`))
       entryPoints: [websecure]
       middlewares: [hsts]
-      service: ripiano
+      service: kairos
       priority: 100
 
-    # MCP clients ("Bearer" on /mcp), personal API tokens ("Token rip_..." on /api/), and phones signed in through
-    # the browser ("Token ripd_..." on /api/) cannot complete a browser sign-in. Ripiano rejects unknown, expired,
+    # MCP clients ("Bearer" on /mcp), personal API tokens ("Token kai_..." on /api/), and phones signed in through
+    # the browser ("Token kaid_..." on /api/) cannot complete a browser sign-in. Kairos rejects unknown, expired,
     # or revoked tokens.
-    ripiano-direct-token:
+    kairos-direct-token:
       rule: >-
-        Host(`ripiano.{{ env "DOMAIN" }}`) && (
+        Host(`{{ env "KAIROS_SUBDOMAIN" }}.{{ env "DOMAIN" }}`) && (
         (Path(`/mcp`) && HeaderRegexp(`Authorization`, `^Bearer \S+$`)) ||
         (PathPrefix(`/api/`) && HeaderRegexp(`Authorization`, `^Token \S+$`)))
       entryPoints: [websecure]
       middlewares: [hsts]
-      service: ripiano
+      service: kairos
       priority: 100
 
     # --- Jellyfin ------------------------------------------------------------
@@ -86,10 +86,10 @@ http:
       loadBalancer:
         servers:
           - url: http://authelia:9091
-    ripiano:
+    kairos:
       loadBalancer:
         servers:
-          - url: http://{{ env "NAS_IP" }}:{{ env "RIPIANO_PORT" }}
+          - url: http://{{ env "NAS_IP" }}:{{ env "KAIROS_PORT" }}
     jellyfin:
       loadBalancer:
         servers:

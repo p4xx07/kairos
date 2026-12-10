@@ -59,7 +59,7 @@ def test_storage_paths_shape_the_browse_copy_and_stay_owner_scoped(tmp_path):
 
     assigned = client.patch(f"/api/documents/{document.id}", {"storage_path_id": path_id}, content_type="application/json").json()
     assert assigned["storage_path"] == {"id": path_id, "name": "By sender"}
-    with override_settings(MEDIA_ROOT=media, RIPIANO_BACKUP_ROOT=backup):
+    with override_settings(MEDIA_ROOT=media, KAIROS_BACKUP_ROOT=backup):
         with patch("archive.browse_views.build_browse_export.delay"):
             run_id = client.post("/api/browse-exports").json()["id"]
         build_browse_export(run_id)

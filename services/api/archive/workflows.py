@@ -132,7 +132,7 @@ MAX_GRANTS = 200  # same cap as sharing by hand (people_views.document_access)
 def set_by_person(document):
     """Details a person changed by hand, from the document's history: "title", "storage_path", ("custom_field", name).
 
-    Ripiano keeps no origin for these details, so the history is the record: a change written by a person
+    Kairos keeps no origin for these details, so the history is the record: a change written by a person
     (not an agent, workflow, rule, or import) marks the detail as a manual choice that automation keeps.
     """
     chosen = set()
@@ -548,8 +548,8 @@ def check_webhook_host(url):
     if not addresses:
         raise WebhookError("webhook address could not be found")
     ips = [ipaddress.ip_address(address.split("%")[0]) for address in addresses]
-    if not settings.RIPIANO_WEBHOOK_ALLOW_PRIVATE and any(_blocked(ip) for ip in ips):
-        raise WebhookError("webhook refused: it points to a private network address (see RIPIANO_WEBHOOK_ALLOW_PRIVATE)")
+    if not settings.KAIROS_WEBHOOK_ALLOW_PRIVATE and any(_blocked(ip) for ip in ips):
+        raise WebhookError("webhook refused: it points to a private network address (see KAIROS_WEBHOOK_ALLOW_PRIVATE)")
     return ips[0]
 
 
@@ -593,14 +593,14 @@ def _send_email(run, workflow, payload):
     document = run.document
     data = payload["document"]
     body = (f"{data['title']}\n\nWorkflow: {workflow.name}\nSender: {data['correspondent'] or '—'}\n"
-            f"Type: {data['document_type'] or '—'}\nTags: {', '.join(data['tags']) or '—'}\n\nOpen in Ripiano: {data['url']}\n")
-    subject = " ".join(f"[Ripiano] {document.title}".split())[:200]
+            f"Type: {data['document_type'] or '—'}\nTags: {', '.join(data['tags']) or '—'}\n\nOpen in Kairos: {data['url']}\n")
+    subject = " ".join(f"[Kairos] {document.title}".split())[:200]
     message = EmailMessage(subject=subject, body=body, to=recipients)
     note = ""
     if workflow.email_attach:
         path = Path(settings.MEDIA_ROOT) / document.original_path
-        limit_mb = settings.RIPIANO_EMAIL_ATTACH_MAX_BYTES // (1024 * 1024)
-        if document.original_size > settings.RIPIANO_EMAIL_ATTACH_MAX_BYTES:
+        limit_mb = settings.KAIROS_EMAIL_ATTACH_MAX_BYTES // (1024 * 1024)
+        if document.original_size > settings.KAIROS_EMAIL_ATTACH_MAX_BYTES:
             note = f" without the file (over {limit_mb} MB)"
         else:
             try:

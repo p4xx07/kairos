@@ -99,7 +99,7 @@ def test_full_flow_gives_a_device_credential_that_acts_like_a_session(owner):
     assert response.status_code == 201
     data = response.json()
     token = data["token"]
-    assert token.startswith("ripd_") and len(token) >= 40 and data["token_type"] == "Token"
+    assert token.startswith("kaid_") and len(token) >= 40 and data["token_type"] == "Token"
     assert data["name"] == "Pixel 9a" and data["username"] == "owner" and data["owner"] is True and data["prefix"] == token[:10]
     device = DeviceCredential.objects.get()
     assert token not in device.token_hash and device.user == owner
@@ -187,7 +187,7 @@ def test_cancel_goes_back_without_a_code(owner):
 
 @pytest.mark.django_db
 @pytest.mark.parametrize("override", [
-    {"redirect_uri": "https://evil.example/auth"}, {"redirect_uri": "io.ripiano.app:/other"}, {"client_id": "other"},
+    {"redirect_uri": "https://evil.example/auth"}, {"redirect_uri": "io.kairos.app:/other"}, {"client_id": "other"},
     {"code_challenge_method": "plain"}, {"response_type": "token"}, {"code_challenge": "short"}, {"state": "x"},
     {"state": "has spaces in it, too long?"}, {"device_name": ""}, {"device_name": "x" * 101},
 ])
@@ -239,7 +239,7 @@ def test_code_expires(owner):
 
 @pytest.mark.django_db
 @pytest.mark.parametrize("override", [
-    {"redirect_uri": "io.ripiano.app:/other"}, {"client_id": "other"}, {"grant_type": "password"}, {"code_verifier": "short"},
+    {"redirect_uri": "io.kairos.app:/other"}, {"client_id": "other"}, {"grant_type": "password"}, {"code_verifier": "short"},
     {"code_verifier": "a" * 129}, {"code_verifier": None},
 ])
 def test_token_exchange_checks_every_field(owner, override):
@@ -288,7 +288,7 @@ def test_revoked_and_expired_credentials_are_refused(owner):
     assert [item["name"] for item in phone.get("/api/account/devices").json()["devices"]] == ["New phone"]
     DeviceCredential.objects.filter(pk=second["id"]).update(expires_at=timezone.now() - timedelta(seconds=1))
     assert phone.get("/api/tags").status_code == 401
-    assert _phone("ripd_" + "x" * 43).get("/api/tags").status_code == 401
+    assert _phone("kaid_" + "x" * 43).get("/api/tags").status_code == 401
 
 
 @pytest.mark.django_db
@@ -352,7 +352,7 @@ def test_cookies_never_carry_a_device_credential(owner):
         client.cookies[name] = token
     assert client.get("/api/tags").status_code == 401
     assert client.get("/api/session").json()["authenticated"] is False
-    # Only "Token ripd_…" in the Authorization header works.
+    # Only "Token kaid_…" in the Authorization header works.
     assert Client(HTTP_AUTHORIZATION=f"Bearer {token}").get("/api/tags").status_code == 401
 
 
@@ -383,7 +383,7 @@ def test_sliding_expiry_has_a_one_year_limit(owner):
 @pytest.mark.django_db
 def test_device_limit(owner):
     for index in range(app_auth.MAX_DEVICES):
-        DeviceCredential.objects.create(user=owner, name=f"Phone {index}", token_hash=f"{index:064d}", prefix="ripd_x",
+        DeviceCredential.objects.create(user=owner, name=f"Phone {index}", token_hash=f"{index:064d}", prefix="kaid_x",
                                         expires_at=timezone.now() + timedelta(days=1))
     verifier, challenge = _pkce()
     response = _exchange(_code(_allow(_browser(owner), challenge)), verifier)
@@ -417,11 +417,11 @@ def test_consent_page_says_where_the_approval_goes_and_when_to_cancel(owner):
     _, challenge = _pkce()
     browser = _browser(owner)
     html = browser.get("/api/app-auth/authorize?" + urlencode(_params(challenge))).content.decode()
-    assert "Ripiano app on this phone, through the io.ripiano.app link" in html
-    assert ("Only approve if you just tapped “Sign in with the browser” in the Ripiano app on your own phone; "
+    assert "Kairos app on this phone, through the io.kairos.app link" in html
+    assert ("Only approve if you just tapped “Sign in with the browser” in the Kairos app on your own phone; "
             "if you didn’t, choose Cancel.") in html
     italian = browser.get("/api/app-auth/authorize?" + urlencode(_params(challenge)), HTTP_ACCEPT_LANGUAGE="it").content.decode()
-    assert "app Ripiano su questo telefono, tramite il collegamento io.ripiano.app" in italian
+    assert "app Kairos su questo telefono, tramite il collegamento io.kairos.app" in italian
     assert "se non l&#x27;hai fatto, scegli Annulla" in italian or "se non l'hai fatto, scegli Annulla" in italian
 
 

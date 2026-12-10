@@ -31,8 +31,8 @@ def _words_of(value):
 def _terms(value):
     """The content words of a text. The codes printed under control barcodes are scanner artefacts, not content."""
     terms = _words_of(value)
-    prefix = "".join(re.findall(r"[^\W_]+", settings.RIPIANO_BARCODE_ASN_PREFIX.casefold()))
-    artefacts = _words_of(settings.RIPIANO_BARCODE_SEPARATOR)
+    prefix = "".join(re.findall(r"[^\W_]+", settings.KAIROS_BARCODE_ASN_PREFIX.casefold()))
+    artefacts = _words_of(settings.KAIROS_BARCODE_SEPARATOR)
     return {term for term in terms if term not in artefacts and not (prefix and term.startswith(prefix) and term[len(prefix):].isdecimal())}
 
 

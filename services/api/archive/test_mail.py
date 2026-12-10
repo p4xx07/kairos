@@ -213,7 +213,7 @@ def test_mail_api_keeps_secrets_private_and_owner_scoped(owner, tmp_path):
 
 
 @pytest.mark.django_db
-@override_settings(RIPIANO_MAIL_OAUTH={"gmail": ("client-id", "client-secret"), "outlook": ("", "")}, PUBLIC_ORIGIN="https://ripiano.test")
+@override_settings(KAIROS_MAIL_OAUTH={"gmail": ("client-id", "client-secret"), "outlook": ("", "")}, PUBLIC_ORIGIN="https://kairos.test")
 def test_oauth_connects_a_mailbox_for_the_signed_in_owner_only(owner, tmp_path):
     from archive import mail_oauth
 
@@ -224,7 +224,7 @@ def test_oauth_connects_a_mailbox_for_the_signed_in_owner_only(owner, tmp_path):
     assert overview["oauth_providers"] == [{"id": "gmail", "label": "Gmail"}]
     assert client.post("/api/mail/oauth/outlook/start").status_code == 400
     url = client.post("/api/mail/oauth/gmail/start").json()["url"]
-    assert url.startswith("https://accounts.google.com/") and "redirect_uri=https%3A%2F%2Fripiano.test%2Fapi%2Fmail%2Foauth%2Fcallback" in url
+    assert url.startswith("https://accounts.google.com/") and "redirect_uri=https%3A%2F%2Fkairos.test%2Fapi%2Fmail%2Foauth%2Fcallback" in url
     state = parse_qs(urlsplit(url).query)["state"][0]
 
     with patch.object(mail_oauth, "exchange_code", return_value=("me@gmail.test", "refresh-1")):
@@ -350,7 +350,7 @@ def test_a_broken_message_is_recorded_and_never_blocks_the_rest_of_the_mailbox(o
     with patch.object(mail, "connect", side_effect=RuntimeError("boom")):
         assert poll(fake, account, tmp_path) == 0
     account.refresh_from_db()
-    assert account.polling_until is None and account.last_error == "Checking this mailbox failed. Ripiano will try again."
+    assert account.polling_until is None and account.last_error == "Checking this mailbox failed. Kairos will try again."
 
 
 @pytest.mark.django_db

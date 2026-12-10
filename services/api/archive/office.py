@@ -86,7 +86,7 @@ def inspect_office(path, filename):
 
 
 def convert_office(source_path, original_name, mime, destination):
-    origin = settings.RIPIANO_CONVERTER_URL.rstrip("/")
+    origin = settings.KAIROS_CONVERTER_URL.rstrip("/")
     if not origin:
         raise OfficeConversionError("Office converter is not configured")
     destination = Path(destination)

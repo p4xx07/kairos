@@ -134,7 +134,7 @@ def test_scanned_notice_never_replaces_a_follow_up_a_person_set():
 
 
 @pytest.mark.django_db
-@override_settings(RIPIANO_BARCODES=False)
+@override_settings(KAIROS_BARCODES=False)
 def test_detection_respects_the_barcode_setting(tmp_path):
     from archive.test_barcodes import page, pdf, process
 
@@ -162,7 +162,7 @@ def test_real_qr_code_on_a_scan_is_read(tmp_path):
 
 
 @pytest.mark.django_db
-def test_due_date_from_the_text_dates_only_ripianos_own_follow_up():
+def test_due_date_from_the_text_dates_only_kaiross_own_follow_up():
     owner = get_user_model().objects.create_user("owner", password="secure-password-1")
     due = date.today() + timedelta(days=30)
     text = f"Avviso di pagamento pagoPA\nScadenza: {due.strftime('%d/%m/%Y')}\n"
@@ -303,7 +303,7 @@ def test_create_from_qr_rechecks_inside_the_transaction(tmp_path):
 
     with override_settings(MEDIA_ROOT=tmp_path), patch("archive.ingestion.process_document.delay"), \
             patch.object(payment_notices, "_existing_notice", side_effect=racing):
-        response = _post(client, "/api/payment-notices", {"payload": PAYLOAD}, HTTP_X_RIPIANO_CLIENT="android")
+        response = _post(client, "/api/payment-notices", {"payload": PAYLOAD}, HTTP_X_KAIROS_CLIENT="android")
     assert response.status_code == 200 and response.json()["id"] == str(scanned.id)
     assert Document.objects.filter(owner=owner).count() == 1
 
@@ -326,7 +326,7 @@ def test_create_from_qr_validates_and_works_with_api_tokens(tmp_path):
                         content_type="application/json").json()["token"]
     with override_settings(MEDIA_ROOT=tmp_path), patch("archive.ingestion.process_document.delay"):
         response = _post(Client(), "/api/payment-notices", {"payload": PAYLOAD}, HTTP_AUTHORIZATION=f"Token {token}",
-                         HTTP_X_RIPIANO_CLIENT="android")
+                         HTTP_X_KAIROS_CLIENT="android")
     assert response.status_code == 201
     assert Document.objects.get(pk=response.json()["id"]).source == "android"
 

@@ -1,4 +1,4 @@
-"""External storage sources: connected storages that Ripiano polls as document inputs.
+"""External storage sources: connected storages that Kairos polls as document inputs.
 
 Each source has a connection (credentials encrypted at rest), a folder or prefix, filters, a recursive
 option, and an after-import action (leave and remember, move to a processed folder, or delete). Every
@@ -199,7 +199,7 @@ def skip_reason(source, entry, processed_folder):
     exclude = _patterns(source.exclude_patterns)
     if any(fnmatch.fnmatch(entry.name.casefold(), pattern) or fnmatch.fnmatch(entry.relative.casefold(), pattern) for pattern in exclude):
         return "excluded by a pattern"
-    if entry.size > min(source.max_size_mb * 1024 * 1024, settings.RIPIANO_MAX_UPLOAD_BYTES):
+    if entry.size > min(source.max_size_mb * 1024 * 1024, settings.KAIROS_MAX_UPLOAD_BYTES):
         return "too large"
     if source.modified_after and entry.modified.date() < source.modified_after:
         return "older than the date filter"
@@ -292,7 +292,7 @@ def run(source, backend=None, now=None):
             if not Document.objects.filter(owner=source.owner, source=document_source(source), source_ref=document_ref).exists():
                 try:
                     with tempfile.TemporaryFile() as handle:
-                        backend.download(entry, handle, settings.RIPIANO_MAX_UPLOAD_BYTES)
+                        backend.download(entry, handle, settings.KAIROS_MAX_UPLOAD_BYTES)
                         handle.seek(0)
                         with transaction.atomic():
                             document = ingest_document(source.owner, File(handle, name=entry.name), source=document_source(source),
@@ -313,7 +313,7 @@ def run(source, backend=None, now=None):
                         raise
                 else:
                     imported += 1
-            # The original is durable in Ripiano before anything happens to the file in the storage.
+            # The original is durable in Kairos before anything happens to the file in the storage.
             if source.after == StorageSource.After.MOVE:
                 backend.move(entry, f"{folder}{now:%Y-%m-%d}/{entry.relative}")
             elif source.after == StorageSource.After.DELETE:
@@ -362,7 +362,7 @@ def ensure_consume_source():
     from django.contrib.auth import get_user_model
 
     existing = StorageSource.objects.filter(builtin=True).first()
-    if existing or not Path(settings.RIPIANO_CONSUME_ROOT).is_dir():
+    if existing or not Path(settings.KAIROS_CONSUME_ROOT).is_dir():
         return existing
     owner = get_user_model().objects.filter(is_superuser=True, is_active=True).order_by("date_joined", "id").first()
     if owner is None:

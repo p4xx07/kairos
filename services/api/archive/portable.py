@@ -1,4 +1,4 @@
-"""Portable whole-archive export and import (for moving to a new server or a later Ripiano version).
+"""Portable whole-archive export and import (for moving to a new server or a later Kairos version).
 
 The export is a plain folder: `manifest.json` (every record, with stable IDs) and `media/` (every
 original, older version, and searchable PDF, each listed with its SHA-256). Import loads it into an
@@ -19,7 +19,8 @@ from django.contrib.auth.models import Group
 from django.core import serializers
 from django.db import connection, transaction
 
-FORMAT = "ripiano-export"
+FORMAT = "kairos-export"
+LEGACY_FORMAT = "ripiano-export"  # legacy name: exports made before the rename to Kairos still import
 FORMAT_VERSION = 1
 # Runtime bookkeeping (jobs, cursors, audit noise) is not part of the archive.
 # Derived or per-installation state that a restore rebuilds (semantic passages live outside the models).
@@ -69,7 +70,7 @@ def export_archive(destination):
     for model in _models():
         batch = json.loads(serializers.serialize("json", model.objects.all().order_by("pk")))
         for record in batch:
-            # Django permission IDs differ between databases, and Ripiano does not use them.
+            # Django permission IDs differ between databases, and Kairos does not use them.
             record["fields"].pop("permissions", None)
             record["fields"].pop("user_permissions", None)
         records.extend(batch)
@@ -104,11 +105,11 @@ def import_archive(source):
         manifest = json.loads((source / "manifest.json").read_text(encoding="utf-8"))
     except (OSError, ValueError) as exc:
         raise PortableError("This folder has no readable manifest.json") from exc
-    if manifest.get("format") != FORMAT or manifest.get("format_version") != FORMAT_VERSION:
-        raise PortableError("This is not a Ripiano export this version can read")
+    if manifest.get("format") not in (FORMAT, LEGACY_FORMAT) or manifest.get("format_version") != FORMAT_VERSION:
+        raise PortableError("This is not a Kairos export this version can read")
     Document = apps.get_model("archive", "Document")
     if get_user_model().objects.exists() or Document.objects.exists():
-        raise PortableError("Import only into a new, empty Ripiano (no accounts or documents yet)")
+        raise PortableError("Import only into a new, empty Kairos (no accounts or documents yet)")
     media_root = Path(settings.MEDIA_ROOT)
     for item in manifest["files"]:
         relative = Path(item["path"])

@@ -1,23 +1,24 @@
-import os
 from pathlib import Path
 from urllib.parse import urlparse
 
+from archive.env import env
+
 BASE_DIR = Path(__file__).resolve().parent.parent
-SECRET_KEY = os.environ.get("RIPIANO_SECRET_KEY", "development-only-change-me")
-RIPIANO_SETUP_KEY = os.environ.get("RIPIANO_SETUP_KEY", "")
-DEBUG = os.environ.get("RIPIANO_DEBUG") == "1"
-ALLOWED_HOSTS = [host.strip() for host in os.environ.get("RIPIANO_ALLOWED_HOSTS", "localhost,127.0.0.1,testserver").split(",") if host.strip()]
-PUBLIC_ORIGIN = os.environ.get("RIPIANO_PUBLIC_ORIGIN", "http://localhost:8000")
+SECRET_KEY = env("SECRET_KEY", "development-only-change-me")
+KAIROS_SETUP_KEY = env("SETUP_KEY", "")
+DEBUG = env("DEBUG") == "1"
+ALLOWED_HOSTS = [host.strip() for host in env("ALLOWED_HOSTS", "localhost,127.0.0.1,testserver").split(",") if host.strip()]
+PUBLIC_ORIGIN = env("PUBLIC_ORIGIN", "http://localhost:8000")
 parsed_origin = urlparse(PUBLIC_ORIGIN)
 CSRF_TRUSTED_ORIGINS = [PUBLIC_ORIGIN]
 
 if not DEBUG:
     if SECRET_KEY == "development-only-change-me" or len(SECRET_KEY) < 32:
-        raise RuntimeError("Set a strong RIPIANO_SECRET_KEY before production startup")
+        raise RuntimeError("Set a strong KAIROS_SECRET_KEY before production startup")
     if parsed_origin.scheme != "https":
-        raise RuntimeError("RIPIANO_PUBLIC_ORIGIN must use HTTPS in production")
-    if len(RIPIANO_SETUP_KEY) < 24:
-        raise RuntimeError("Set a RIPIANO_SETUP_KEY of at least 24 characters before production startup")
+        raise RuntimeError("KAIROS_PUBLIC_ORIGIN must use HTTPS in production")
+    if len(KAIROS_SETUP_KEY) < 24:
+        raise RuntimeError("Set a KAIROS_SETUP_KEY of at least 24 characters before production startup")
 
 INSTALLED_APPS = [
     "django.contrib.admin",
@@ -45,7 +46,7 @@ MIDDLEWARE = [
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
-ROOT_URLCONF = "ripiano.urls"
+ROOT_URLCONF = "kairos.urls"
 TEMPLATES = [{
     "BACKEND": "django.template.backends.django.DjangoTemplates",
     "DIRS": [BASE_DIR / "templates"],
@@ -57,16 +58,16 @@ TEMPLATES = [{
         "django.contrib.messages.context_processors.messages",
     ]},
 }]
-WSGI_APPLICATION = "ripiano.wsgi.application"
+WSGI_APPLICATION = "kairos.wsgi.application"
 
-if os.environ.get("RIPIANO_DB_HOST"):
+if env("DB_HOST"):
     DATABASES = {"default": {
         "ENGINE": "django.db.backends.postgresql",
-        "NAME": os.environ.get("RIPIANO_DB_NAME", "ripiano"),
-        "USER": os.environ.get("RIPIANO_DB_USER", "ripiano"),
-        "PASSWORD": os.environ.get("RIPIANO_DB_PASSWORD", ""),
-        "HOST": os.environ["RIPIANO_DB_HOST"],
-        "PORT": os.environ.get("RIPIANO_DB_PORT", "5432"),
+        "NAME": env("DB_NAME", "kairos"),
+        "USER": env("DB_USER", "kairos"),
+        "PASSWORD": env("DB_PASSWORD", ""),
+        "HOST": env("DB_HOST"),
+        "PORT": env("DB_PORT", "5432"),
     }}
 else:
     DATABASES = {"default": {"ENGINE": "django.db.backends.sqlite3", "NAME": BASE_DIR / "db.sqlite3"}}
@@ -87,8 +88,8 @@ USE_I18N = True
 USE_TZ = True
 STATIC_URL = "static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
-MEDIA_ROOT = Path(os.environ.get("RIPIANO_MEDIA_ROOT", BASE_DIR / "data"))
-RIPIANO_CONVERTER_URL = os.environ.get("RIPIANO_CONVERTER_URL", "")
+MEDIA_ROOT = Path(env("MEDIA_ROOT", BASE_DIR / "data"))
+KAIROS_CONVERTER_URL = env("CONVERTER_URL", "")
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 SESSION_COOKIE_HTTPONLY = True
@@ -102,11 +103,11 @@ X_FRAME_OPTIONS = "DENY"
 # A refused CSRF check answers in JSON (and in the person's language), like every other API error.
 CSRF_FAILURE_VIEW = "archive.security_views.csrf_failure"
 
-CELERY_BROKER_URL = os.environ.get("RIPIANO_BROKER_URL", "redis://localhost:6379/0")
+CELERY_BROKER_URL = env("BROKER_URL", "redis://localhost:6379/0")
 # Shared cache (sign-in throttling) in the same Valkey as the queue when the stack provides it.
-if os.environ.get("RIPIANO_BROKER_URL"):
+if env("BROKER_URL"):
     CACHES = {"default": {"BACKEND": "django.core.cache.backends.redis.RedisCache",
-                          "LOCATION": os.environ["RIPIANO_BROKER_URL"].rsplit("/", 1)[0] + "/1", "KEY_PREFIX": "ripiano",
+                          "LOCATION": env("BROKER_URL").rsplit("/", 1)[0] + "/1", "KEY_PREFIX": "kairos",
                           # Fail fast when Valkey is down: sign-in throttling then fails open (archive/throttle.py).
                           "OPTIONS": {"socket_connect_timeout": 2, "socket_timeout": 2}}}
 CELERY_TASK_ACKS_LATE = True
@@ -144,52 +145,52 @@ CELERY_TASK_ROUTES = {
     "archive.tasks.poll_storage_sources": {"queue": "maintenance"},
 }
 
-RIPIANO_BACKUP_ROOT = Path(os.environ.get("RIPIANO_BACKUP_ROOT", "/backup"))
-RIPIANO_BROWSE_RETENTION = max(1, int(os.environ.get("RIPIANO_BROWSE_RETENTION", "2")))
-RIPIANO_BACKUP_HOUR = int(os.environ.get("RIPIANO_BACKUP_HOUR", "2"))
-RIPIANO_BACKUP_MINUTE = int(os.environ.get("RIPIANO_BACKUP_MINUTE", "0"))
-RIPIANO_BACKUP_RETENTION = max(1, int(os.environ.get("RIPIANO_BACKUP_RETENTION", "7")))
-if not 0 <= RIPIANO_BACKUP_HOUR <= 23 or not 0 <= RIPIANO_BACKUP_MINUTE <= 59:
+KAIROS_BACKUP_ROOT = Path(env("BACKUP_ROOT", "/backup"))
+KAIROS_BROWSE_RETENTION = max(1, int(env("BROWSE_RETENTION", "2")))
+KAIROS_BACKUP_HOUR = int(env("BACKUP_HOUR", "2"))
+KAIROS_BACKUP_MINUTE = int(env("BACKUP_MINUTE", "0"))
+KAIROS_BACKUP_RETENTION = max(1, int(env("BACKUP_RETENTION", "7")))
+if not 0 <= KAIROS_BACKUP_HOUR <= 23 or not 0 <= KAIROS_BACKUP_MINUTE <= 59:
     raise RuntimeError("Backup hour and minute must be valid local times")
 
-RIPIANO_MAX_UPLOAD_BYTES = int(os.environ.get("RIPIANO_MAX_UPLOAD_BYTES", str(25 * 1024 * 1024)))
-# Optional Fernet key for stored mailbox secrets; otherwise derived from RIPIANO_SECRET_KEY.
-RIPIANO_MAIL_KEY = os.environ.get("RIPIANO_MAIL_KEY", "")
-RIPIANO_MAIL_OAUTH = {
-    "gmail": (os.environ.get("RIPIANO_GMAIL_OAUTH_CLIENT_ID", ""), os.environ.get("RIPIANO_GMAIL_OAUTH_CLIENT_SECRET", "")),
-    "outlook": (os.environ.get("RIPIANO_OUTLOOK_OAUTH_CLIENT_ID", ""), os.environ.get("RIPIANO_OUTLOOK_OAUTH_CLIENT_SECRET", "")),
+KAIROS_MAX_UPLOAD_BYTES = int(env("MAX_UPLOAD_BYTES", str(25 * 1024 * 1024)))
+# Optional Fernet key for stored mailbox secrets; otherwise derived from KAIROS_SECRET_KEY.
+KAIROS_MAIL_KEY = env("MAIL_KEY", "")
+KAIROS_MAIL_OAUTH = {
+    "gmail": (env("GMAIL_OAUTH_CLIENT_ID", ""), env("GMAIL_OAUTH_CLIENT_SECRET", "")),
+    "outlook": (env("OUTLOOK_OAUTH_CLIENT_ID", ""), env("OUTLOOK_OAUTH_CLIENT_SECRET", "")),
 }
-RIPIANO_MAIL_POLL_MINUTES = max(1, int(os.environ.get("RIPIANO_MAIL_POLL_MINUTES", "5")))
+KAIROS_MAIL_POLL_MINUTES = max(1, int(env("MAIL_POLL_MINUTES", "5")))
 # Paper workflows: separator sheets split scans, ASN labels number documents, TAG: codes add tags.
-RIPIANO_BARCODES = os.environ.get("RIPIANO_BARCODES", "1") == "1"
+KAIROS_BARCODES = env("BARCODES", "1") == "1"
 # Read a document date from its text during processing; DMY (default), MDY, or YMD decides ambiguous numeric dates.
-RIPIANO_DATE_DETECTION = os.environ.get("RIPIANO_DATE_DETECTION", "1") == "1"
-RIPIANO_DATE_ORDER = os.environ.get("RIPIANO_DATE_ORDER", "DMY").strip().upper()
-if RIPIANO_DATE_ORDER not in {"DMY", "MDY", "YMD"}:
-    RIPIANO_DATE_ORDER = "DMY"
-RIPIANO_BARCODE_SEPARATOR = os.environ.get("RIPIANO_BARCODE_SEPARATOR", "PATCHT")
-RIPIANO_BARCODE_ASN_PREFIX = os.environ.get("RIPIANO_BARCODE_ASN_PREFIX", "ASN")
-RIPIANO_BARCODE_TAG_PREFIX = os.environ.get("RIPIANO_BARCODE_TAG_PREFIX", "TAG:")
-RIPIANO_BARCODE_MAX_PAGES = max(1, int(os.environ.get("RIPIANO_BARCODE_MAX_PAGES", "100")))
-RIPIANO_BARCODE_DPI = max(72, int(os.environ.get("RIPIANO_BARCODE_DPI", "200")))
+KAIROS_DATE_DETECTION = env("DATE_DETECTION", "1") == "1"
+KAIROS_DATE_ORDER = env("DATE_ORDER", "DMY").strip().upper()
+if KAIROS_DATE_ORDER not in {"DMY", "MDY", "YMD"}:
+    KAIROS_DATE_ORDER = "DMY"
+KAIROS_BARCODE_SEPARATOR = env("BARCODE_SEPARATOR", "PATCHT")
+KAIROS_BARCODE_ASN_PREFIX = env("BARCODE_ASN_PREFIX", "ASN")
+KAIROS_BARCODE_TAG_PREFIX = env("BARCODE_TAG_PREFIX", "TAG:")
+KAIROS_BARCODE_MAX_PAGES = max(1, int(env("BARCODE_MAX_PAGES", "100")))
+KAIROS_BARCODE_DPI = max(72, int(env("BARCODE_DPI", "200")))
 # Optional outgoing mail for workflow emails.
-EMAIL_HOST = os.environ.get("RIPIANO_SMTP_HOST", "")
-EMAIL_PORT = int(os.environ.get("RIPIANO_SMTP_PORT", "587"))
-EMAIL_HOST_USER = os.environ.get("RIPIANO_SMTP_USER", "")
-EMAIL_HOST_PASSWORD = os.environ.get("RIPIANO_SMTP_PASSWORD", "")
-EMAIL_USE_TLS = os.environ.get("RIPIANO_SMTP_SECURITY", "starttls") == "starttls"
-EMAIL_USE_SSL = os.environ.get("RIPIANO_SMTP_SECURITY", "starttls") == "ssl"
+EMAIL_HOST = env("SMTP_HOST", "")
+EMAIL_PORT = int(env("SMTP_PORT", "587"))
+EMAIL_HOST_USER = env("SMTP_USER", "")
+EMAIL_HOST_PASSWORD = env("SMTP_PASSWORD", "")
+EMAIL_USE_TLS = env("SMTP_SECURITY", "starttls") == "starttls"
+EMAIL_USE_SSL = env("SMTP_SECURITY", "starttls") == "ssl"
 EMAIL_TIMEOUT = 20
-DEFAULT_FROM_EMAIL = os.environ.get("RIPIANO_SMTP_FROM", "ripiano@localhost")
+DEFAULT_FROM_EMAIL = env("SMTP_FROM", "kairos@localhost")
 # Webhooks to LAN services (e.g. home automation) must be allowed explicitly.
-RIPIANO_WEBHOOK_ALLOW_PRIVATE = os.environ.get("RIPIANO_WEBHOOK_ALLOW_PRIVATE", "0") == "1"
+KAIROS_WEBHOOK_ALLOW_PRIVATE = env("WEBHOOK_ALLOW_PRIVATE", "0") == "1"
 # Optional NAS embedder service for semantic search (Compose profile "semantic"); unused while the feature is off.
-RIPIANO_EMBEDDER_URL = os.environ.get("RIPIANO_EMBEDDER_URL", "http://embedder:8002")
+KAIROS_EMBEDDER_URL = env("EMBEDDER_URL", "http://embedder:8002")
 # NAS folder mounted for folder sources (Sources -> Folder on the NAS); subfolders are chosen in the app.
-RIPIANO_SOURCES_ROOT = os.environ.get("RIPIANO_SOURCES_ROOT", "/sources")
+KAIROS_SOURCES_ROOT = env("SOURCES_ROOT", "/sources")
 # Drop-in consume folder: files placed here are imported for the archive owner and then removed.
-RIPIANO_CONSUME_ROOT = os.environ.get("RIPIANO_CONSUME_ROOT", "/consume")
+KAIROS_CONSUME_ROOT = env("CONSUME_ROOT", "/consume")
 # Emailing documents from the app is off unless the operator turns it on (SMTP alone is not enough).
-RIPIANO_DOCUMENT_EMAIL = os.environ.get("RIPIANO_DOCUMENT_EMAIL", "0") == "1"
-RIPIANO_EMAIL_ATTACH_MAX_BYTES = int(os.environ.get("RIPIANO_EMAIL_ATTACH_MAX_BYTES", str(10 * 1024 * 1024)))
-RIPIANO_OCR_LANGUAGES = os.environ.get("RIPIANO_OCR_LANGUAGES", "eng+ita")
+KAIROS_DOCUMENT_EMAIL = env("DOCUMENT_EMAIL", "0") == "1"
+KAIROS_EMAIL_ATTACH_MAX_BYTES = int(env("EMAIL_ATTACH_MAX_BYTES", str(10 * 1024 * 1024)))
+KAIROS_OCR_LANGUAGES = env("OCR_LANGUAGES", "eng+ita")

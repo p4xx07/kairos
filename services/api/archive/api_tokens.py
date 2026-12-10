@@ -1,6 +1,6 @@
-"""Personal API tokens: `Authorization: Token rip_…` on /api/ requests, acting as the token's owner.
+"""Personal API tokens: `Authorization: Token kai_…` on /api/ requests, acting as the token's owner.
 
-`Token ripd_…` is a phone signed in through the browser (archive/app_auth.py, D16) and is handed over there.
+`Token kaid_…` is a phone signed in through the browser (archive/app_auth.py, D16) and is handed over there.
 """
 
 import hashlib
@@ -12,11 +12,13 @@ from django.http import JsonResponse
 from django.utils import timezone
 from django.views.decorators.http import require_http_methods
 
-from .app_auth import DEVICE_PREFIX, end_device_credentials
+from .app_auth import DEVICE_PREFIXES, end_device_credentials
 from .app_auth import authenticate as authenticate_device
 from .models import ApiToken
 
-PREFIX = "rip_"
+PREFIX = "kai_"
+LEGACY_PREFIX = "rip_"  # legacy name: tokens created before the rename to Kairos keep working
+TOKEN_PREFIXES = (PREFIX, LEGACY_PREFIX)
 # Anonymous share downloads stay usable even if a client sends a stale token header.
 PUBLIC_PREFIXES = ("/api/share-links/", "/api/share-bundles/")
 # Tokens cannot mint other credentials, create public links, manage people, or change how people sign in.
@@ -24,13 +26,13 @@ BLOCKED_PREFIXES = ("/api/account/", "/api/session", "/api/setup", "/api/agents"
                     "/api/object-access", "/api/app-auth")
 
 
-# Tokens also cannot send documents out of Ripiano or change what does (mail, sources, workflows with
+# Tokens also cannot send documents out of Kairos or change what does (mail, sources, workflows with
 # webhooks/email, backups). A leaked token can read and file, but not exfiltrate or reconfigure the archive.
 OUTBOUND_PREFIXES = ("/api/mail", "/api/sources", "/api/source-apps", "/api/workflows", "/api/backups", "/api/restore",
                      "/api/browse-exports", "/api/semantic-settings", "/api/trash-retention")
 MESSAGES_ERRORS = {
     "security": "API tokens cannot manage sign-in, security, agent access, or public links",
-    "outbound": "API tokens cannot send documents out of Ripiano or change mail, sources, workflows, or backups",
+    "outbound": "API tokens cannot send documents out of Kairos or change mail, sources, workflows, or backups",
 }
 
 
@@ -59,7 +61,7 @@ def revoke_tokens_on_password_change(sender, instance, **kwargs):
     if previous is not None and previous != instance.password:
         ApiToken.objects.filter(user_id=instance.pk, revoked_at__isnull=True).update(revoked_at=timezone.now())
         # Signed-in phones too (D16), except the phone that changed the password itself, like the browser session that does.
-        end_device_credentials(instance.pk, "password_changed", keep=getattr(instance, "_ripiano_device_credential_id", None))
+        end_device_credentials(instance.pk, "password_changed", keep=getattr(instance, "_kairos_device_credential_id", None))
         # Agent grants too: a stolen session or password must not leave a year-long agent token behind.
         from .models import AgentGrant, ShareBundle, ShareLink
 
@@ -93,12 +95,12 @@ class ApiTokenMiddleware:
         if request.path.startswith("/api/") and header.startswith("Token ") and not (
                 request.method == "GET" and request.path.startswith(PUBLIC_PREFIXES) and request.path.count("/") == 3):
             token = header[6:].strip()
-            if token.startswith(DEVICE_PREFIX):
+            if token.startswith(DEVICE_PREFIXES):
                 # A phone signed in through the browser (D16) acts like the person's session: no route list applies.
                 refused = authenticate_device(request, token)
                 return refused or self.get_response(request)
             record = None
-            if token.startswith(PREFIX) and len(token) < 100:
+            if token.startswith(TOKEN_PREFIXES) and len(token) < 100:
                 record = ApiToken.objects.select_related("user").filter(token_hash=_hash(token)).first()
             now = timezone.now()
             if record is None or record.revoked_at or record.expires_at <= now or not record.user.is_active:
@@ -108,7 +110,7 @@ class ApiTokenMiddleware:
                 return JsonResponse({"error": MESSAGES_ERRORS[reason]}, status=403)
             request.user = record.user
             request._dont_enforce_csrf_checks = True
-            request.ripiano_auth = "token"
+            request.kairos_auth = "token"
             if not record.last_used_at or now - record.last_used_at > timedelta(minutes=5):
                 ApiToken.objects.filter(pk=record.pk).update(last_used_at=now)
         return self.get_response(request)
@@ -223,15 +225,15 @@ def schema(request):
             entry = recorded.get(f"{method.upper()} {path}")
             if entry:
                 operations[method].update(to_openapi(entry))
-                operations[method]["x-ripiano-contract"] = f"v{API_VERSION}"
+                operations[method]["x-kairos-contract"] = f"v{API_VERSION}"
         paths[path] = operations
     return JsonResponse({
         "openapi": "3.1.0",
-        "info": {"title": "Ripiano API", "version": API_VERSION,
-                 "description": "Operations marked x-ripiano-contract follow the version-1 compatibility promise: fields may be added, never removed or retyped."},
+        "info": {"title": "Kairos API", "version": API_VERSION,
+                 "description": "Operations marked x-kairos-contract follow the version-1 compatibility promise: fields may be added, never removed or retyped."},
         "components": {"securitySchemes": {
             "session": {"type": "apiKey", "in": "cookie", "name": "sessionid"},
-            "token": {"type": "apiKey", "in": "header", "name": "Authorization", "description": "Token rip_… (personal API token) or Token ripd_… (a phone signed in through the browser)"},
+            "token": {"type": "apiKey", "in": "header", "name": "Authorization", "description": "Token kai_… (personal API token) or Token kaid_… (a phone signed in through the browser)"},
         }},
         "security": [{"session": []}, {"token": []}],
         "paths": dict(sorted(paths.items())),

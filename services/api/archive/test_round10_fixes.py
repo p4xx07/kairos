@@ -74,7 +74,7 @@ def test_backup_skips_processing_work_folders_but_still_refuses_unknown_media(tm
     for legacy in ("work-2h1kr9ex", "tmpab12cd_x"):  # left by a killed worker of an earlier version
         (media / legacy).mkdir()
         (media / legacy / "input.pdf").write_bytes(b"old")
-    with override_settings(MEDIA_ROOT=media, RIPIANO_BACKUP_ROOT=tmp_path / "backups"), \
+    with override_settings(MEDIA_ROOT=media, KAIROS_BACKUP_ROOT=tmp_path / "backups"), \
             patch("archive.backup._database_command", side_effect=fake_database_command):
         snapshot = create_snapshot()
         assert [entry["path"] for entry in verify_snapshot(snapshot)["files"]] == ["originals/ab/example.pdf"]
@@ -107,7 +107,7 @@ def test_a_backup_taken_while_a_document_is_being_processed_succeeds_and_holds_i
             taken.append(create_snapshot())
         return fake_ocr(args, **kwargs)
 
-    with override_settings(MEDIA_ROOT=media, RIPIANO_BACKUP_ROOT=tmp_path / "backups", RIPIANO_BARCODES=False), \
+    with override_settings(MEDIA_ROOT=media, KAIROS_BACKUP_ROOT=tmp_path / "backups", KAIROS_BARCODES=False), \
             patch("archive.ingestion.process_document.delay"), patch("archive.tasks.subprocess.run", side_effect=ocr):
         document = ingest_document(owner, SimpleUploadedFile("letter.pdf", pdf(page("A letter"))))
         process_document(str(document.id))
@@ -167,7 +167,7 @@ def test_stalled_detection_removes_the_killed_runs_folder_in_the_same_pass(tmp_p
 
 
 def test_a_worker_start_removes_leftover_work_folders():
-    from ripiano import celery
+    from kairos import celery
 
     with patch("archive.tasks.remove_stale_work_dirs") as cleanup:
         celery._remove_leftover_work_folders(sender=None)
@@ -208,7 +208,7 @@ def test_backup_copies_again_when_a_finished_pdf_is_replaced_midway_and_skips_a_
             source.unlink()  # a rolled-back split removes its part while the backup runs
         return real_copy(source, destination, **kwargs)
 
-    with override_settings(MEDIA_ROOT=media, RIPIANO_BACKUP_ROOT=tmp_path / "backups"), \
+    with override_settings(MEDIA_ROOT=media, KAIROS_BACKUP_ROOT=tmp_path / "backups"), \
             patch("archive.backup._database_command", side_effect=fake_database_command), patch("archive.backup.shutil.copy2", side_effect=copy):
         snapshot = create_snapshot()
     assert [entry["path"] for entry in verify_snapshot(snapshot, check_schema=False)["files"]] == ["archive/ab/doc.pdf"]
@@ -232,7 +232,7 @@ def test_restore_queues_documents_that_were_being_processed_and_ignores_leftover
     (target / WORK_DIR / "old" / "input.pdf").write_bytes(b"left by a killed worker")
     Document.objects.all().delete()
     User.objects.all().delete()
-    with override_settings(MEDIA_ROOT=media, RIPIANO_BACKUP_ROOT=tmp_path / "backups"), \
+    with override_settings(MEDIA_ROOT=media, KAIROS_BACKUP_ROOT=tmp_path / "backups"), \
             patch("archive.backup._database_command", side_effect=fake_database_command):
         snapshot = create_snapshot()
         with override_settings(MEDIA_ROOT=target), patch("archive.backup._requeue_interrupted_processing") as requeue:
@@ -309,7 +309,7 @@ WEAK = {
 
 @pytest.mark.django_db
 def test_setup_refuses_weak_passwords():
-    with override_settings(RIPIANO_SETUP_KEY="known-setup-key"):
+    with override_settings(KAIROS_SETUP_KEY="known-setup-key"):
         client = Client()
         for password, reason in {**WEAK, "judge3judge3": "too close to the username", "Judge3-2026!": "too close to the username"}.items():
             response = send(client, "post", "/api/setup", {"username": "judge3", "password": password, "setup_key": "known-setup-key"})
@@ -353,8 +353,8 @@ def test_api_answers_json_503_when_the_database_is_down_even_in_debug():
         response = client.get("/api/session")
         italian = client.get("/api/session", HTTP_ACCEPT_LANGUAGE="it")
     assert response.status_code == 503 and response["Content-Type"] == "application/json" and response["Retry-After"] == "5"
-    assert response.json() == {"error": "Ripiano can't reach its database right now; try again in a moment"}
-    assert italian.json() == {"error": "Ripiano non riesce a raggiungere il suo database in questo momento; riprova tra poco"}
+    assert response.json() == {"error": "Kairos can't reach its database right now; try again in a moment"}
+    assert italian.json() == {"error": "Kairos non riesce a raggiungere il suo database in questo momento; riprova tra poco"}
     # A failure outside the view (here: the session lookup of a signed-in request) is answered the same way.
     signed_in = Client(raise_request_exception=False)
     signed_in.force_login(User.objects.create_user("owner", password=PASSWORD))
@@ -370,7 +370,7 @@ def test_any_other_api_failure_is_json_500_without_a_traceback():
         response = client.get("/api/session")
     assert response.status_code == 500 and response["Content-Type"] == "application/json"
     assert "secret detail" not in response.content.decode() and "Traceback" not in response.content.decode()
-    assert response.json()["error"].startswith("Ripiano ran into a problem")
+    assert response.json()["error"].startswith("Kairos ran into a problem")
 
 
 def _mcp_post(headers):
@@ -385,7 +385,7 @@ def _mcp_post(headers):
     scope = {"type": "http", "method": "POST", "path": "/mcp", "raw_path": b"/mcp", "root_path": "", "scheme": "http", "http_version": "1.1",
              "query_string": b"", "server": ("testserver", 80), "client": ("127.0.0.1", 1),
              "headers": [(b"host", b"testserver"), (b"content-type", b"application/json"), (b"accept", b"application/json, text/event-stream"),
-                         (b"authorization", b"Bearer rpa_some-agent-token"), *headers]}
+                         (b"authorization", b"Bearer kaia_some-agent-token"), *headers]}
     try:
         async_to_sync(mcp_server.app)(scope, receive, send)
     except OperationalError:
@@ -400,7 +400,7 @@ def test_mcp_answers_json_503_when_the_database_is_down():
         italian = _mcp_post([(b"accept-language", b"it-IT,it;q=0.9")])
     assert [message["type"] for message in sent] == ["http.response.start", "http.response.body"]
     assert sent[0]["status"] == 503 and dict(sent[0]["headers"])[b"content-type"] == b"application/json"
-    assert json.loads(sent[1]["body"]) == {"error": "Ripiano can't reach its database right now; try again in a moment"}
-    assert json.loads(italian[1]["body"])["error"].startswith("Ripiano non riesce a raggiungere")
+    assert json.loads(sent[1]["body"]) == {"error": "Kairos can't reach its database right now; try again in a moment"}
+    assert json.loads(italian[1]["body"])["error"].startswith("Kairos non riesce a raggiungere")
     # With the database back, the same request is an ordinary 401 for this unknown token.
     assert _mcp_post([])[0]["status"] == 401

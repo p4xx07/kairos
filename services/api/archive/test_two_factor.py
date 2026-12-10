@@ -27,7 +27,7 @@ def test_two_step_sign_in_setup_login_recovery_and_lockout():
     client.force_login(user)
     assert client.post("/api/account/security/setup", {"password": "wrong"}, content_type="application/json").status_code == 400
     setup = client.post("/api/account/security/setup", {"password": "secure-password-1"}, content_type="application/json").json()
-    assert setup["uri"].startswith("otpauth://totp/Ripiano:owner?secret=") and setup["qr_svg"].startswith("<svg")
+    assert setup["uri"].startswith("otpauth://totp/Kairos:owner?secret=") and setup["qr_svg"].startswith("<svg")
     assert setup["secret"] not in AccountSecurity.objects.get(user=user).pending_secret  # stored encrypted
     assert client.post("/api/account/security/enable", {"code": "000000"}, content_type="application/json").status_code == 400
     now = time.time()
@@ -64,7 +64,7 @@ def test_two_step_sign_in_setup_login_recovery_and_lockout():
 
 
 @pytest.mark.django_db
-def test_admin_needs_a_ripiano_sign_in_and_recovery_beats_lockout_and_password_guessing_is_throttled():
+def test_admin_needs_a_kairos_sign_in_and_recovery_beats_lockout_and_password_guessing_is_throttled():
     from django.core.cache import cache
     from django.core.management import call_command
 
@@ -74,7 +74,7 @@ def test_admin_needs_a_ripiano_sign_in_and_recovery_beats_lockout_and_password_g
     assert admin_client.post("/admin/login/", {"username": "admin-owner", "password": "secure-password-1"})["Location"] == "/"
     assert admin_client.get("/admin/").status_code == 302  # no session from the admin form
     forced = Client()
-    forced.force_login(owner)  # a session that did not come through Ripiano's sign-in
+    forced.force_login(owner)  # a session that did not come through Kairos's sign-in
     assert forced.get("/admin/").status_code == 302
     signed_in = Client()
     assert signed_in.post("/api/session", {"username": "admin-owner", "password": "secure-password-1"}, content_type="application/json").status_code == 200

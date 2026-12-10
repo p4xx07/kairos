@@ -21,7 +21,7 @@ def test_snapshot_checksums_hardlinks_retention_and_restore(tmp_path):
     original.parent.mkdir(parents=True)
     original.write_bytes(b"original-v1")
     backup_root = tmp_path / "backups"
-    with override_settings(MEDIA_ROOT=media, RIPIANO_BACKUP_ROOT=backup_root, RIPIANO_BACKUP_RETENTION=2):
+    with override_settings(MEDIA_ROOT=media, KAIROS_BACKUP_ROOT=backup_root, KAIROS_BACKUP_RETENTION=2):
         with patch("archive.backup._database_command", side_effect=fake_database_command):
             first = create_snapshot()
             second = create_snapshot()
@@ -46,7 +46,7 @@ def test_tampered_snapshot_is_rejected(tmp_path):
     original = media / "originals" / "ab" / "example.pdf"
     original.parent.mkdir(parents=True)
     original.write_bytes(b"original")
-    with override_settings(MEDIA_ROOT=media, RIPIANO_BACKUP_ROOT=tmp_path / "backups"):
+    with override_settings(MEDIA_ROOT=media, KAIROS_BACKUP_ROOT=tmp_path / "backups"):
         with patch("archive.backup._database_command", side_effect=fake_database_command):
             snapshot = create_snapshot()
         (snapshot / "media/originals/ab/example.pdf").write_bytes(b"tampered")

@@ -33,7 +33,8 @@ services:
       # Read by the templates in traefik/dynamic/routes.yml.
       DOMAIN: ${DOMAIN:?Set DOMAIN in .env}
       NAS_IP: ${NAS_IP:?Set NAS_IP in .env}
-      RIPIANO_PORT: ${RIPIANO_PORT:-8080}
+      KAIROS_SUBDOMAIN: ${KAIROS_SUBDOMAIN:-kairos}
+      KAIROS_PORT: ${KAIROS_PORT:-${RIPIANO_PORT:-8080}}  # legacy name: an existing .env may still set RIPIANO_PORT
       JELLYFIN_PORT: ${JELLYFIN_PORT:-8096}
     volumes:
       - ./traefik/dynamic:/etc/traefik/dynamic:ro
@@ -49,6 +50,7 @@ services:
     environment:
       TZ: ${TZ:-Europe/Rome}
       DOMAIN: ${DOMAIN:?Set DOMAIN in .env}
+      KAIROS_SUBDOMAIN: ${KAIROS_SUBDOMAIN:-kairos}
       X_AUTHELIA_CONFIG_FILTERS: template
       AUTHELIA_IDENTITY_VALIDATION_RESET_PASSWORD_JWT_SECRET_FILE: /secrets/jwt_secret
       AUTHELIA_SESSION_SECRET_FILE: /secrets/session_secret

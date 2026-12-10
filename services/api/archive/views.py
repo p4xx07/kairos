@@ -20,6 +20,7 @@ from django.views.decorators.csrf import csrf_protect, ensure_csrf_cookie
 from django.views.decorators.http import require_http_methods
 from django.utils import timezone
 
+from .client_headers import client_header
 from . import fulltext, search_syntax
 from .field_labels import label
 from .models import StoragePath, BackupRun, Correspondent, CustomField, CustomFieldValue, Document, DocumentNote, DocumentTag, DocumentType, PhysicalCopy, ShareLink, SuggestionDismissal, Tag, TagOverride
@@ -38,7 +39,7 @@ from .storage import InvalidDocument, download_name
 from .tasks import PROCESSING_ERRORS, backup_archive
 
 logger = logging.getLogger(__name__)
-CURSOR_SALT = "ripiano-document-page-v2"
+CURSOR_SALT = "kairos-document-page-v2"
 SEARCH_FIELDS = search_syntax.FIELDS
 # What someone with an "edit" share may change; filing, tags, ASN, and paths stay with the owner.
 SHARED_EDIT_FIELDS = {"title", "document_date", "action_status", "action_due_date", "action_note",
@@ -374,7 +375,7 @@ def health(request):
     checks = dependencies.checks()
     ok = all(value == "ok" for value in checks.values())
     body = {"status": "ok" if ok else "unavailable"}
-    if "HTTP_X_RIPIANO_FORWARDED" not in request.META:
+    if client_header(request, "Forwarded", None) is None:
         body.update(checks)
     return JsonResponse(body, status=200 if ok else 503)
 
@@ -390,7 +391,7 @@ def liveness(request):
 def setup_owner(request):
     if get_user_model().objects.exists():
         return JsonResponse({"error": "Setup is complete"}, status=409)
-    expected = settings.RIPIANO_SETUP_KEY
+    expected = settings.KAIROS_SETUP_KEY
     body = _payload(request)
     if not body or not expected or not secrets.compare_digest(str(body.get("setup_key", "")), expected):
         return JsonResponse({"error": "Invalid setup key"}, status=403)
@@ -602,7 +603,7 @@ def documents(request):
         filtered_queryset = queryset
         if free_query:
             # A plain archive number ("900011", or "ASN00042" as printed on the label) finds its document without asn:.
-            number = None if shared else re.fullmatch(rf"(?:{re.escape(settings.RIPIANO_BARCODE_ASN_PREFIX)}\s*)?(\d{{1,9}})", free_query.strip(), re.IGNORECASE)
+            number = None if shared else re.fullmatch(rf"(?:{re.escape(settings.KAIROS_BARCODE_ASN_PREFIX)}\s*)?(\d{{1,9}})", free_query.strip(), re.IGNORECASE)
             asn_match = Q(asn=int(number[1])) if number else Q(pk__in=[])
             queryset = queryset.annotate(
                 tag_match=Exists(Tag.objects.filter(document_links__document_id=OuterRef("pk"), name__icontains=free_query)),
@@ -741,10 +742,10 @@ def documents(request):
     upload = request.FILES.get("document")
     if upload is None:
         return JsonResponse({"error": "Missing document file"}, status=400)
-    scan_id = request.headers.get("X-Ripiano-Scan-ID", "")
-    # The Android client sends a scan ID for every capture; the web app sends one too (with X-Ripiano-Client: web) so a
+    scan_id = client_header(request, "Scan-ID")
+    # The Android client sends a scan ID for every capture; the web app sends one too (with X-Kairos-Client: web) so a
     # retried upload whose answer was lost is recognised. The ID is only compared within the same input channel.
-    scan_source = Document.Source.WEB if request.headers.get("X-Ripiano-Client", "") == "web" else Document.Source.ANDROID
+    scan_source = Document.Source.WEB if client_header(request, "Client") == "web" else Document.Source.ANDROID
     if scan_id:
         try:
             scan_id = str(UUID(scan_id))
@@ -1523,7 +1524,7 @@ def backups(request):
         return JsonResponse({"error": "Owner access required"}, status=403)
     if request.method == "GET":
         return JsonResponse({
-            "schedule": f"{settings.RIPIANO_BACKUP_HOUR:02d}:{settings.RIPIANO_BACKUP_MINUTE:02d} Europe/Rome",
+            "schedule": f"{settings.KAIROS_BACKUP_HOUR:02d}:{settings.KAIROS_BACKUP_MINUTE:02d} Europe/Rome",
             "runs": [{
                 "id": str(run.id), "status": run.status, "trigger": run.trigger,
                 "snapshot_name": run.snapshot_name, "error": _backup_error(request, run.error),

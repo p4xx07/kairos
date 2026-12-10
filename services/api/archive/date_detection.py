@@ -2,7 +2,7 @@
 
 Like Paperless-ngx, the first plausible date near the start of the text wins: letters and invoices
 print their date in the header. Numeric dates are read day-first by default (Italian/European);
-``RIPIANO_DATE_ORDER`` (DMY, MDY, YMD) changes that. Dates after tomorrow or before 1900 are ignored.
+``KAIROS_DATE_ORDER`` (DMY, MDY, YMD) changes that. Dates after tomorrow or before 1900 are ignored.
 Written dates in Italian and English are recognised ("10 novembre 2026", "1° marzo 2026",
 "10 Nov 2026", "November 10, 2026").
 
@@ -64,7 +64,7 @@ PATTERNS = (
 
 
 def _order():
-    order = str(getattr(settings, "RIPIANO_DATE_ORDER", "DMY")).upper()
+    order = str(getattr(settings, "KAIROS_DATE_ORDER", "DMY")).upper()
     return order if order in {"DMY", "MDY", "YMD"} else "DMY"
 
 
@@ -202,7 +202,7 @@ def apply_document_details(document, *, first_run):
         updates = []
         if locked.document_date is None and locked.document_date_origin != Document.DateOrigin.MANUAL:
             value, date_origin = header_date, Document.DateOrigin.SOURCE
-            if value is None and settings.RIPIANO_DATE_DETECTION:
+            if value is None and settings.KAIROS_DATE_DETECTION:
                 value, date_origin = detect_date(locked.extracted_text), Document.DateOrigin.DETECTED
             if value is None and origin and origin["received_at"]:
                 # An attachment with no readable date takes the date of the email that brought it.

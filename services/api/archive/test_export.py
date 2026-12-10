@@ -48,7 +48,7 @@ def test_document_export_contains_verified_original_and_readable_metadata(tmp_pa
         response = client.get(f"/api/documents/{policy.id}/export")
         assert response.status_code == 200
         assert response["Content-Type"] == "application/zip"
-        assert f"ripiano-{policy.id}.zip" in response["Content-Disposition"]
+        assert f"kairos-{policy.id}.zip" in response["Content-Disposition"]
         data = b"".join(response.streaming_content)
     with ZipFile(BytesIO(data)) as bundle:
         assert set(bundle.namelist()) == {"original.pdf", "searchable.pdf", "ocr.txt", "manifest.json"}

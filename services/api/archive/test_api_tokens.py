@@ -21,7 +21,7 @@ def test_api_tokens_act_as_their_owner_without_csrf_and_can_be_revoked():
     assert session.post("/api/account/tokens", {"name": "Script", "password": "wrong"}, content_type="application/json").status_code == 400
     created = session.post("/api/account/tokens", {"name": "Script", "password": "secure-password-1", "expires_in_days": 30}, content_type="application/json").json()
     token = created["token"]
-    assert token.startswith("rip_") and token not in ApiToken.objects.get().token_hash
+    assert token.startswith("kai_") and token not in ApiToken.objects.get().token_hash
     assert session.get("/api/account/tokens").json()["tokens"][0]["prefix"] == token[:10]
 
     api = Client(enforce_csrf_checks=True, HTTP_AUTHORIZATION=f"Token {token}")
@@ -31,7 +31,7 @@ def test_api_tokens_act_as_their_owner_without_csrf_and_can_be_revoked():
     assert api.get("/api/account/tokens").status_code == 403
     assert api.post("/api/agents", {"name": "x"}, content_type="application/json").status_code == 403
     assert api.post("/api/share-bundles", {"document_ids": []}, content_type="application/json").status_code == 403
-    # Nothing that sends documents out of Ripiano, or reconfigures what does (judge 3, M1).
+    # Nothing that sends documents out of Kairos, or reconfigures what does (judge 3, M1).
     some_id = "00000000-0000-0000-0000-000000000001"
     for method, path in (("post", f"/api/documents/{some_id}/email"), ("get", "/api/sources"), ("post", "/api/sources"),
                          ("get", "/api/workflows"), ("post", "/api/workflows"), ("get", "/api/mail"), ("post", "/api/mail/accounts"),
@@ -42,9 +42,9 @@ def test_api_tokens_act_as_their_owner_without_csrf_and_can_be_revoked():
     assert api.get("/api/documents").status_code == 200  # reading and filing still work
     # Sharing tags, senders, types, or saved views with other people is a person's decision, like document sharing.
     assert api.post(f"/api/object-access/tag/{some_id}", {"user_id": 1}, content_type="application/json").status_code == 403
-    assert Client(HTTP_AUTHORIZATION="Token rip_stale").get("/api/share-links/" + "a" * 43).status_code == 404  # public path, header ignored
+    assert Client(HTTP_AUTHORIZATION="Token kai_stale").get("/api/share-links/" + "a" * 43).status_code == 404  # public path, header ignored
     assert ApiToken.objects.get().last_used_at is not None
-    assert Client(HTTP_AUTHORIZATION="Token rip_wrong").get("/api/tags").status_code == 401
+    assert Client(HTTP_AUTHORIZATION="Token kai_wrong").get("/api/tags").status_code == 401
 
     ApiToken.objects.update(expires_at=timezone.now() - timedelta(seconds=1))
     assert api.get("/api/tags").status_code == 401

@@ -9,7 +9,7 @@ from django.utils import timezone
 from archive.classification import apply_rules
 from archive.models import ClassificationRule, Correspondent, Document, DocumentTag, DocumentType, FilingRule, Tag, TagOverride
 from archive.tasks import reclassify_filing_candidates, reclassify_owner, reclassify_tag_candidates
-from ripiano.celery import app as celery_app
+from kairos.celery import app as celery_app
 
 
 def test_reclassification_and_backups_do_not_block_document_processing_queue():
@@ -233,8 +233,8 @@ def test_filing_suggestions_ignore_words_common_to_many_examples():
 @pytest.mark.django_db
 def test_filing_suggestions_reject_weak_shared_scan_words():
     owner = get_user_model().objects.create_user("owner", password="secure-password-1")
-    source = ready_document(owner, "Ripiano judge solar meter")
-    target = ready_document(owner, "Ripiano judge insurance policy")
+    source = ready_document(owner, "Kairos judge solar meter")
+    target = ready_document(owner, "Kairos judge insurance policy")
     source.title = "Solar meter"
     target.title = "Insurance policy"
     source.save(update_fields=["title"])

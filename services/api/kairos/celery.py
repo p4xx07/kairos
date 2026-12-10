@@ -5,9 +5,9 @@ from celery.schedules import crontab
 from celery.signals import worker_ready
 from django.conf import settings
 
-os.environ.setdefault("DJANGO_SETTINGS_MODULE", "ripiano.settings")
+os.environ.setdefault("DJANGO_SETTINGS_MODULE", "kairos.settings")
 
-app = Celery("ripiano")
+app = Celery("kairos")
 app.config_from_object("django.conf:settings", namespace="CELERY")
 app.autodiscover_tasks()
 
@@ -48,7 +48,7 @@ app.conf.beat_schedule = {
     },
     "poll-mail-accounts": {
         "task": "archive.tasks.poll_mail_accounts",
-        "schedule": settings.RIPIANO_MAIL_POLL_MINUTES * 60.0,
+        "schedule": settings.KAIROS_MAIL_POLL_MINUTES * 60.0,
     },
     "scheduled-workflows": {
         "task": "archive.tasks.run_scheduled_workflows",
@@ -64,7 +64,7 @@ app.conf.beat_schedule = {
     },
     "scheduled-backup": {
         "task": "archive.tasks.backup_archive",
-        "schedule": crontab(hour=settings.RIPIANO_BACKUP_HOUR, minute=settings.RIPIANO_BACKUP_MINUTE),
+        "schedule": crontab(hour=settings.KAIROS_BACKUP_HOUR, minute=settings.KAIROS_BACKUP_MINUTE),
     },
 }
 

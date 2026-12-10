@@ -4,7 +4,7 @@ from django.views.decorators.cache import never_cache
 
 from archive.two_factor import admin_has_permission
 
-# The admin has no password form of its own: sign in through Ripiano (with two-step sign-in), then open /admin/.
+# The admin has no password form of its own: sign in through Kairos (with two-step sign-in), then open /admin/.
 admin.site.login = never_cache(lambda request, extra_context=None: redirect("/"))
 admin.site.has_permission = admin_has_permission
 from django.urls import path

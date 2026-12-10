@@ -5,7 +5,7 @@
     tag:Bills OR tag:Car                 either side may match (bare words too: invoice OR receipt)
     date:2026  date:2026-03              a whole year or month (document date)
     date:2026-01-01..2026-03-31          an inclusive range; either end may be left open (2026-01..)
-    date:>=2026-01-01  added:<2026-11    open-ended comparisons; added: is the day Ripiano received it
+    date:>=2026-01-01  added:<2026-11    open-ended comparisons; added: is the day Kairos received it
     created:2026                         same as date: (the Paperless name)
     mittente:"Comune" etichetta:Bollette Italian field names work too (see ALIASES)
 

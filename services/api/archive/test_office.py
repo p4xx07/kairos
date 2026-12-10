@@ -94,7 +94,7 @@ def test_office_converter_limits_output_and_cleans_failed_files(tmp_path, monkey
     def client_with_response(body, content_type="application/pdf"):
         return real_client(transport=httpx.MockTransport(lambda request: httpx.Response(200, headers={"content-type": content_type}, content=body)))
 
-    with override_settings(RIPIANO_CONVERTER_URL="http://converter:3000"):
+    with override_settings(KAIROS_CONVERTER_URL="http://converter:3000"):
         monkeypatch.setattr("archive.office.httpx.Client", lambda **kwargs: client_with_response(b"%PDF-1.4\nmock"))
         convert_office(source, source.name, OFFICE_TYPES[".docx"][0], target)
         assert target.read_bytes().startswith(b"%PDF-")

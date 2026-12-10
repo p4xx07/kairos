@@ -14,7 +14,7 @@ from .tasks import build_browse_export
 
 def _run_json(run):
     relative = Path("browse") / "owners" / str(run.owner_id) / "complete" / run.folder_name if run.folder_name else None
-    available = bool(relative and (Path(settings.RIPIANO_BACKUP_ROOT) / relative).is_dir())
+    available = bool(relative and (Path(settings.KAIROS_BACKUP_ROOT) / relative).is_dir())
     return {
         "id": str(run.id), "status": run.status, "document_count": run.document_count,
         "folder": relative.as_posix() if available else None, "error": run.error,

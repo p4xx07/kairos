@@ -141,7 +141,7 @@ def _upload_and_process(tmp_path, data, ocr_pages):
         # OCR "repairs" what it can and writes only the pages it recovered.
         Path(args[-1]).write_bytes(_blank_pdf(ocr_pages))
 
-    with override_settings(MEDIA_ROOT=tmp_path, RIPIANO_BARCODES=False), patch("archive.ingestion.process_document.delay"):
+    with override_settings(MEDIA_ROOT=tmp_path, KAIROS_BARCODES=False), patch("archive.ingestion.process_document.delay"):
         response = client.post("/api/documents", {"document": SimpleUploadedFile("letter.pdf", data, content_type="application/pdf")})
         assert response.status_code == 202
         with patch("archive.tasks.subprocess.run", side_effect=fake_ocr):
@@ -236,9 +236,9 @@ def test_reusing_a_scan_id_with_a_different_file_is_refused(tmp_path):
     client = _signed_in(owner)
     scan_id = str(uuid4())
     with override_settings(MEDIA_ROOT=tmp_path), patch("archive.ingestion.process_document.delay"):
-        first = client.post("/api/documents", {"document": SimpleUploadedFile("a.pdf", _blank_pdf(1))}, HTTP_X_RIPIANO_SCAN_ID=scan_id)
-        retry = client.post("/api/documents", {"document": SimpleUploadedFile("a.pdf", _blank_pdf(1))}, HTTP_X_RIPIANO_SCAN_ID=scan_id)
-        other = client.post("/api/documents", {"document": SimpleUploadedFile("b.pdf", _blank_pdf(2))}, HTTP_X_RIPIANO_SCAN_ID=scan_id,
+        first = client.post("/api/documents", {"document": SimpleUploadedFile("a.pdf", _blank_pdf(1))}, HTTP_X_KAIROS_SCAN_ID=scan_id)
+        retry = client.post("/api/documents", {"document": SimpleUploadedFile("a.pdf", _blank_pdf(1))}, HTTP_X_KAIROS_SCAN_ID=scan_id)
+        other = client.post("/api/documents", {"document": SimpleUploadedFile("b.pdf", _blank_pdf(2))}, HTTP_X_KAIROS_SCAN_ID=scan_id,
                             HTTP_ACCEPT_LANGUAGE="it")
     assert first.status_code == 202
     assert retry.status_code == 200 and retry.json()["id"] == first.json()["id"]

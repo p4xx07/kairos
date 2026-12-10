@@ -15,39 +15,56 @@ from mcp import Client
 from mcp.client.streamable_http import streamable_http_client
 
 
+LEGACY_NAME = "ripiano"  # legacy name: settings and files of a setup from before the rename to Kairos keep working
+LEGACY_AGENT_PREFIX = "rpa_"  # legacy name: agent tokens created before the rename still work
+AGENT_PREFIXES = ("kaia_", LEGACY_AGENT_PREFIX)
+
+
+def _env(name, default=None):
+    """KAIROS_<name>, or the older name an existing setup may still set."""
+    return os.environ.get("KAIROS_" + name, os.environ.get(LEGACY_NAME.upper() + "_" + name, default))
+
+
+def _default_path(path):
+    """A default file under the home folder, or the same file of an existing setup from before the rename."""
+    legacy = path.replace("kairos-classifier", LEGACY_NAME + "-classifier")
+    return legacy if not Path(path).expanduser().exists() and Path(legacy).expanduser().exists() else path
+
+
 def config():
-    config_path = Path(os.environ.get("RIPIANO_CLASSIFIER_CONFIG", "~/.config/ripiano-classifier/config.json")).expanduser()
+    config_path = Path(_env("CLASSIFIER_CONFIG", _default_path("~/.config/kairos-classifier/config.json"))).expanduser()
     saved = json.loads(config_path.read_text()) if config_path.is_file() else {}
     if not isinstance(saved, dict):
         raise ValueError("Classifier config must be a JSON object")
 
     def setting(env, key, default=""):
-        return os.environ.get(env, saved.get(key, default))
+        value = _env(env.removeprefix("KAIROS_")) if env.startswith("KAIROS_") else os.environ.get(env)
+        return saved.get(key, default) if value is None else value
 
-    url = str(setting("RIPIANO_MCP_URL", "mcp_url")).strip()
+    url = str(setting("KAIROS_MCP_URL", "mcp_url")).strip()
     model = str(setting("OLLAMA_MODEL", "model")).strip()
-    token_file = Path(str(setting("RIPIANO_TOKEN_FILE", "token_file", "~/.local/share/ripiano-classifier/token"))).expanduser()
+    token_file = Path(str(setting("KAIROS_TOKEN_FILE", "token_file", _default_path("~/.local/share/kairos-classifier/token")))).expanduser()
     ollama = str(setting("OLLAMA_URL", "ollama_url", "http://127.0.0.1:11434")).rstrip("/")
     if not url.startswith("https://") and not (url.startswith("http://localhost:") or url.startswith("http://127.0.0.1:")):
-        raise ValueError("RIPIANO_MCP_URL must use HTTPS except for local testing")
+        raise ValueError("KAIROS_MCP_URL must use HTTPS except for local testing")
     if not url.endswith("/mcp"):
-        raise ValueError("RIPIANO_MCP_URL must end in /mcp")
+        raise ValueError("KAIROS_MCP_URL must end in /mcp")
     if not model:
         raise ValueError("Set OLLAMA_MODEL to a locally installed model")
     parsed = urllib.parse.urlparse(ollama)
     if parsed.scheme not in ("http", "https") or not parsed.hostname:
         raise ValueError("Invalid OLLAMA_URL")
-    allow_remote = str(setting("RIPIANO_ALLOW_REMOTE_MODEL", "allow_remote_model", "0")) == "1"
+    allow_remote = str(setting("KAIROS_ALLOW_REMOTE_MODEL", "allow_remote_model", "0")) == "1"
     if parsed.hostname not in ("localhost", "127.0.0.1", "::1") and not allow_remote:
-        raise ValueError("A non-local model endpoint requires RIPIANO_ALLOW_REMOTE_MODEL=1")
+        raise ValueError("A non-local model endpoint requires KAIROS_ALLOW_REMOTE_MODEL=1")
     if not token_file.is_file() or token_file.stat().st_mode & 0o077:
-        raise ValueError("Create RIPIANO_TOKEN_FILE with the agent token and chmod 600")
+        raise ValueError("Create KAIROS_TOKEN_FILE with the agent token and chmod 600")
     token = token_file.read_text().strip()
-    if not token.startswith("rpa_"):
-        raise ValueError("RIPIANO_TOKEN_FILE does not contain an agent token")
+    if not token.startswith(AGENT_PREFIXES):
+        raise ValueError("KAIROS_TOKEN_FILE does not contain an agent token")
     return (url, model, token, ollama,
-            str(setting("RIPIANO_AUTO_APPLY", "auto_apply", "0")) == "1",
-            str(setting("RIPIANO_AUTO_APPLY_FILING", "auto_apply_filing", "0")) == "1")
+            str(setting("KAIROS_AUTO_APPLY", "auto_apply", "0")) == "1",
+            str(setting("KAIROS_AUTO_APPLY_FILING", "auto_apply_filing", "0")) == "1")
 
 
 def propose(model, ollama_url, document, tags):
@@ -165,7 +182,7 @@ def filing_fingerprint(model, document, correspondents, document_types):
 
 
 def state_db():
-    path = Path(os.environ.get("RIPIANO_STATE_FILE", "~/.local/share/ripiano-classifier/state.sqlite3")).expanduser()
+    path = Path(_env("STATE_FILE", _default_path("~/.local/share/kairos-classifier/state.sqlite3"))).expanduser()
     path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
     connection = sqlite3.connect(path)
     os.chmod(path, 0o600)
@@ -206,7 +223,7 @@ async def run():
                 correspondents = options.get("correspondents", [])
                 document_types = options.get("document_types", [])
                 if not tags and not correspondents and not document_types:
-                    print("No filing choices exist yet; create tags, senders, or document types in Ripiano first.")
+                    print("No filing choices exist yet; create tags, senders, or document types in Kairos first.")
                     return
                 offset = 0
                 while True:

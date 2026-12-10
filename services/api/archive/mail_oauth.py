@@ -32,12 +32,12 @@ PROVIDERS = {
         "extra": {"prompt": "select_account"},
     },
 }
-STATE_SALT = "ripiano.mail.oauth"
+STATE_SALT = "kairos.mail.oauth"
 STATE_MAX_AGE = 15 * 60
 
 
 def _client(provider):
-    return settings.RIPIANO_MAIL_OAUTH.get(provider) or (None, None)
+    return settings.KAIROS_MAIL_OAUTH.get(provider) or (None, None)
 
 
 def enabled_providers():

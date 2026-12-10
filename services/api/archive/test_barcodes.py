@@ -285,7 +285,7 @@ def test_asn_is_unique_per_owner_and_editable(tmp_path):
 
 
 @pytest.mark.django_db
-@override_settings(RIPIANO_BARCODES=False)
+@override_settings(KAIROS_BARCODES=False)
 def test_barcodes_can_be_turned_off(tmp_path):
     owner = get_user_model().objects.create_user("owner", password="secure-password-1")
     with override_settings(MEDIA_ROOT=tmp_path), patch("archive.ingestion.process_document.delay"):

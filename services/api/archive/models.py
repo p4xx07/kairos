@@ -127,7 +127,7 @@ class ShareLink(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
     expires_at = models.DateTimeField()
     revoked_at = models.DateTimeField(null=True, blank=True)
-    # Why the link ended when Ripiano ended it, not the owner: "account_off" (the owner's account was turned off, D9) or "password_changed" (the owner's password was changed or reset, D11).
+    # Why the link ended when Kairos ended it, not the owner: "account_off" (the owner's account was turned off, D9) or "password_changed" (the owner's password was changed or reset, D11).
     revoked_reason = models.CharField(max_length=20, blank=True, default="")
     # The signed-in phone (D16) that created the link, if any: removing that phone or signing it out ends the link
     # too ("device_removed" / "device_signed_out"), so a lost phone does not leave public links behind.
@@ -978,7 +978,7 @@ class AppAuthorizationCode(models.Model):
 
 
 class DeviceCredential(models.Model):
-    """A signed-in phone (D16): acts like the person's session through `Authorization: Token ripd_…`. Only its hash is stored."""
+    """A signed-in phone (D16): acts like the person's session through `Authorization: Token kaid_…`. Only its hash is stored."""
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="device_credentials")
@@ -1095,7 +1095,7 @@ class SemanticDocument(models.Model):
 class StorageSource(models.Model):
     """An external storage the owner connected as a document input (like a Hyper Backup destination, in reverse).
 
-    Credentials are encrypted at rest and never returned. Ripiano polls enabled sources in the background.
+    Credentials are encrypted at rest and never returned. Kairos polls enabled sources in the background.
     """
 
     class Kind(models.TextChoices):
@@ -1121,7 +1121,7 @@ class StorageSource(models.Model):
     name = models.CharField(max_length=100)
     kind = models.CharField(max_length=10, choices=Kind.choices, default=Kind.S3)
     enabled = models.BooleanField(default=True)
-    # The built-in consume folder (mounted at RIPIANO_CONSUME_ROOT); created automatically, cannot be removed.
+    # The built-in consume folder (mounted at KAIROS_CONSUME_ROOT); created automatically, cannot be removed.
     builtin = models.BooleanField(default=False)
     # Connection
     endpoint = models.CharField(max_length=300, blank=True)

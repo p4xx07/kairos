@@ -36,10 +36,10 @@ PROCESSING_ERRORS = {
     # After a retry failed too, repeating it will not help (judge 1 round 7, L4).
     "generic_again": "Text recognition failed again, so the file is probably damaged. Download the original and open it on your computer, then re-scan it or save it again as PDF and upload the new copy.",
     "backup": "The backup failed. Details are in the maintenance worker log.",
-    "backup_permission": "Ripiano cannot write to the backup folder. Check the permissions of the mounted backup folder on the server.",
+    "backup_permission": "Kairos cannot write to the backup folder. Check the permissions of the mounted backup folder on the server.",
     # A worker stopped (restart, out of memory) while processing this document, three times in a row.
     "interrupted": "Processing stopped unexpectedly several times (the worker restarted or ran out of memory). Choose Retry OCR to try again; if it keeps stopping, the file may be too large for the server.",
-    "damaged_pdf": "This PDF is damaged, so some of its pages may be missing. Ripiano kept the original and made the pages it could read searchable. Compare it with the paper, then re-scan it or upload an undamaged copy.",
+    "damaged_pdf": "This PDF is damaged, so some of its pages may be missing. Kairos kept the original and made the pages it could read searchable. Compare it with the paper, then re-scan it or upload an undamaged copy.",
 }
 
 
@@ -270,13 +270,13 @@ def _process_claimed(document, token):
                     if unlocked_by is None:
                         raise LockedPdfError(
                             "This PDF is password-protected. Add its password to a workflow’s “Unlock PDFs” action, then retry.")
-            if settings.RIPIANO_BARCODES and (document.original_mime == "application/pdf" or document.original_mime.startswith("image/")):
+            if settings.KAIROS_BARCODES and (document.original_mime == "application/pdf" or document.original_mime.startswith("image/")):
                 apply_barcodes(document, original, input_file, work_dir, token=token)
             output_file = work_dir / "archive.pdf"
             subprocess.run(
                 [
                     str(Path(sys.executable).parent / "ocrmypdf"), "--skip-text", "--output-type", output_type,
-                    "--language", settings.RIPIANO_OCR_LANGUAGES,
+                    "--language", settings.KAIROS_OCR_LANGUAGES,
                     "--skip-big", "50", str(input_file), str(output_file),
                 ],
                 check=True,
@@ -886,7 +886,7 @@ def _split(document, pdf, ranges, journal=None, token=None):
         for path in written:
             (Path(settings.MEDIA_ROOT) / path).unlink(missing_ok=True)
         logger.warning("Splitting document %s failed", document.id, exc_info=True)
-        _note(document, "This scan has document barcodes, but Ripiano could not split it. It was kept as one document.")
+        _note(document, "This scan has document barcodes, but Kairos could not split it. It was kept as one document.")
         return False
     document.is_split_source = True
     return True
@@ -1032,7 +1032,7 @@ def send_document_email(self, send_id):
     if expected and hashlib.sha256(data).hexdigest() != expected:
         return fail("Not sent: the original no longer matches its checksum.")
     sender = send.owner.get_full_name() or send.owner.get_username()
-    body = (send.message + "\n\n" if send.message else "") + f"{sender} sent you “{document.title}” from Ripiano.\n"
+    body = (send.message + "\n\n" if send.message else "") + f"{sender} sent you “{document.title}” from Kairos.\n"
     message = EmailMessage(subject=" ".join(document.title.split())[:200], body=body, to=[item.strip() for item in send.recipients.split(",")],
                            reply_to=[send.owner.email] if send.owner.email else None)
     message.attach(name, data, mime)
