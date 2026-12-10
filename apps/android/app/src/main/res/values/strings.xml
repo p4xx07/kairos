@@ -39,7 +39,6 @@
     <string name="retry">Retry</string>
     <string name="document_status">Status: %1$s</string>
     <string name="document_date">Date: %1$s</string>
-    <string name="document_details">Document details</string>
     <string name="preview">Preview</string>
     <string name="preview_unavailable">Preview unavailable for this document</string>
     <string name="document_page">Document page %1$d</string>
@@ -1498,6 +1497,7 @@
     <string name="tab_related">Related</string>
     <string name="tab_more">More</string>
     <string name="tab_more_open">More: %1$s</string>
+    <string name="tab_details">Details</string>
     <string name="asn_label">Archive number (ASN)</string>
     <string name="asn_hint">Optional. Used for ASN barcodes on scanned pages; your paper sticker uses a separate code.</string>
     <string name="asn_invalid">Archive number must be a whole number from 1 to 999999999, or empty.</string>

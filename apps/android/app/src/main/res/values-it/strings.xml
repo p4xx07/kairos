@@ -39,7 +39,6 @@
     <string name="retry">Riprova</string>
     <string name="document_status">Stato: %1$s</string>
     <string name="document_date">Data: %1$s</string>
-    <string name="document_details">Dettagli del documento</string>
     <string name="preview">Anteprima</string>
     <string name="preview_unavailable">Anteprima non disponibile per questo documento</string>
     <string name="document_page">Pagina %1$d del documento</string>
@@ -1552,6 +1551,7 @@
     <string name="tab_related">Correlati</string>
     <string name="tab_more">Altro</string>
     <string name="tab_more_open">Altro: %1$s</string>
+    <string name="tab_details">Dettagli</string>
     <string name="asn_label">Numero di archivio (ASN)</string>
     <string name="asn_hint">Facoltativo. Usato per i codici a barre ASN nelle pagine scansionate; l’adesivo cartaceo usa un codice diverso.</string>
     <string name="asn_invalid">Il numero di archivio deve essere un numero intero da 1 a 999999999, oppure vuoto.</string>
