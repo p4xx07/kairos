@@ -28,3 +28,16 @@ Use an existing document as a new version and older-version preview (need ready 
 ## Cleanup
 
 Overlay removed, app data cleared, the fixture token expired in the fixture database and its file deleted, fixture server stopped.
+
+## Second run, after the rename to Kairos (evening of 2026-12-10)
+
+Same fixture backend (migrated to 0073), Kairos debug build (`io.kairos.app.native`) with the temporary overlay, a new one-day token. Fixture data prepared in the fixture database through the Django test client and ORM: one document from a pagoPA QR payload (`POST /api/payment-notices`, as the Android client) and two small PDFs marked ready so page and version tools are reachable.
+
+- [Launcher](kairos-fixture-2026-12-10-launcher.png): the Kairos wing icon and label.
+- Document tabs (after b50fac7): Preview, Details, Notes, Changes on the first line and **More** on the second, fully visible; defect 2 of the first run is fixed.
+- [pagoPA notice](kairos-fixture-2026-12-10-pagopa.png) in Details: €82.00, grouped notice code, creditor fiscal code, Copy buttons. **Mark paid** → "Marked paid", ["Paid on Dec 10, 2026" with Undo](kairos-fixture-2026-12-10-pagopa-paid.png); **Undo** → "Marked not paid".
+- Pages & versions: page thumbnail and page tools on a ready document; **Use an existing document as a new version**: search "Version source", choose it, Use as new version → "Current: version 2 · Added from …", version 1 kept.
+- [Preview version 1](kairos-fixture-2026-12-10-version-preview.png) inside the app, with Close and Save.
+- Tags & filing: created "Fixture Kairos tag" with matching phrases `tari, rifiuti` and barcode `FIXTURE-TAG-01`; the server stored two phrase rules and the barcode value.
+
+Still not exercised: the QR scanner itself (needs a camera), browser sign-in through a real gateway, the physical Pixel 9a. Cleanup done again: overlay removed, app data cleared, token expired and its file deleted, fixture server stopped.
