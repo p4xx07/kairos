@@ -1,4 +1,4 @@
-package io.ripiano.app
+package io.kairos.app
 
 import android.content.Context
 import androidx.compose.runtime.getValue
@@ -81,7 +81,7 @@ internal fun nativeBarcodeProblem(raw: String): NativeBarcodeProblem? {
     return null
 }
 
-/** The server's default barcode words (RIPIANO_BARCODE_SEPARATOR, _ASN_PREFIX, _TAG_PREFIX). */
+/** The server's default barcode words (KAIROS_BARCODE_SEPARATOR, _ASN_PREFIX, _TAG_PREFIX). */
 internal const val NATIVE_BARCODE_SEPARATOR = "PATCHT"
 internal const val NATIVE_BARCODE_ASN_PREFIX = "ASN"
 internal const val NATIVE_BARCODE_TAG_PREFIX = "TAG:"

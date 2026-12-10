@@ -1,4 +1,4 @@
-package io.ripiano.app
+package io.kairos.app
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.json.JSONArray
@@ -82,12 +82,12 @@ class NativeDocumentSharingTest {
         assertEquals("/api/documents/$doc/shares/s1", nativeSharesPath(doc, "s1"))
     }
 
-    @Test fun onlyRipianoPublicLinksAreOffered() {
+    @Test fun onlyKairosPublicLinksAreOffered() {
         fun url(value: String) = JSONObject().put("url", value)
         assertEquals("https://files.example.test/api/share-links/$fakeToken",
             nativeCreatedLinkUrl(url("https://files.example.test/api/share-links/$fakeToken"), "link"))
-        assertEquals("https://example.test/ripiano/api/share-bundles/$fakeToken",
-            nativeCreatedLinkUrl(url("https://example.test/ripiano/api/share-bundles/$fakeToken"), "bundle"))
+        assertEquals("https://example.test/kairos/api/share-bundles/$fakeToken",
+            nativeCreatedLinkUrl(url("https://example.test/kairos/api/share-bundles/$fakeToken"), "bundle"))
         assertNull(nativeCreatedLinkUrl(url("https://example.test/api/share-bundles/$fakeToken"), "link"))
         assertNull(nativeCreatedLinkUrl(url("javascript:alert(1)"), "link"))
         assertNull(nativeCreatedLinkUrl(url("https://example.test/api/share-links/short"), "link"))

@@ -1,4 +1,4 @@
-package io.ripiano.app
+package io.kairos.app
 
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
@@ -60,16 +60,16 @@ class NativeThemeTest {
     }
 
     @Test fun picksPalettes() {
-        assertEquals(RipianoLight, nativeRipianoColors(NativeThemePreference.SYSTEM, systemDark = false))
-        assertEquals(RipianoDark, nativeRipianoColors(NativeThemePreference.SYSTEM, systemDark = true))
-        assertEquals(RipianoLight, nativeRipianoColors(NativeThemePreference.LIGHT, systemDark = true))
-        assertEquals(RipianoAmoled, nativeRipianoColors(NativeThemePreference.AMOLED, systemDark = false))
-        assertEquals(Color.Black, RipianoAmoled.background)
-        assertNotEquals(Color.Black, RipianoDark.background)
-        assertFalse(RipianoLight.dark)
-        assertTrue(RipianoDark.dark && RipianoAmoled.dark)
-        assertEquals(Color.Black, RipianoAmoled.scheme().background)
-        assertEquals(RipianoDark.ink, RipianoDark.scheme().onSurface)
+        assertEquals(KairosLight, nativeKairosColors(NativeThemePreference.SYSTEM, systemDark = false))
+        assertEquals(KairosDark, nativeKairosColors(NativeThemePreference.SYSTEM, systemDark = true))
+        assertEquals(KairosLight, nativeKairosColors(NativeThemePreference.LIGHT, systemDark = true))
+        assertEquals(KairosAmoled, nativeKairosColors(NativeThemePreference.AMOLED, systemDark = false))
+        assertEquals(Color.Black, KairosAmoled.background)
+        assertNotEquals(Color.Black, KairosDark.background)
+        assertFalse(KairosLight.dark)
+        assertTrue(KairosDark.dark && KairosAmoled.dark)
+        assertEquals(Color.Black, KairosAmoled.scheme().background)
+        assertEquals(KairosDark.ink, KairosDark.scheme().onSurface)
     }
 
     private fun contrast(a: Color, b: Color): Double {
@@ -79,7 +79,7 @@ class NativeThemeTest {
     }
 
     @Test fun textStaysReadableOnEveryPalette() {
-        listOf(RipianoLight, RipianoDark, RipianoAmoled).forEach { colors ->
+        listOf(KairosLight, KairosDark, KairosAmoled).forEach { colors ->
             listOf(colors.background, colors.card).forEach { surface ->
                 assertTrue("ink on $surface", contrast(colors.ink, surface) >= 7)
                 assertTrue("muted on $surface", contrast(colors.muted, surface) >= 4.5)

@@ -1,4 +1,4 @@
-package io.ripiano.app
+package io.kairos.app
 
 import org.json.JSONArray
 import org.json.JSONObject
@@ -209,7 +209,7 @@ internal fun nativeTokenCreateRequest(name: String, days: Int, password: String)
 
 /** The new token from the create response (shown once), or null when it does not look like one. */
 internal fun nativeCreatedToken(json: JSONObject): String? = json.text("token").takeIf { token ->
-    token.startsWith("rip_") && token.length in 30..99 && token.drop(4).all { it.isLetterOrDigit() || it == '-' || it == '_' }
+    nativeHasPrefix(token, NATIVE_TOKEN_PREFIXES) && token.length in 30..99 && token.drop(4).all { it.isLetterOrDigit() || it == '-' || it == '_' }
 }
 
 internal fun nativeTokenPath(id: String): String {

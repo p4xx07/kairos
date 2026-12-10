@@ -1,4 +1,4 @@
-package io.ripiano.app
+package io.kairos.app
 
 import android.content.ContentValues
 import android.os.Build
@@ -24,7 +24,7 @@ class NativeSaveTest {
         privateFile.writeBytes(bytes)
         val resolver = context.contentResolver
         val values = ContentValues().apply {
-            put(MediaStore.MediaColumns.DISPLAY_NAME, "ripiano-test-${UUID.randomUUID()}.pdf")
+            put(MediaStore.MediaColumns.DISPLAY_NAME, "kairos-test-${UUID.randomUUID()}.pdf")
             put(MediaStore.MediaColumns.MIME_TYPE, "application/pdf")
         }
         val uri = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)

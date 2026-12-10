@@ -1,4 +1,4 @@
-package io.ripiano.app
+package io.kairos.app
 
 import android.util.Base64
 import org.json.JSONObject
@@ -9,15 +9,23 @@ import java.security.MessageDigest
 import java.security.SecureRandom
 
 // "Sign in with the browser" (docs/DECISIONS.md D16): an authorization code with PKCE (RFC 7636, RFC 8252).
-// The system browser (never a WebView) shows Ripiano's page, where the person, signed in there, allows this phone.
-// Ripiano sends the browser back to io.ripiano.app:/auth with a single-use code; the app trades it, with the
-// verifier only it knows, for a device credential `ripd_…` sent as `Authorization: Token ripd_…`.
+// The system browser (never a WebView) shows Kairos's page, where the person, signed in there, allows this phone.
+// Kairos sends the browser back to io.kairos.app:/auth with a single-use code; the app trades it, with the
+// verifier only it knows, for a device credential `kaid_…` sent as `Authorization: Token kaid_…`.
 // Everything here is pure so it can be tested without a server.
 
-internal const val NATIVE_APP_AUTH_CLIENT_ID = "ripiano-android"
-internal const val NATIVE_APP_AUTH_REDIRECT = "io.ripiano.app:/auth"
-internal const val NATIVE_APP_AUTH_SCHEME = "io.ripiano.app"
+internal const val NATIVE_APP_AUTH_CLIENT_ID = "kairos-android"
+internal const val NATIVE_APP_AUTH_REDIRECT = "io.kairos.app:/auth"
+internal const val NATIVE_APP_AUTH_SCHEME = "io.kairos.app"
 /** How long a started browser sign-in waits for the browser to come back. The server's code lasts 120 s. */
+/** Personal API tokens start with kai_; a server not yet updated to Kairos issues rip_ tokens. */
+internal val NATIVE_TOKEN_PREFIXES = listOf("kai_", "rip_")  // legacy name: rip_ tokens keep working
+/** Phones signed in through the browser get kaid_ credentials; a server not yet updated to Kairos issues ripd_. */
+internal val NATIVE_DEVICE_PREFIXES = listOf("kaid_", "ripd_")  // legacy name: ripd_ credentials keep working
+
+/** True when [value] starts with one of [prefixes]. */
+internal fun nativeHasPrefix(value: String, prefixes: List<String>): Boolean = prefixes.any { value.startsWith(it) }
+
 internal const val NATIVE_APP_AUTH_PENDING_MS = 10 * 60 * 1000L
 
 private const val BASE64_URL = Base64.URL_SAFE or Base64.NO_PADDING or Base64.NO_WRAP
@@ -65,7 +73,7 @@ internal fun nativeDeviceName(manufacturer: String?, model: String?): String {
 
 private fun encode(value: String) = URLEncoder.encode(value, "UTF-8")
 
-/** The address the system browser opens: Ripiano's page that asks the signed-in person to allow this phone. */
+/** The address the system browser opens: Kairos's page that asks the signed-in person to allow this phone. */
 internal fun nativeAuthorizeUrl(pending: NativePendingAuthorization, deviceName: String): String =
     pending.origin + "/api/app-auth/authorize?" + listOf(
         "response_type" to "code", "client_id" to NATIVE_APP_AUTH_CLIENT_ID, "redirect_uri" to NATIVE_APP_AUTH_REDIRECT,
@@ -81,12 +89,12 @@ internal sealed class NativeAppAuthRedirect {
     object Invalid : NativeAppAuthRedirect()
     /**
      * Not a reply to this phone's sign-in: wrong address, or a missing, repeated or different state. Any app can send
-     * io.ripiano.app:/auth, so such a reply must not end the sign-in that is waiting for the real one.
+     * io.kairos.app:/auth, so such a reply must not end the sign-in that is waiting for the real one.
      */
     object Unexpected : NativeAppAuthRedirect()
 }
 
-/** Reads io.ripiano.app:/auth?code=…&state=… and accepts it only with the state this phone sent. */
+/** Reads io.kairos.app:/auth?code=…&state=… and accepts it only with the state this phone sent. */
 internal fun nativeParseAppAuthRedirect(address: String, expectedState: String): NativeAppAuthRedirect {
     val uri = try { URI(address) } catch (_: Exception) { return NativeAppAuthRedirect.Unexpected }
     if (uri.scheme != NATIVE_APP_AUTH_SCHEME || uri.rawPath != "/auth" || uri.rawAuthority != null) return NativeAppAuthRedirect.Unexpected
@@ -104,7 +112,7 @@ internal fun nativeParseAppAuthRedirect(address: String, expectedState: String):
     return NativeAppAuthRedirect.Code(code)
 }
 
-/** What to do with a reply that reached io.ripiano.app:/auth, given the sign-in waiting on this phone (if any). */
+/** What to do with a reply that reached io.kairos.app:/auth, given the sign-in waiting on this phone (if any). */
 internal sealed class NativeAppAuthReply {
     /** Whether the waiting sign-in (state and verifier) is removed now. */
     abstract val removesPending: Boolean
@@ -119,7 +127,7 @@ internal sealed class NativeAppAuthReply {
 
 /**
  * Looks at the waiting sign-in without using it up: only a reply with its state (or its expiry) removes it, so a
- * forged io.ripiano.app:/auth link from another app cannot cancel a sign-in in progress.
+ * forged io.kairos.app:/auth link from another app cannot cancel a sign-in in progress.
  */
 internal fun nativeReceiveAppAuthReply(address: String, pending: NativePendingAuthorization?, now: Long): NativeAppAuthReply {
     if (pending == null) return NativeAppAuthReply.Expired(removesPending = false)
@@ -150,13 +158,13 @@ internal data class NativeAppAuthGrant(val token: String, val username: String, 
 internal enum class NativeCredentialKind { TOKEN, DEVICE }
 
 /**
- * What a stored header credential is: a personal API token `rip_…` (limited: no privileged routes) or a phone signed
- * in through the browser `ripd_…` (acts like a direct sign-in). Null when it is neither.
+ * What a stored header credential is: a personal API token `kai_…` (limited: no privileged routes) or a phone signed
+ * in through the browser `kaid_…` (acts like a direct sign-in). Null when it is neither.
  */
 internal fun nativeCredentialKind(value: String): NativeCredentialKind? {
     val kind = when {
-        value.startsWith("ripd_") -> NativeCredentialKind.DEVICE
-        value.startsWith("rip_") -> NativeCredentialKind.TOKEN
+        nativeHasPrefix(value, NATIVE_DEVICE_PREFIXES) -> NativeCredentialKind.DEVICE
+        nativeHasPrefix(value, NATIVE_TOKEN_PREFIXES) -> NativeCredentialKind.TOKEN
         else -> return null
     }
     val rest = value.substringAfter('_')

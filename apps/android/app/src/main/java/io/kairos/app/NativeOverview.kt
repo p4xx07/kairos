@@ -1,4 +1,4 @@
-package io.ripiano.app
+package io.kairos.app
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement

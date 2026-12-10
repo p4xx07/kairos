@@ -1,12 +1,12 @@
 <resources>
     <string name="native_preview">Versione di prova</string>
     <string name="archive">Il tuo archivio</string>
-    <string name="connect_title">Collega Ripiano</string>
+    <string name="connect_title">Collega Kairos</string>
     <string name="connect_help">Inserisci l’indirizzo HTTPS del tuo archivio.</string>
     <string name="server_address">Indirizzo del server</string>
     <string name="api_token_optional">Token API (facoltativo)</string>
     <string name="api_token_help">Accesso limitato per script e prove. Per l’accesso completo, anche attraverso un gateway di accesso, usa Accedi con il browser qui sotto.</string>
-    <string name="invalid_api_token">Incolla un token API di Ripiano che inizia con rip_</string>
+    <string name="invalid_api_token">Incolla un token API di Kairos che inizia con kai_</string>
     <string name="this_account">questo account</string>
     <string name="connect">Collega</string>
     <string name="invalid_server">Inserisci un indirizzo HTTPS senza percorso</string>
@@ -133,8 +133,8 @@
     <string name="share_too_large">Il documento condiviso supera il limite di 25 MB</string>
     <string name="share_could_not_read">Impossibile leggere il file condiviso</string>
     <string name="share_queued">Documento condiviso salvato sul dispositivo</string>
-    <string name="share_uploaded">Documento condiviso aggiunto a Ripiano</string>
-    <string name="share_waiting">Il documento condiviso è salvato sul dispositivo. Accedi o riprova quando Ripiano è raggiungibile.</string>
+    <string name="share_uploaded">Documento condiviso aggiunto a Kairos</string>
+    <string name="share_waiting">Il documento condiviso è salvato sul dispositivo. Accedi o riprova quando Kairos è raggiungibile.</string>
     <string name="share_upload_failed">Impossibile caricare il documento salvato</string>
     <string name="share_bind_title">Aggiungere i file condivisi a questo account?</string>
     <plurals name="share_bind_message">
@@ -453,8 +453,8 @@
     <string name="paper_category_hint">Il tema resta stabile anche se cambiano etichette o posizione</string>
     <string name="paper_category_suggested">Suggerita dall\'etichetta “%1$s”; cambiala se il documento cartaceo appartiene a un altro tema.</string>
     <string name="paper_category_ambiguous">Le sue etichette indicano più di una categoria cartacea. Scegli quella in cui archivierai il foglio.</string>
-    <string name="paper_location">Scatola o ripiano (facoltativo)</string>
-    <string name="paper_location_value">Scatola o ripiano: %1$s</string>
+    <string name="paper_location">Scatola o scaffale (facoltativo)</string>
+    <string name="paper_location_value">Scatola o scaffale: %1$s</string>
     <string name="paper_no_location_yet">Ancora nessuna posizione</string>
     <string name="paper_location_path">Oppure scrivi un percorso</string>
     <string name="paper_location_path_placeholder">es. Casa / Scaffale / Scatola</string>
@@ -588,7 +588,7 @@
     <string name="two_factor_off_detail">Usa qualsiasi app di autenticazione (per esempio quella integrata nel tuo gestore di password). I token degli agenti non sono interessati.</string>
     <string name="two_factor_turn_on_title">Attiva l’accesso in due passaggi</string>
     <string name="two_factor_continue">Continua</string>
-    <string name="two_factor_scan_title">Aggiungi Ripiano alla tua app di autenticazione</string>
+    <string name="two_factor_scan_title">Aggiungi Kairos alla tua app di autenticazione</string>
     <string name="two_factor_qr">Codice QR per la tua app di autenticazione</string>
     <string name="two_factor_key_help">Scansiona il codice con un altro dispositivo, apri il link in un’app di autenticazione su questo telefono, o inserisci questa chiave:</string>
     <string name="two_factor_open_app">Apri nell’app di autenticazione</string>
@@ -610,7 +610,7 @@
     <string name="tokens_intro">Per i tuoi script. Un token agisce con i tuoi permessi, ma non può modificare l’accesso o le impostazioni di sicurezza.</string>
     <string name="tokens_empty">Nessun token attivo.</string>
     <string name="browser_sign_in">Accedi con il browser</string>
-    <string name="browser_sign_in_help">Apre Ripiano nel browser, anche attraverso un gateway di accesso. Accedi lì e consenti questo telefono. La password resta nel browser.</string>
+    <string name="browser_sign_in_help">Apre Kairos nel browser, anche attraverso un gateway di accesso. Accedi lì e consenti questo telefono. La password resta nel browser.</string>
     <string name="browser_sign_in_opened">Consenti questo telefono nel browser, poi torna qui.</string>
     <string name="browser_sign_in_no_browser">Non è installato nessun browser per aprire la pagina di accesso.</string>
     <string name="browser_sign_in_expired">Questo accesso con il browser ha richiesto troppo tempo o è già stato usato. Riprova.</string>
@@ -619,7 +619,7 @@
     <string name="browser_sign_in_cancelled">Accesso annullato nel browser.</string>
     <string name="browser_sign_in_failed">Impossibile completare l’accesso con il browser. Riprova.</string>
     <string name="browser_sign_in_done">Accesso effettuato come %1$s.</string>
-    <string name="browser_sign_in_ended">Questo telefono è stato disconnesso da Ripiano. Accedi di nuovo.</string>
+    <string name="browser_sign_in_ended">Questo telefono è stato disconnesso da Kairos. Accedi di nuovo.</string>
     <string name="devices_title">Dispositivi connessi</string>
     <string name="devices_intro">Telefoni che hanno effettuato l’accesso con il browser. Ognuno funziona come il tuo accesso. Una nuova password li disconnette tutti.</string>
     <string name="devices_lost">Disconnettere qui un telefono revoca anche i link e i pacchetti condivisi creati da quel telefono. Se il telefono è stato perso, rimuovilo qui e cambia anche la password.</string>
@@ -629,7 +629,7 @@
     <string name="device_revoke">Disconnetti</string>
     <string name="device_revoke_named">Disconnetti %1$s</string>
     <string name="device_revoke_title">Disconnettere %1$s?</string>
-    <string name="device_revoke_help">Quel telefono dovrà accedere di nuovo per usare Ripiano.</string>
+    <string name="device_revoke_help">Quel telefono dovrà accedere di nuovo per usare Kairos.</string>
     <string name="device_revoke_current_help">Questo telefono verrà disconnesso subito.</string>
     <string name="device_revoke_failed">Impossibile disconnettere il dispositivo.</string>
     <string name="token_new">Nuovo token API</string>
@@ -765,9 +765,9 @@
     <string name="job_learning_queued">Apprendimento di nuovo in coda.</string>
     <string name="job_action_failed">Impossibile completare l’operazione</string>
     <plurals name="two_factor_on_detail">
-        <item quantity="one">Dopo la password, Ripiano chiede un codice dalla tua app di autenticazione. Resta %1$d codice di recupero.</item>
-        <item quantity="many">Dopo la password, Ripiano chiede un codice dalla tua app di autenticazione. Restano %1$d codici di recupero.</item>
-        <item quantity="other">Dopo la password, Ripiano chiede un codice dalla tua app di autenticazione. Restano %1$d codici di recupero.</item>
+        <item quantity="one">Dopo la password, Kairos chiede un codice dalla tua app di autenticazione. Resta %1$d codice di recupero.</item>
+        <item quantity="many">Dopo la password, Kairos chiede un codice dalla tua app di autenticazione. Restano %1$d codici di recupero.</item>
+        <item quantity="other">Dopo la password, Kairos chiede un codice dalla tua app di autenticazione. Restano %1$d codici di recupero.</item>
     </plurals>
     <plurals name="token_days">
         <item quantity="one">%1$d giorno</item>
@@ -793,38 +793,38 @@
     <string name="photo_processing">Preparazione pagina %1$d di %2$d</string>
     <string name="photo_page">Pagina %1$d di %2$d</string>
     <string name="photo_review_cancelled">Non è stato inviato nulla</string>
-    <!-- QR reader (pagoPA notices and Ripiano labels) -->
+    <!-- QR reader (pagoPA notices and Kairos labels) -->
     <string name="close">Chiudi</string>
     <string name="qr_read">Leggi codice QR</string>
     <string name="qr_read_short">QR</string>
     <string name="qr_unavailable">Il lettore di codici non è disponibile su questo telefono. Servono i servizi Google Play.</string>
     <string name="qr_unreadable">Questo codice non contiene testo leggibile.</string>
-    <string name="qr_other_title">Non è un codice Ripiano</string>
-    <string name="qr_other_help">Non è un avviso di pagamento pagoPA né un\'etichetta Ripiano. Il suo testo:</string>
+    <string name="qr_other_title">Non è un codice Kairos</string>
+    <string name="qr_other_help">Non è un avviso di pagamento pagoPA né un\'etichetta Kairos. Il suo testo:</string>
     <string name="qr_text_label">Testo del QR</string>
     <string name="qr_copy">Copia</string>
     <string name="qr_copy_value">Copia %1$s</string>
     <string name="qr_copied">%1$s copiato</string>
     <string name="qr_copy_unavailable">La copia non è disponibile su questo telefono.</string>
     <string name="qr_pagopa_title">Avviso di pagamento pagoPA</string>
-    <string name="qr_pagopa_help">Aggiungi questo avviso a Ripiano come documento con un promemoria da fare.</string>
+    <string name="qr_pagopa_help">Aggiungi questo avviso a Kairos come documento con un promemoria da fare.</string>
     <string name="qr_amount">Importo</string>
     <string name="qr_amount_unknown">Non indicato</string>
     <string name="qr_notice_code">Codice avviso</string>
     <string name="qr_creditor">Codice fiscale ente creditore</string>
     <string name="qr_create">Crea</string>
     <string name="qr_title_too_long">Usa al massimo 300 caratteri.</string>
-    <string name="qr_notice_created">Avviso di pagamento aggiunto a Ripiano</string>
-    <string name="qr_notice_existing">Già presente in Ripiano</string>
+    <string name="qr_notice_created">Avviso di pagamento aggiunto a Kairos</string>
+    <string name="qr_notice_existing">Già presente in Kairos</string>
     <string name="qr_notice_in_trash">Questo avviso di pagamento è nel cestino. Ripristina il suo documento dal cestino invece di aggiungerlo di nuovo.</string>
     <string name="qr_notice_invalid">Il server non ha accettato questo codice come avviso pagoPA.</string>
     <string name="qr_notice_failed">Impossibile aggiungere l\'avviso di pagamento.</string>
     <string name="qr_notice_queued">Server non raggiungibile. L\'avviso è salvato sul telefono e verrà aggiunto quando sarai di nuovo in linea.</string>
     <string name="qr_notice_dropped">Un avviso di pagamento salvato non è stato accettato dal server ed è stato rimosso.</string>
     <plurals name="qr_notices_sent">
-        <item quantity="one">%1$d avviso di pagamento salvato aggiunto a Ripiano</item>
-        <item quantity="many">%1$d avvisi di pagamento salvati aggiunti a Ripiano</item>
-        <item quantity="other">%1$d avvisi di pagamento salvati aggiunti a Ripiano</item>
+        <item quantity="one">%1$d avviso di pagamento salvato aggiunto a Kairos</item>
+        <item quantity="many">%1$d avvisi di pagamento salvati aggiunti a Kairos</item>
+        <item quantity="other">%1$d avvisi di pagamento salvati aggiunti a Kairos</item>
     </plurals>
     <string name="qr_label_title">Etichetta %1$s</string>
     <string name="qr_looking_up">Ricerca di %1$s…</string>
@@ -966,7 +966,7 @@
     <string name="wf_can_view">Può vedere</string>
     <string name="wf_can_edit">Può modificare i dettagli</string>
     <string name="wf_call_webhook">Chiama un webhook</string>
-    <string name="wf_webhook_hint">Invia titolo, etichette, mittente, tipo e un link, mai il testo. Gli indirizzi della tua rete domestica richiedono l’impostazione del server RIPIANO_WEBHOOK_ALLOW_PRIVATE.</string>
+    <string name="wf_webhook_hint">Invia titolo, etichette, mittente, tipo e un link, mai il testo. Gli indirizzi della tua rete domestica richiedono l’impostazione del server KAIROS_WEBHOOK_ALLOW_PRIVATE.</string>
     <string name="wf_email">Email</string>
     <string name="wf_email_hint">Indirizzi separati da virgole; richiede le impostazioni di posta del server</string>
     <string name="wf_attach_original">Allega il file originale (se è abbastanza piccolo da inviare per email)</string>
@@ -1069,7 +1069,7 @@
     <string name="mail_title">Email</string>
     <string name="mail_load_failed">Impossibile caricare le impostazioni email.</string>
     <string name="mail_mailboxes">Caselle di posta</string>
-    <string name="mail_mailboxes_intro">Ripiano legge la posta corrispondente e non la elimina mai.</string>
+    <string name="mail_mailboxes_intro">Kairos legge la posta corrispondente e non la elimina mai.</string>
     <string name="mail_no_mailbox">Nessuna casella di posta collegata</string>
     <string name="mail_no_mailbox_text">Facoltativo. Collegane una se bollette o ricevute arrivano per email.</string>
     <string name="mail_signed_in_with">Accesso con %1$s</string>
@@ -1106,8 +1106,8 @@
     <string name="mail_remove_mailbox_help">La casella di posta e le sue regole vengono rimosse. I documenti importati restano nel tuo archivio.</string>
     <string name="mail_connect">Collega una casella di posta</string>
     <string name="mail_sign_in_with">Accedi con %1$s</string>
-    <string name="mail_oauth_browser_note">L’accesso si apre nel browser e termina nell’app web di Ripiano, quindi devi aver effettuato l’accesso a Ripiano in quel browser. Poi torna qui e tocca Aggiorna.</string>
-    <string name="mail_oauth_opened">Completa l’accesso nel browser. Il fornitore ti riporta all’app web di Ripiano, non a questa app: se ti chiede di accedere a Ripiano, fallo e collega di nuovo dall’app web. Poi torna qui e tocca Aggiorna.</string>
+    <string name="mail_oauth_browser_note">L’accesso si apre nel browser e termina nell’app web di Kairos, quindi devi aver effettuato l’accesso a Kairos in quel browser. Poi torna qui e tocca Aggiorna.</string>
+    <string name="mail_oauth_opened">Completa l’accesso nel browser. Il fornitore ti riporta all’app web di Kairos, non a questa app: se ti chiede di accedere a Kairos, fallo e collega di nuovo dall’app web. Poi torna qui e tocca Aggiorna.</string>
     <string name="mail_start_sign_in_failed">Impossibile avviare l’accesso.</string>
     <string name="mail_no_browser">Nessun browser installato per completare l’accesso. Completalo nell’app web.</string>
     <string name="mail_or_app_password">Oppure usa una password per app IMAP:</string>
@@ -1251,10 +1251,10 @@
     <string name="src_problem_client_secret">Inserisci il segreto client (fino a 500 caratteri).</string>
     <string name="src_remove_title">Rimuovere “%1$s”?</string>
     <string name="src_remove_help">I documenti importati restano nel tuo archivio; i file nello spazio di archiviazione non vengono toccati.</string>
-    <string name="src_oauth_opened">Il browser è aperto per completare l\'accesso. Il fornitore ti riporta all\'app web di Ripiano, non a questa app: se ti chiede di accedere a Ripiano, fallo e usa di nuovo Collega account dall\'app web. Poi torna qui e tocca Aggiorna.</string>
-    <string name="src_oauth_browser_note">Collega account apre il browser e si completa nell\'app web di Ripiano, quindi accedi a Ripiano in quel browser. Poi torna qui e tocca Aggiorna.</string>
+    <string name="src_oauth_opened">Il browser è aperto per completare l\'accesso. Il fornitore ti riporta all\'app web di Kairos, non a questa app: se ti chiede di accedere a Kairos, fallo e usa di nuovo Collega account dall\'app web. Poi torna qui e tocca Aggiorna.</string>
+    <string name="src_oauth_browser_note">Collega account apre il browser e si completa nell\'app web di Kairos, quindi accedi a Kairos in quel browser. Poi torna qui e tocca Aggiorna.</string>
     <string name="src_connected">Spazi di archiviazione collegati</string>
-    <string name="src_connected_intro">Collega uno spazio di archiviazione e Ripiano ne preleverà da solo i nuovi documenti. Ogni file viene importato una sola volta.</string>
+    <string name="src_connected_intro">Collega uno spazio di archiviazione e Kairos ne preleverà da solo i nuovi documenti. Ogni file viene importato una sola volta.</string>
     <string name="src_empty_title">Ancora nessuna sorgente</string>
     <string name="src_empty_text">Facoltativo. Collega uno spazio compatibile S3, WebDAV (Nextcloud, ownCloud, …), Google Drive, OneDrive, Dropbox, una cartella sul server o un bot Telegram.</string>
     <string name="src_add">Aggiungi sorgente</string>
@@ -1297,13 +1297,13 @@
     <string name="src_new">Nuova sorgente</string>
     <string name="src_name_placeholder">es. Bucket dello scanner</string>
     <string name="src_connection">Connessione</string>
-    <string name="src_builtin_note">La cartella di acquisizione integrata, montata con RIPIANO_CONSUME_PATH.</string>
+    <string name="src_builtin_note">La cartella di acquisizione integrata, montata con KAIROS_CONSUME_PATH.</string>
     <string name="src_bot_token">Token del bot</string>
     <string name="src_bot_token_saved">Salvato e mai mostrato. Incollane uno nuovo per sostituirlo.</string>
     <string name="src_bot_token_hint">Da BotFather; conservato cifrato. Poi invia /start al bot e consenti qui la tua chat.</string>
     <string name="src_reply_language">Lingua delle risposte del bot</string>
-    <string name="src_cloud_note">Salva la sorgente, poi scegli Collega account sulla sua scheda per accedere a %1$s. Ripiano conserva solo un token di accesso cifrato.</string>
-    <string name="src_folder_note">Usa la cartella montata con RIPIANO_SOURCES_PATH. Scegli qui sotto una sua sottocartella.</string>
+    <string name="src_cloud_note">Salva la sorgente, poi scegli Collega account sulla sua scheda per accedere a %1$s. Kairos conserva solo un token di accesso cifrato.</string>
+    <string name="src_folder_note">Usa la cartella montata con KAIROS_SOURCES_PATH. Scegli qui sotto una sua sottocartella.</string>
     <string name="src_address">Indirizzo</string>
     <string name="src_webdav_hint">Nextcloud: https://cloud.example.com/remote.php/dav/files/UTENTE</string>
     <string name="src_user_name">Nome utente</string>
@@ -1434,12 +1434,12 @@
     <string name="agent_tool_change_tags">Ha cambiato le etichette di un documento</string>
     <string name="agent_tool_list_filing">Ha elencato mittenti e tipi</string>
     <string name="agent_tool_set_filing">Ha impostato mittente o tipo</string>
-    <string name="agent_tool_unknown">Ha chiesto un\'azione che Ripiano non offre (“%1$s”)</string>
+    <string name="agent_tool_unknown">Ha chiesto un\'azione che Kairos non offre (“%1$s”)</string>
     <string name="agent_outcome_ok">riuscito</string>
     <string name="agent_outcome_denied">rifiutato</string>
     <string name="agent_outcome_error">non riuscito</string>
     <string name="sem_title">Ricerca per significato</string>
-    <string name="sem_intro">Facoltativa. Trova i documenti in base all\'argomento, non solo alle parole esatte, e consente agli agenti di trovare i passaggi utili per rispondere alle domande. Ripiano funziona anche senza.</string>
+    <string name="sem_intro">Facoltativa. Trova i documenti in base all\'argomento, non solo alle parole esatte, e consente agli agenti di trovare i passaggi utili per rispondere alle domande. Kairos funziona anche senza.</string>
     <string name="sem_load_failed">Impossibile caricare le impostazioni della ricerca per significato</string>
     <string name="sem_action_failed">Non ha funzionato</string>
     <string name="sem_saved_off">La ricerca per significato è disattivata.</string>
@@ -1465,7 +1465,7 @@
     <string name="sem_waiting">" · in attesa: %1$d"</string>
     <string name="sem_last_problem">Ultimo problema: %1$s (%2$s). Un nuovo tentativo avviene ogni 15 minuti.</string>
     <string name="learn_title">Suggerimenti appresi</string>
-    <string name="learn_intro">Assegna tu mittenti, tipi o etichette ad alcuni documenti, poi scegli Impara ora. Ripiano usa questi esempi per suggerire dettagli ai documenti successivi dal %1$d%% di confidenza. Si aggiorna anche ogni notte.</string>
+    <string name="learn_intro">Assegna tu mittenti, tipi o etichette ad alcuni documenti, poi scegli Impara ora. Kairos usa questi esempi per suggerire dettagli ai documenti successivi dal %1$d%% di confidenza. Si aggiorna anche ogni notte.</string>
     <string name="learn_load_failed">Impossibile caricare lo stato dell\'apprendimento</string>
     <string name="learn_started">Apprendimento avviato. Di solito richiede meno di un minuto.</string>
     <string name="learn_start_failed">Impossibile avviare l\'apprendimento</string>
@@ -1493,9 +1493,9 @@
     <string name="learn_auto_ready">Soddisfa i criteri per l\'archiviazione automatica</string>
     <string name="learn_auto_title">Archivia automaticamente i nuovi documenti quando è molto sicuro</string>
     <plurals name="learn_auto_intro">
-        <item quantity="one">Solo per i nuovi documenti dopo l\'OCR. Non cambia nulla finché un campo non raggiunge almeno %1$d suggerimento di prova con il %2$d%% di confidenza e il %3$d%% di accuratezza misurata. Poi Ripiano può compilare mittente e tipo vuoti e aggiungere fino a 3 etichette. Puoi correggere ogni risultato.</item>
-        <item quantity="many">Solo per i nuovi documenti dopo l\'OCR. Non cambia nulla finché un campo non raggiunge almeno %1$d suggerimenti di prova con il %2$d%% di confidenza e il %3$d%% di accuratezza misurata. Poi Ripiano può compilare mittente e tipo vuoti e aggiungere fino a 3 etichette. Puoi correggere ogni risultato.</item>
-        <item quantity="other">Solo per i nuovi documenti dopo l\'OCR. Non cambia nulla finché un campo non raggiunge almeno %1$d suggerimenti di prova con il %2$d%% di confidenza e il %3$d%% di accuratezza misurata. Poi Ripiano può compilare mittente e tipo vuoti e aggiungere fino a 3 etichette. Puoi correggere ogni risultato.</item>
+        <item quantity="one">Solo per i nuovi documenti dopo l\'OCR. Non cambia nulla finché un campo non raggiunge almeno %1$d suggerimento di prova con il %2$d%% di confidenza e il %3$d%% di accuratezza misurata. Poi Kairos può compilare mittente e tipo vuoti e aggiungere fino a 3 etichette. Puoi correggere ogni risultato.</item>
+        <item quantity="many">Solo per i nuovi documenti dopo l\'OCR. Non cambia nulla finché un campo non raggiunge almeno %1$d suggerimenti di prova con il %2$d%% di confidenza e il %3$d%% di accuratezza misurata. Poi Kairos può compilare mittente e tipo vuoti e aggiungere fino a 3 etichette. Puoi correggere ogni risultato.</item>
+        <item quantity="other">Solo per i nuovi documenti dopo l\'OCR. Non cambia nulla finché un campo non raggiunge almeno %1$d suggerimenti di prova con il %2$d%% di confidenza e il %3$d%% di accuratezza misurata. Poi Kairos può compilare mittente e tipo vuoti e aggiungere fino a 3 etichette. Puoi correggere ogni risultato.</item>
     </plurals>
     <string name="learn_learning">Apprendimento…</string>
     <string name="learn_failed">L\'ultimo tentativo non è riuscito: %1$s</string>
@@ -1506,8 +1506,8 @@
     <string name="email_doc_load_failed">Impossibile caricare la cronologia delle email</string>
     <string name="email_doc_sending_now">Invio in corso. Il risultato compare qui sotto.</string>
     <string name="email_doc_send_failed">Impossibile inviare l\'email</string>
-    <string name="email_doc_sign_in_directly">Questo accesso usa un token API personale, che non può inviare documenti fuori da Ripiano. Esci e accedi direttamente con nome utente e password per inviare documenti via email.</string>
-    <string name="email_doc_not_configured">L\'invio di documenti via email non è attivo su questo server. L\'amministratore può attivarlo con RIPIANO_DOCUMENT_EMAIL=1 e le impostazioni RIPIANO_SMTP. In alternativa puoi condividere un link.</string>
+    <string name="email_doc_sign_in_directly">Questo accesso usa un token API personale, che non può inviare documenti fuori da Kairos. Esci e accedi direttamente con nome utente e password per inviare documenti via email.</string>
+    <string name="email_doc_not_configured">L\'invio di documenti via email non è attivo su questo server. L\'amministratore può attivarlo con KAIROS_DOCUMENT_EMAIL=1 e le impostazioni KAIROS_SMTP. In alternativa puoi condividere un link.</string>
     <string name="email_doc_from">Da: %1$s</string>
     <string name="email_doc_to">A</string>
     <string name="email_doc_to_hint">Fino a 10 indirizzi, separati da virgole</string>
@@ -1588,7 +1588,7 @@
     <string name="links_load_failed">Impossibile caricare i link di condivisione</string>
     <string name="links_create_failed">Impossibile creare un link di condivisione</string>
     <string name="links_revoke_failed">Impossibile revocare il link</string>
-    <string name="links_created">Link creato. Copialo o condividilo subito: Ripiano lo mostra una sola volta.</string>
+    <string name="links_created">Link creato. Copialo o condividilo subito: Kairos lo mostra una sola volta.</string>
     <string name="links_created_hidden">Link creato, ma il server ha inviato un indirizzo che l’app non riconosce. Revocalo e controlla l’indirizzo pubblico del server.</string>
     <string name="links_revoked">Link revocato. Non è più possibile scaricare il file con quel link.</string>
     <string name="links_copied">Link copiato.</string>
@@ -1616,7 +1616,7 @@
     <string name="bundle_create_failed">Impossibile creare il link</string>
     <string name="bundle_revoke_failed">Impossibile revocare il link</string>
     <string name="bundle_too_many">Scegli al massimo 50 documenti per un link.</string>
-    <string name="bundle_copy_now">Copialo subito. Ripiano mostra ogni link una sola volta. Il download funziona quando il pacchetto qui sotto è pronto.</string>
+    <string name="bundle_copy_now">Copialo subito. Kairos mostra ogni link una sola volta. Il download funziona quando il pacchetto qui sotto è pronto.</string>
     <string name="bundle_preparing">Preparazione…</string>
     <string name="bundle_failed">Impossibile prepararlo: un file è cambiato o manca</string>
     <string name="bundle_downloaded">scaricato %1$d×</string>
@@ -1846,13 +1846,13 @@
     <string name="label_for">Etichetta di %1$s</string>
     <string name="label_title">Etichetta %1$s</string>
     <string name="label_preview">Anteprima dell\'etichetta di %1$s</string>
-    <string name="label_intro">Disegnata su questo telefono, con un codice QR che apre Ripiano su questo adesivo.</string>
+    <string name="label_intro">Disegnata su questo telefono, con un codice QR che apre Kairos su questo adesivo.</string>
     <string name="label_print_sticker">Stampa adesivo (70 × 40 mm)</string>
     <string name="label_print_a4">Stampa su un foglio A4</string>
     <string name="label_save_pdf">Salva come PDF</string>
     <string name="label_save_png">Salva come immagine PNG</string>
     <string name="label_share_code">Condividi codice</string>
-    <string name="label_print_job">Etichetta Ripiano %1$s</string>
+    <string name="label_print_job">Etichetta Kairos %1$s</string>
     <string name="label_print_failed">Impossibile avviare la stampa</string>
     <string name="label_share_failed">Nessuna app può condividere il codice</string>
     <string name="label_location_brand">posizione</string>
@@ -2070,7 +2070,7 @@
     <string name="filing_unshared">%1$s non ha più accesso.</string>
     <string name="filing_unshare_help">Non comparirà più in Condivisi con me per questa persona o gruppo.</string>
     <string name="browse_title">Copie consultabili sul server</string>
-    <string name="browse_intro">Crea una copia separata e leggibile, organizzata per anno ed etichetta, in una cartella sul tuo server. Gli originali di Ripiano restano protetti.</string>
+    <string name="browse_intro">Crea una copia separata e leggibile, organizzata per anno ed etichetta, in una cartella sul tuo server. Gli originali di Kairos restano protetti.</string>
     <string name="browse_build">Crea copia consultabile</string>
     <string name="browse_building">Creazione della copia…</string>
     <string name="browse_none">Nessuna copia consultabile.</string>

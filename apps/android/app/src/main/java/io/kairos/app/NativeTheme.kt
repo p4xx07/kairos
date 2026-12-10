@@ -1,4 +1,4 @@
-package io.ripiano.app
+package io.kairos.app
 
 import android.app.LocaleManager
 import android.content.Context
@@ -87,7 +87,7 @@ internal class NativeAppearanceStore(context: Context) {
     }
 
     companion object {
-        private const val FILE = "ripiano.appearance"
+        private const val FILE = "kairos.appearance"
         private const val KEY_THEME = "theme"
         private const val KEY_LANGUAGE = "language"
 
@@ -110,7 +110,7 @@ internal class NativeAppearanceStore(context: Context) {
 
 /** Colours outside Material's scheme: muted text, errors, notices, and cards, in light and dark variants. */
 @Immutable
-internal data class RipianoColors(
+internal data class KairosColors(
     val background: Color,
     val card: Color,
     val selected: Color,
@@ -125,7 +125,7 @@ internal data class RipianoColors(
     val dark: Boolean,
 )
 
-internal val RipianoLight = RipianoColors(
+internal val KairosLight = KairosColors(
     background = Color(0xFFF8F7F2), card = Color.White, selected = Color(0xFFE2EFE1), accent = Color(0xFF28563E),
     muted = Color(0xFF52685A), danger = Color(0xFFA34F44), dangerContainer = Color(0xFFFFF0ED),
     successContainer = Color(0xFFE8F4E8), warningContainer = Color(0xFFFFF6E8), divider = Color(0xFFE5EBE2),
@@ -133,7 +133,7 @@ internal val RipianoLight = RipianoColors(
 )
 
 /** The PWA's dark tokens (style.css): forest green on a deep green canvas. */
-internal val RipianoDark = RipianoColors(
+internal val KairosDark = KairosColors(
     background = Color(0xFF101A14), card = Color(0xFF1B291F), selected = Color(0xFF2C4D33), accent = Color(0xFF86C995),
     muted = Color(0xFFB3C6B5), danger = Color(0xFFF1AA9E), dangerContainer = Color(0xFF4D2C2B),
     successContainer = Color(0xFF24452B), warningContainer = Color(0xFF493B22), divider = Color(0xFF314638),
@@ -141,17 +141,17 @@ internal val RipianoDark = RipianoColors(
 )
 
 /** AMOLED: the dark palette on a pure black background with near-black cards. */
-internal val RipianoAmoled = RipianoDark.copy(background = Color.Black, card = Color(0xFF0B100C),
+internal val KairosAmoled = KairosDark.copy(background = Color.Black, card = Color(0xFF0B100C),
     selected = Color(0xFF203D29), divider = Color(0xFF26382C))
 
-internal fun nativeRipianoColors(preference: NativeThemePreference, systemDark: Boolean): RipianoColors =
+internal fun nativeKairosColors(preference: NativeThemePreference, systemDark: Boolean): KairosColors =
     when (preference.resolve(systemDark)) {
-        NativeThemePreference.DARK -> RipianoDark
-        NativeThemePreference.AMOLED -> RipianoAmoled
-        else -> RipianoLight
+        NativeThemePreference.DARK -> KairosDark
+        NativeThemePreference.AMOLED -> KairosAmoled
+        else -> KairosLight
     }
 
-internal fun RipianoColors.scheme(): ColorScheme = if (dark) darkColorScheme(
+internal fun KairosColors.scheme(): ColorScheme = if (dark) darkColorScheme(
     primary = accent, onPrimary = Color(0xFF092010), primaryContainer = selected, onPrimaryContainer = ink,
     secondary = accent, onSecondary = Color(0xFF092010), secondaryContainer = selected, onSecondaryContainer = ink,
     background = background, onBackground = ink, surface = card, onSurface = ink,
@@ -164,21 +164,21 @@ internal fun RipianoColors.scheme(): ColorScheme = if (dark) darkColorScheme(
     error = danger, errorContainer = dangerContainer, outlineVariant = divider,
 )
 
-internal val LocalRipianoColors = staticCompositionLocalOf { RipianoLight }
+internal val LocalKairosColors = staticCompositionLocalOf { KairosLight }
 
-/** Shorthand for the current [RipianoColors] in composables. */
+/** Shorthand for the current [KairosColors] in composables. */
 internal object Tone {
-    val card: Color @Composable @ReadOnlyComposable get() = LocalRipianoColors.current.card
-    val selected: Color @Composable @ReadOnlyComposable get() = LocalRipianoColors.current.selected
-    val accent: Color @Composable @ReadOnlyComposable get() = LocalRipianoColors.current.accent
-    val muted: Color @Composable @ReadOnlyComposable get() = LocalRipianoColors.current.muted
-    val danger: Color @Composable @ReadOnlyComposable get() = LocalRipianoColors.current.danger
-    val dangerContainer: Color @Composable @ReadOnlyComposable get() = LocalRipianoColors.current.dangerContainer
-    val successContainer: Color @Composable @ReadOnlyComposable get() = LocalRipianoColors.current.successContainer
-    val warningContainer: Color @Composable @ReadOnlyComposable get() = LocalRipianoColors.current.warningContainer
-    val divider: Color @Composable @ReadOnlyComposable get() = LocalRipianoColors.current.divider
-    val ink: Color @Composable @ReadOnlyComposable get() = LocalRipianoColors.current.ink
-    val background: Color @Composable @ReadOnlyComposable get() = LocalRipianoColors.current.background
+    val card: Color @Composable @ReadOnlyComposable get() = LocalKairosColors.current.card
+    val selected: Color @Composable @ReadOnlyComposable get() = LocalKairosColors.current.selected
+    val accent: Color @Composable @ReadOnlyComposable get() = LocalKairosColors.current.accent
+    val muted: Color @Composable @ReadOnlyComposable get() = LocalKairosColors.current.muted
+    val danger: Color @Composable @ReadOnlyComposable get() = LocalKairosColors.current.danger
+    val dangerContainer: Color @Composable @ReadOnlyComposable get() = LocalKairosColors.current.dangerContainer
+    val successContainer: Color @Composable @ReadOnlyComposable get() = LocalKairosColors.current.successContainer
+    val warningContainer: Color @Composable @ReadOnlyComposable get() = LocalKairosColors.current.warningContainer
+    val divider: Color @Composable @ReadOnlyComposable get() = LocalKairosColors.current.divider
+    val ink: Color @Composable @ReadOnlyComposable get() = LocalKairosColors.current.ink
+    val background: Color @Composable @ReadOnlyComposable get() = LocalKairosColors.current.background
 
     /** Printed labels are always dark ink on white paper, whatever the app theme (the web label's #183e32). */
     val labelInk: Int = 0xFF183E32.toInt()
@@ -188,8 +188,8 @@ internal object Tone {
 }
 
 @Composable
-internal fun RipianoTheme(colors: RipianoColors, content: @Composable () -> Unit) {
-    CompositionLocalProvider(LocalRipianoColors provides colors) {
+internal fun KairosTheme(colors: KairosColors, content: @Composable () -> Unit) {
+    CompositionLocalProvider(LocalKairosColors provides colors) {
         MaterialTheme(colorScheme = colors.scheme(), content = content)
     }
 }

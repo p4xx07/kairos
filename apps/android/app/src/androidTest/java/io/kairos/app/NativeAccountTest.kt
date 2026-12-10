@@ -1,4 +1,4 @@
-package io.ripiano.app
+package io.kairos.app
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.json.JSONArray
@@ -96,7 +96,7 @@ class NativeAccountTest {
         val svg = "<svg width=\"100\" height=\"100\" class=\"segno\"><g transform=\"scale(4)\"><path fill=\"#fff\" d=\"M0 0h25v25h-25z\"/>" +
             "<path class=\"qrline\" stroke=\"#1f2a24\" d=\"M4 4.5h7m1 0h2m-10 1h1\"/></g></svg>"
         val setup = NativeTwoFactorSetup.fromJson(JSONObject().put("secret", "JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP")  // ggignore: public example TOTP key from authenticator docs, not a credential
-            .put("uri", "otpauth://totp/Ripiano:anna?secret=JBSWY3DPEHPK3PXP&issuer=Ripiano").put("qr_svg", svg))!!  // ggignore: public example TOTP key from authenticator docs, not a credential
+            .put("uri", "otpauth://totp/Kairos:anna?secret=JBSWY3DPEHPK3PXP&issuer=Kairos").put("qr_svg", svg))!!  // ggignore: public example TOTP key from authenticator docs, not a credential
         assertEquals("JBSW Y3DP EHPK 3PXP JBSW Y3DP EHPK 3PXP", setup.groupedSecret)
         assertTrue(setup.uri.startsWith("otpauth://totp/"))
         val qr = setup.qr!!
@@ -111,7 +111,7 @@ class NativeAccountTest {
         assertNull(noLink.qr)
         assertFalse(nativeOtpauthUriValid("otpauth://hotp/x"))
         assertFalse(nativeOtpauthUriValid("otpauth://totp/a b"))
-        assertTrue(nativeOtpauthUriValid("otpauth://totp/Ripiano:anna?secret=ABC"))  // ggignore: public example TOTP key from authenticator docs, not a credential
+        assertTrue(nativeOtpauthUriValid("otpauth://totp/Kairos:anna?secret=ABC"))  // ggignore: public example TOTP key from authenticator docs, not a credential
     }
 
     @Test fun qrParserRejectsUnknownDrawing() {
@@ -140,15 +140,17 @@ class NativeAccountTest {
 
     @Test fun parsesTokensAndCreatedToken() {
         val list = NativeApiTokenInfo.list(JSONObject().put("tokens", JSONArray()
-            .put(JSONObject().put("id", id1).put("name", "Script").put("prefix", "rip_abcdef").put("created_at", "2026-12-01T10:00:00+00:00")
+            .put(JSONObject().put("id", id1).put("name", "Script").put("prefix", "kai_abcdef").put("created_at", "2026-12-01T10:00:00+00:00")
                 .put("expires_at", "2027-03-01T10:00:00+00:00").put("last_used_at", JSONObject.NULL).put("active", true))
             .put(JSONObject().put("id", "nope").put("name", "Broken"))))
         assertEquals(1, list.size)
         assertEquals("", list[0].lastUsedAt)
         assertTrue(list[0].active)
-        val token = "rip_" + "a".repeat(43)
+        val token = "kai_" + "a".repeat(43)
         assertEquals(token, nativeCreatedToken(JSONObject().put("token", token)))
         assertNull(nativeCreatedToken(JSONObject().put("token", "abc")))
+        val older = "rip_" + "b".repeat(43)  // legacy name: a token from a server not yet updated to Kairos
+        assertEquals(older, nativeCreatedToken(JSONObject().put("token", older)))
         assertNull(nativeCreatedToken(JSONObject()))
         assertEquals("/api/account/tokens/$id1", nativeTokenPath(id1))
         assertThrows { nativeTokenPath("../people") }

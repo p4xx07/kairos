@@ -1,4 +1,4 @@
-package io.ripiano.app
+package io.kairos.app
 
 import android.content.Context
 import android.security.keystore.KeyGenParameterSpec
@@ -63,10 +63,10 @@ internal class NativeApi(context: Context) {
         }
     }
 
-    /** A personal API token (`rip_…`): the server keeps privileged routes from it, so those screens explain instead. */
+    /** A personal API token (`kai_…`): the server keeps privileged routes from it, so those screens explain instead. */
     val hasToken: Boolean get() = nativeCredentialKind(token) == NativeCredentialKind.TOKEN
 
-    /** Signed in through the browser (`ripd_…`, D16): works like a direct sign-in. */
+    /** Signed in through the browser (`kaid_…`, D16): works like a direct sign-in. */
     val hasDeviceCredential: Boolean get() = nativeCredentialKind(token) == NativeCredentialKind.DEVICE
 
     /** Either credential (personal token or browser sign-in): sent as `Authorization: Token …`, never as a cookie. */
@@ -199,7 +199,7 @@ internal class NativeApi(context: Context) {
             val stream = if (status >= 400) connection.errorStream else connection.inputStream
             val text = stream?.bufferedReader()?.use { it.readText() } ?: ""
             val result = try { JSONObject(text) } catch (_: Exception) {
-                throw NativeApiException("Server did not return a Ripiano response", status)
+                throw NativeApiException("Server did not return a Kairos response", status)
             }
             if (status !in 200..299) throw NativeApiException(result.optString("error", "Request failed"), status,
                 result.optBoolean("two_factor_required"), result.optString("code"))
@@ -219,7 +219,7 @@ internal class NativeApi(context: Context) {
             "jpg", "jpeg" -> "image/jpeg"
             else -> throw IllegalArgumentException("Unsupported shared file")
         }
-        val boundary = "Ripiano" + UUID.randomUUID().toString().replace("-", "")
+        val boundary = "Kairos" + UUID.randomUUID().toString().replace("-", "")
         val opening = ("--$boundary\r\nContent-Disposition: form-data; name=\"document\"; filename=\"$name\"\r\n" +
             "Content-Type: $mime\r\n\r\n").toByteArray(Charsets.UTF_8)
         val closing = "\r\n--$boundary--\r\n".toByteArray(Charsets.UTF_8)
@@ -235,7 +235,7 @@ internal class NativeApi(context: Context) {
             if (sent.token.isNotEmpty()) setRequestProperty("Authorization", "Token ${sent.token}")
             setRequestProperty("Cookie", sent.cookieHeader)
             sent.cookies["csrftoken"]?.let { setRequestProperty("X-CSRFToken", it) }
-            setRequestProperty("X-Ripiano-Scan-ID", scanId)
+            setRequestProperty("X-Kairos-Scan-ID", scanId)
             setRequestProperty("Content-Type", "multipart/form-data; boundary=$boundary")
             setRequestProperty("Accept", "application/json")
         }
@@ -322,7 +322,7 @@ internal class NativeApi(context: Context) {
     fun uploadVersion(documentId: UUID, name: String, mime: String, length: Long, versionNumber: Int?,
                       open: () -> InputStream): JSONObject {
         val sent = credentials()
-        val boundary = "Ripiano" + UUID.randomUUID().toString().replace("-", "")
+        val boundary = "Kairos" + UUID.randomUUID().toString().replace("-", "")
         val safeName = nativeMultipartName(name)
         val safeMime = mime.takeIf { Regex("[a-z0-9.+-]+/[a-z0-9.+-]+").matches(it) } ?: "application/octet-stream"
         val version = versionNumber?.let { "--$boundary\r\nContent-Disposition: form-data; name=\"version_number\"\r\n\r\n$it\r\n" } ?: ""
@@ -357,7 +357,7 @@ internal class NativeApi(context: Context) {
             val stream = if (status >= 400) connection.errorStream else connection.inputStream
             val text = stream?.bufferedReader()?.use { it.readText() } ?: ""
             val result = try { JSONObject(text) } catch (_: Exception) {
-                throw NativeApiException("Server did not return a Ripiano response", status)
+                throw NativeApiException("Server did not return a Kairos response", status)
             }
             if (status !in 200..299) throw NativeApiException(result.optString("error", "Upload failed"), status,
                 code = result.optString("code"))
@@ -388,9 +388,9 @@ internal class NativeApi(context: Context) {
 
     private fun key(): SecretKey {
         val store = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
-        (store.getKey("ripiano_native_session", null) as? SecretKey)?.let { return it }
+        (store.getKey("kairos_native_session", null) as? SecretKey)?.let { return it }
         return KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore").apply {
-            init(KeyGenParameterSpec.Builder("ripiano_native_session",
+            init(KeyGenParameterSpec.Builder("kairos_native_session",
                 KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT)
                 .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
                 .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)

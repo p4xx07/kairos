@@ -1,4 +1,4 @@
-package io.ripiano.app
+package io.kairos.app
 
 import android.content.ContextWrapper
 import android.graphics.Bitmap

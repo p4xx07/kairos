@@ -1,4 +1,4 @@
-package io.ripiano.app
+package io.kairos.app
 
 import android.content.ActivityNotFoundException
 import android.content.Context
@@ -289,7 +289,7 @@ internal class NativeLibraryWork(
         }
     }
 
-    /** Opens the calendar app with an all-day event on the due date; nothing is stored by Ripiano. */
+    /** Opens the calendar app with an all-day event on the due date; nothing is stored by Kairos. */
     fun addToCalendar(document: NativeDocument) {
         val start = nativeAllDayStart(document.actionDueDate) ?: return
         val intent = Intent(Intent.ACTION_INSERT, CalendarContract.Events.CONTENT_URI)

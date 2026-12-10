@@ -1,4 +1,4 @@
-package io.ripiano.app
+package io.kairos.app
 
 import org.json.JSONObject
 import org.json.JSONArray

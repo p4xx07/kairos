@@ -1,4 +1,4 @@
-package io.ripiano.app
+package io.kairos.app
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -12,7 +12,7 @@ import org.junit.runner.RunWith
 class NativeTokenTest {
     @Test fun tokenIsEncryptedRestoredAndRevokedLocally() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
-        val token = "rip_0123456789abcdefghijklmnopqrstuvwxyzABCDEFG"
+        val token = "kai_0123456789abcdefghijklmnopqrstuvwxyzABCDEFG"
         val first = NativeApi(context)
         try {
             first.clearSession()

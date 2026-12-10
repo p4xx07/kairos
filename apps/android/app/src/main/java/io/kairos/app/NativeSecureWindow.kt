@@ -1,4 +1,4 @@
-package io.ripiano.app
+package io.kairos.app
 
 import android.app.Activity
 import android.content.Context

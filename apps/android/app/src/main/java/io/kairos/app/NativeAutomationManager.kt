@@ -1,4 +1,4 @@
-package io.ripiano.app
+package io.kairos.app
 
 import android.content.ActivityNotFoundException
 import android.content.Context
@@ -535,7 +535,7 @@ internal class NativeAutomationManager(
 
     /**
      * Gmail or Outlook sign-in. The provider sends the browser back to the server's web callback, which needs a
-     * Ripiano web session in that browser; it cannot return to the app, so the sign-in finishes in the web app.
+     * Kairos web session in that browser; it cannot return to the app, so the sign-in finishes in the web app.
      */
     fun startOAuth(provider: NativeOAuthProvider) {
         val a = state.automation

@@ -1,4 +1,4 @@
-package io.ripiano.app
+package io.kairos.app
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -15,8 +15,8 @@ import java.io.File
 @RunWith(AndroidJUnit4::class)
 class NativeReviewFixesTest {
     // Obviously fake credentials and servers.
-    private val tokenA = "rip_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
-    private val tokenB = "rip_bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+    private val tokenA = "kai_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    private val tokenB = "kai_bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
     private val serverA = "https://native-a.example"
     private val serverB = "https://native-b.example"
 

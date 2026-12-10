@@ -1,4 +1,4 @@
-package io.ripiano.app
+package io.kairos.app
 
 import android.content.res.Configuration
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -356,9 +356,9 @@ class NativeAutomationTest {
     // ---- Errors ----
 
     @Test fun tokenRefusalBecomesSignInDirectly() {
-        val refused = NativeApiException("API tokens cannot send documents out of Ripiano", 403)
+        val refused = NativeApiException("API tokens cannot send documents out of Kairos", 403)
         assertEquals("direct", nativeAutomationError(refused, usingToken = true, "fallback", "direct", "forbidden"))
-        assertEquals("API tokens cannot send documents out of Ripiano", nativeAutomationError(refused, usingToken = false, "fallback", "direct", "forbidden"))
+        assertEquals("API tokens cannot send documents out of Kairos", nativeAutomationError(refused, usingToken = false, "fallback", "direct", "forbidden"))
         assertEquals("Order must be 0–10000", nativeAutomationError(NativeApiException("Order must be 0–10000", 400), true, "fallback", "direct", "forbidden"))
         assertEquals("fallback", nativeAutomationError(IllegalStateException(), true, "fallback", "direct", "forbidden"))
         assertNotNull(nativeWholeNumber("-12"))

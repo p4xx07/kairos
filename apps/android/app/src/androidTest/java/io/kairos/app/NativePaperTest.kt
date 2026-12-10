@@ -1,4 +1,4 @@
-package io.ripiano.app
+package io.kairos.app
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.json.JSONArray
@@ -249,7 +249,7 @@ class NativePaperTest {
     }
 
     @Test fun drawsALabelBitmapAndPdf() {
-        val label = NativeLabel("MED-00042", "Blood test", "ripiano · Medical", emptyList(),
+        val label = NativeLabel("MED-00042", "Blood test", "kairos · Medical", emptyList(),
             "https://paper.example.test/?sticker=MED-00042")
         val bitmap = nativeLabelBitmap(label)
         assertEquals(827, bitmap.width)
@@ -263,6 +263,6 @@ class NativePaperTest {
         val pdf = java.io.ByteArrayOutputStream()
         nativeWriteLabelPdf(label, NativeLabelSize.A4, pdf)
         assertTrue(String(pdf.toByteArray().copyOfRange(0, 5), Charsets.US_ASCII).startsWith("%PDF-"))
-        assertEquals("ripiano-label-med-00042", label.fileName)
+        assertEquals("kairos-label-med-00042", label.fileName)
     }
 }

@@ -1,4 +1,4 @@
-package io.ripiano.app
+package io.kairos.app
 
 /**
  * A QR code symbol: [size]×[size] modules, `true` = dark. [version] is 1–10 and [mask] 0–7.
@@ -13,7 +13,7 @@ internal class NativeQrMatrix(val version: Int, val mask: Int, private val modul
 }
 
 /**
- * Minimal QR code encoder for printed Ripiano labels: byte mode (UTF-8), error correction level M, versions 1–10
+ * Minimal QR code encoder for printed Kairos labels: byte mode (UTF-8), error correction level M, versions 1–10
  * (up to 213 bytes, plenty for a label address). Follows ISO/IEC 18004; the instrumented tests compare matrices
  * with the server's generator (segno) for the same text, version and mask.
  */
@@ -276,15 +276,19 @@ internal object NativeQrEncoder {
                 }
             }
             if (run >= 5) score += run - 2
-            // Finder-like 1:1:3:1:1 with four light modules on one side (the area outside the symbol counts as light).
+            // Finder-like 1:1:3:1:1, counted as the server's generator (segno) counts it: 40 points once per run that
+            // touches the symbol's edge or has four light modules on either side; the search then resumes after it.
             val pattern = booleanArrayOf(true, false, true, true, true, false, true)
-            for (start in -4..n - 7 + 4) {
-                if (start < 0 || start + 7 > n) continue
-                if ((0 until 7).any { get(start + it) != pattern[it] }) continue
-                val before = (start - 4 until start).all { it < 0 || !get(it) }
-                val after = (start + 7 until start + 11).all { it >= n || !get(it) }
-                if (before) score += 40
-                if (after) score += 40
+            var start = 0
+            while (start <= n - 7) {
+                if ((0 until 7).any { get(start + it) != pattern[it] }) { start++; continue }
+                val end = start + 7
+                val lightBefore = (maxOf(start - 4, 0) until start).none { get(it) }
+                val lightAfter = (end until minOf(end + 4, n)).none { get(it) }
+                if (start == 0 || start == n - 7 || lightBefore || lightAfter) {
+                    score += 40
+                    start = end
+                } else start += 4
             }
         }
         for (r in 0 until n) line { matrix.dark(r, it) }

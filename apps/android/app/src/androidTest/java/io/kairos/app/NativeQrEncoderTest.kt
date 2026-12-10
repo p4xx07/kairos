@@ -1,4 +1,4 @@
-package io.ripiano.app
+package io.kairos.app
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Assert.assertEquals
@@ -21,7 +21,7 @@ class NativeQrEncoderTest {
     private fun sha(matrix: NativeQrMatrix): String = MessageDigest.getInstance("SHA-256")
         .digest(matrix.rows().joinToString("\n").toByteArray()).joinToString("") { "%02x".format(it) }
 
-    private val sticker = "https://ripiano.example/?sticker=MED-00042"
+    private val sticker = "https://kairos.example/?sticker=MED-00042"
 
     @Test fun matchesTheServerForAVersionOneSymbol() {
         val matrix = NativeQrEncoder.encode("L-TEST0001", version = 1, mask = 3)!!
@@ -38,13 +38,17 @@ class NativeQrEncoderTest {
         val matrix = NativeQrEncoder.encode(sticker, mask = 5)!!
         assertEquals(3, matrix.version)
         assertEquals(29, matrix.size)
-        assertEquals("49769c8ee28c9d2eb51e5d04eefa08de9c53ac6de9d19537b0281f553dab7962", sha(matrix))
+        assertEquals("76ebcbedbec5b3cfeef4f331206a5913bbcff6046d53de48cc5f67c6e7b30dbe", sha(matrix))
     }
 
     @Test fun picksTheSameMaskAsTheServer() {
         val matrix = NativeQrEncoder.encode(sticker)!!
-        assertEquals(4, matrix.mask)
-        assertEquals("82162633bdf83df265e5d1db2e0230f6254e196026c9d08d1c45f908c8258e37", sha(matrix))
+        assertEquals(1, matrix.mask)
+        assertEquals("0ef34ce0ce463c252abde3e8509d0dcdedb8ed52e4ea87c9fc247c3b914b3731", sha(matrix))
+        // Finder-like runs are scored once each, as segno scores them.
+        val other = NativeQrEncoder.encode("https://paper.example.test/?sticker=MED-00042")!!
+        assertEquals(2, other.mask)
+        assertEquals("819aa9b606610dc8f2f884dcb7b75ec2a16960083ebce2fb41163a60f1a99633", sha(other))
     }
 
     @Test fun matchesTheServerWithVersionInformation() {

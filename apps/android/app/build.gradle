@@ -5,11 +5,11 @@ plugins {
 }
 
 android {
-    namespace 'io.ripiano.app'
+    namespace 'io.kairos.app'
     compileSdk 36
 
     defaultConfig {
-        applicationId 'io.ripiano.app'
+        applicationId 'io.kairos.app'
         minSdk 26
         targetSdk 35
         versionCode 10

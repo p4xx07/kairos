@@ -1,12 +1,12 @@
 <resources>
     <string name="native_preview">Test build</string>
     <string name="archive">Your archive</string>
-    <string name="connect_title">Connect to Ripiano</string>
+    <string name="connect_title">Connect to Kairos</string>
     <string name="connect_help">Enter the HTTPS address of your archive.</string>
     <string name="server_address">Server address</string>
     <string name="api_token_optional">API token (optional)</string>
     <string name="api_token_help">Limited access for scripts and tests. For full access, also through a sign-in gateway, use Sign in with the browser below.</string>
-    <string name="invalid_api_token">Paste a Ripiano API token beginning with rip_</string>
+    <string name="invalid_api_token">Paste a Kairos API token beginning with kai_</string>
     <string name="this_account">this account</string>
     <string name="connect">Connect</string>
     <string name="invalid_server">Enter an HTTPS address without a path</string>
@@ -133,8 +133,8 @@
     <string name="share_too_large">The shared document exceeds the 25 MB upload limit</string>
     <string name="share_could_not_read">Could not read the shared file</string>
     <string name="share_queued">Shared document saved on this device</string>
-    <string name="share_uploaded">Shared document added to Ripiano</string>
-    <string name="share_waiting">Shared document is saved on this device. Sign in or retry when Ripiano is reachable.</string>
+    <string name="share_uploaded">Shared document added to Kairos</string>
+    <string name="share_waiting">Shared document is saved on this device. Sign in or retry when Kairos is reachable.</string>
     <string name="share_upload_failed">Could not upload the saved document</string>
     <string name="share_bind_title">Add shared files to this account?</string>
     <plurals name="share_bind_message">
@@ -562,7 +562,7 @@
     <string name="two_factor_off_detail">Use any authenticator app (for example the one built into your password manager). Agent tokens are not affected.</string>
     <string name="two_factor_turn_on_title">Turn on two-step sign-in</string>
     <string name="two_factor_continue">Continue</string>
-    <string name="two_factor_scan_title">Add Ripiano to your authenticator app</string>
+    <string name="two_factor_scan_title">Add Kairos to your authenticator app</string>
     <string name="two_factor_qr">QR code for your authenticator app</string>
     <string name="two_factor_key_help">Scan the code with another device, open the link in an authenticator app on this phone, or type this key:</string>
     <string name="two_factor_open_app">Open in authenticator app</string>
@@ -584,7 +584,7 @@
     <string name="tokens_intro">For your own scripts. A token acts with your access, but cannot change sign-in or security settings.</string>
     <string name="tokens_empty">No active tokens.</string>
     <string name="browser_sign_in">Sign in with the browser</string>
-    <string name="browser_sign_in_help">Opens Ripiano in your browser, also through a sign-in gateway. Sign in there and allow this phone. Your password stays in the browser.</string>
+    <string name="browser_sign_in_help">Opens Kairos in your browser, also through a sign-in gateway. Sign in there and allow this phone. Your password stays in the browser.</string>
     <string name="browser_sign_in_opened">Allow this phone in the browser, then come back here.</string>
     <string name="browser_sign_in_no_browser">No browser is installed to open the sign-in page.</string>
     <string name="browser_sign_in_expired">This browser sign-in took too long or was already used. Try again.</string>
@@ -593,7 +593,7 @@
     <string name="browser_sign_in_cancelled">Sign-in cancelled in the browser.</string>
     <string name="browser_sign_in_failed">Could not finish the browser sign-in. Try again.</string>
     <string name="browser_sign_in_done">Signed in as %1$s.</string>
-    <string name="browser_sign_in_ended">This phone was signed out of Ripiano. Sign in again.</string>
+    <string name="browser_sign_in_ended">This phone was signed out of Kairos. Sign in again.</string>
     <string name="devices_title">Signed-in devices</string>
     <string name="devices_intro">Phones that signed in with the browser. Each works like your own sign-in. A new password signs them all out.</string>
     <string name="devices_lost">Signing a phone out here also ends the share links and bundles made on it. If the phone was lost, remove it here and also change your password.</string>
@@ -603,7 +603,7 @@
     <string name="device_revoke">Sign out</string>
     <string name="device_revoke_named">Sign out %1$s</string>
     <string name="device_revoke_title">Sign out %1$s?</string>
-    <string name="device_revoke_help">That phone must sign in again to use Ripiano.</string>
+    <string name="device_revoke_help">That phone must sign in again to use Kairos.</string>
     <string name="device_revoke_current_help">This phone will be signed out now.</string>
     <string name="device_revoke_failed">Could not sign out the device.</string>
     <string name="token_new">New API token</string>
@@ -739,8 +739,8 @@
     <string name="job_learning_queued">Learning queued again.</string>
     <string name="job_action_failed">That did not work</string>
     <plurals name="two_factor_on_detail">
-        <item quantity="one">After your password, Ripiano asks for a code from your authenticator app. %1$d recovery code left.</item>
-        <item quantity="other">After your password, Ripiano asks for a code from your authenticator app. %1$d recovery codes left.</item>
+        <item quantity="one">After your password, Kairos asks for a code from your authenticator app. %1$d recovery code left.</item>
+        <item quantity="other">After your password, Kairos asks for a code from your authenticator app. %1$d recovery codes left.</item>
     </plurals>
     <plurals name="token_days">
         <item quantity="one">%1$d day</item>
@@ -764,37 +764,37 @@
     <string name="photo_processing">Preparing page %1$d of %2$d</string>
     <string name="photo_page">Page %1$d of %2$d</string>
     <string name="photo_review_cancelled">Nothing was sent</string>
-    <!-- QR reader (pagoPA notices and Ripiano labels) -->
+    <!-- QR reader (pagoPA notices and Kairos labels) -->
     <string name="close">Close</string>
     <string name="qr_read">Read QR code</string>
     <string name="qr_read_short">QR</string>
     <string name="qr_unavailable">The code reader is not available on this phone. It needs Google Play services.</string>
     <string name="qr_unreadable">This code has no readable text.</string>
-    <string name="qr_other_title">Not a Ripiano code</string>
-    <string name="qr_other_help">This is not a pagoPA payment notice or a Ripiano label. Its text:</string>
+    <string name="qr_other_title">Not a Kairos code</string>
+    <string name="qr_other_help">This is not a pagoPA payment notice or a Kairos label. Its text:</string>
     <string name="qr_text_label">QR text</string>
     <string name="qr_copy">Copy</string>
     <string name="qr_copy_value">Copy %1$s</string>
     <string name="qr_copied">%1$s copied</string>
     <string name="qr_copy_unavailable">Copying is not available on this phone.</string>
     <string name="qr_pagopa_title">pagoPA payment notice</string>
-    <string name="qr_pagopa_help">Add this notice to Ripiano as a document with a to-do follow-up.</string>
+    <string name="qr_pagopa_help">Add this notice to Kairos as a document with a to-do follow-up.</string>
     <string name="qr_amount">Amount</string>
     <string name="qr_amount_unknown">Not given</string>
     <string name="qr_notice_code">Notice code</string>
     <string name="qr_creditor">Creditor fiscal code</string>
     <string name="qr_create">Create</string>
     <string name="qr_title_too_long">Use at most 300 characters.</string>
-    <string name="qr_notice_created">Payment notice added to Ripiano</string>
-    <string name="qr_notice_existing">Already in Ripiano</string>
+    <string name="qr_notice_created">Payment notice added to Kairos</string>
+    <string name="qr_notice_existing">Already in Kairos</string>
     <string name="qr_notice_in_trash">This payment notice is in Trash. Restore its document from Trash instead of adding it again.</string>
     <string name="qr_notice_invalid">The server did not accept this code as a pagoPA notice.</string>
     <string name="qr_notice_failed">Could not add the payment notice.</string>
     <string name="qr_notice_queued">Server not reachable. The notice is saved on this phone and will be added when you are back online.</string>
     <string name="qr_notice_dropped">A saved payment notice was not accepted by the server and was removed.</string>
     <plurals name="qr_notices_sent">
-        <item quantity="one">%1$d saved payment notice added to Ripiano</item>
-        <item quantity="other">%1$d saved payment notices added to Ripiano</item>
+        <item quantity="one">%1$d saved payment notice added to Kairos</item>
+        <item quantity="other">%1$d saved payment notices added to Kairos</item>
     </plurals>
     <string name="qr_label_title">Label %1$s</string>
     <string name="qr_looking_up">Looking up %1$s…</string>
@@ -935,7 +935,7 @@
     <string name="wf_can_view">Can view</string>
     <string name="wf_can_edit">Can edit details</string>
     <string name="wf_call_webhook">Call a webhook</string>
-    <string name="wf_webhook_hint">Sends title, tags, sender, type, and a link, never the text. Addresses on your home network need the server setting RIPIANO_WEBHOOK_ALLOW_PRIVATE.</string>
+    <string name="wf_webhook_hint">Sends title, tags, sender, type, and a link, never the text. Addresses on your home network need the server setting KAIROS_WEBHOOK_ALLOW_PRIVATE.</string>
     <string name="wf_email">Email</string>
     <string name="wf_email_hint">Comma-separated addresses; needs the server’s mail settings</string>
     <string name="wf_attach_original">Attach the original file (if it is small enough to email)</string>
@@ -1028,7 +1028,7 @@
     <string name="mail_title">Email</string>
     <string name="mail_load_failed">Could not load email settings.</string>
     <string name="mail_mailboxes">Mailboxes</string>
-    <string name="mail_mailboxes_intro">Ripiano reads matching mail and never deletes it.</string>
+    <string name="mail_mailboxes_intro">Kairos reads matching mail and never deletes it.</string>
     <string name="mail_no_mailbox">No mailbox connected</string>
     <string name="mail_no_mailbox_text">Optional. Connect one if bills or receipts arrive by email.</string>
     <string name="mail_signed_in_with">Signed in with %1$s</string>
@@ -1062,8 +1062,8 @@
     <string name="mail_remove_mailbox_help">The mailbox and its rules are removed. Imported documents stay in your archive.</string>
     <string name="mail_connect">Connect a mailbox</string>
     <string name="mail_sign_in_with">Sign in with %1$s</string>
-    <string name="mail_oauth_browser_note">Sign-in opens in your browser and finishes in the Ripiano web app, so be signed in to Ripiano in that browser. Then come back and tap Refresh.</string>
-    <string name="mail_oauth_opened">Your browser is open to finish signing in. The provider returns you to the Ripiano web app, not to this app: if it asks you to sign in to Ripiano, do so and connect again from the web app. Then come back here and tap Refresh.</string>
+    <string name="mail_oauth_browser_note">Sign-in opens in your browser and finishes in the Kairos web app, so be signed in to Kairos in that browser. Then come back and tap Refresh.</string>
+    <string name="mail_oauth_opened">Your browser is open to finish signing in. The provider returns you to the Kairos web app, not to this app: if it asks you to sign in to Kairos, do so and connect again from the web app. Then come back here and tap Refresh.</string>
     <string name="mail_start_sign_in_failed">Could not start sign-in.</string>
     <string name="mail_no_browser">No browser is installed to finish the sign-in. Finish it in the web app.</string>
     <string name="mail_or_app_password">Or use an IMAP app password:</string>
@@ -1204,10 +1204,10 @@
     <string name="src_problem_client_secret">Enter the client secret (up to 500 characters).</string>
     <string name="src_remove_title">Remove “%1$s”?</string>
     <string name="src_remove_help">Documents it imported stay in your archive; files in the storage are not touched.</string>
-    <string name="src_oauth_opened">Your browser is open to finish signing in. The provider returns you to the Ripiano web app, not to this app: if it asks you to sign in to Ripiano, do so and use Connect account again from the web app. Then come back here and tap Refresh.</string>
-    <string name="src_oauth_browser_note">Connect account opens your browser and finishes in the Ripiano web app, so be signed in to Ripiano in that browser. Then come back and tap Refresh.</string>
+    <string name="src_oauth_opened">Your browser is open to finish signing in. The provider returns you to the Kairos web app, not to this app: if it asks you to sign in to Kairos, do so and use Connect account again from the web app. Then come back here and tap Refresh.</string>
+    <string name="src_oauth_browser_note">Connect account opens your browser and finishes in the Kairos web app, so be signed in to Kairos in that browser. Then come back and tap Refresh.</string>
     <string name="src_connected">Connected storage</string>
-    <string name="src_connected_intro">Connect a storage and Ripiano picks up new documents from it by itself. Each file is imported once.</string>
+    <string name="src_connected_intro">Connect a storage and Kairos picks up new documents from it by itself. Each file is imported once.</string>
     <string name="src_empty_title">No sources yet</string>
     <string name="src_empty_text">Optional. Connect S3-compatible storage, WebDAV (Nextcloud, ownCloud, …), Google Drive, OneDrive, Dropbox, a folder on the server, or a Telegram bot.</string>
     <string name="src_add">Add source</string>
@@ -1250,13 +1250,13 @@
     <string name="src_new">New source</string>
     <string name="src_name_placeholder">e.g. Scanner bucket</string>
     <string name="src_connection">Connection</string>
-    <string name="src_builtin_note">The built-in consume folder, mounted with RIPIANO_CONSUME_PATH.</string>
+    <string name="src_builtin_note">The built-in consume folder, mounted with KAIROS_CONSUME_PATH.</string>
     <string name="src_bot_token">Bot token</string>
     <string name="src_bot_token_saved">Saved and never shown. Paste a new one to replace it.</string>
     <string name="src_bot_token_hint">From BotFather; stored encrypted. Then send /start to the bot and allow your chat here.</string>
     <string name="src_reply_language">Bot reply language</string>
-    <string name="src_cloud_note">Save the source, then choose Connect account on its card to sign in to %1$s. Ripiano keeps only an encrypted sign-in token.</string>
-    <string name="src_folder_note">Uses the folder mounted with RIPIANO_SOURCES_PATH. Choose a subfolder of it below.</string>
+    <string name="src_cloud_note">Save the source, then choose Connect account on its card to sign in to %1$s. Kairos keeps only an encrypted sign-in token.</string>
+    <string name="src_folder_note">Uses the folder mounted with KAIROS_SOURCES_PATH. Choose a subfolder of it below.</string>
     <string name="src_address">Address</string>
     <string name="src_webdav_hint">Nextcloud: https://cloud.example.com/remote.php/dav/files/USER</string>
     <string name="src_user_name">User name</string>
@@ -1387,12 +1387,12 @@
     <string name="agent_tool_change_tags">Changed document tags</string>
     <string name="agent_tool_list_filing">Listed senders and types</string>
     <string name="agent_tool_set_filing">Set sender or type</string>
-    <string name="agent_tool_unknown">Asked for an action Ripiano does not offer (“%1$s”)</string>
+    <string name="agent_tool_unknown">Asked for an action Kairos does not offer (“%1$s”)</string>
     <string name="agent_outcome_ok">done</string>
     <string name="agent_outcome_denied">refused</string>
     <string name="agent_outcome_error">failed</string>
     <string name="sem_title">Search by meaning</string>
-    <string name="sem_intro">Optional. Finds documents by what they are about, not only by exact words, and lets agents find passages to answer questions. Ripiano works fully without it.</string>
+    <string name="sem_intro">Optional. Finds documents by what they are about, not only by exact words, and lets agents find passages to answer questions. Kairos works fully without it.</string>
     <string name="sem_load_failed">Could not load semantic search settings</string>
     <string name="sem_action_failed">That did not work</string>
     <string name="sem_saved_off">Semantic search is off.</string>
@@ -1418,7 +1418,7 @@
     <string name="sem_waiting">" · waiting: %1$d"</string>
     <string name="sem_last_problem">Last problem: %1$s (%2$s). It retries every 15 minutes.</string>
     <string name="learn_title">Learned suggestions</string>
-    <string name="learn_intro">File a few documents yourself with senders, types, or tags, then choose Learn now. Ripiano uses those examples to suggest details for later documents at %1$d%% confidence or more. It also relearns every night.</string>
+    <string name="learn_intro">File a few documents yourself with senders, types, or tags, then choose Learn now. Kairos uses those examples to suggest details for later documents at %1$d%% confidence or more. It also relearns every night.</string>
     <string name="learn_load_failed">Could not load learning status</string>
     <string name="learn_started">Learning started. This usually takes under a minute.</string>
     <string name="learn_start_failed">Could not start learning</string>
@@ -1444,8 +1444,8 @@
     <string name="learn_auto_ready">Meets automatic-filing criteria</string>
     <string name="learn_auto_title">File new documents automatically when very confident</string>
     <plurals name="learn_auto_intro">
-        <item quantity="one">Only for new documents after OCR. Nothing changes until a field has at least %1$d test suggestion at %2$d%% confidence with %3$d%% measured accuracy. Then Ripiano can fill empty sender/type fields and add up to 3 tags. You can correct any result.</item>
-        <item quantity="other">Only for new documents after OCR. Nothing changes until a field has at least %1$d test suggestions at %2$d%% confidence with %3$d%% measured accuracy. Then Ripiano can fill empty sender/type fields and add up to 3 tags. You can correct any result.</item>
+        <item quantity="one">Only for new documents after OCR. Nothing changes until a field has at least %1$d test suggestion at %2$d%% confidence with %3$d%% measured accuracy. Then Kairos can fill empty sender/type fields and add up to 3 tags. You can correct any result.</item>
+        <item quantity="other">Only for new documents after OCR. Nothing changes until a field has at least %1$d test suggestions at %2$d%% confidence with %3$d%% measured accuracy. Then Kairos can fill empty sender/type fields and add up to 3 tags. You can correct any result.</item>
     </plurals>
     <string name="learn_learning">Learning…</string>
     <string name="learn_failed">Last attempt failed: %1$s</string>
@@ -1456,8 +1456,8 @@
     <string name="email_doc_load_failed">Could not load email history</string>
     <string name="email_doc_sending_now">Sending now. The result appears below.</string>
     <string name="email_doc_send_failed">Could not send the email</string>
-    <string name="email_doc_sign_in_directly">This sign-in uses a personal API token, which cannot send documents out of Ripiano. Sign out and sign in directly with your username and password to email documents.</string>
-    <string name="email_doc_not_configured">Emailing documents is not turned on for this server. The administrator can enable it with RIPIANO_DOCUMENT_EMAIL=1 and the RIPIANO_SMTP settings. You can share a link instead.</string>
+    <string name="email_doc_sign_in_directly">This sign-in uses a personal API token, which cannot send documents out of Kairos. Sign out and sign in directly with your username and password to email documents.</string>
+    <string name="email_doc_not_configured">Emailing documents is not turned on for this server. The administrator can enable it with KAIROS_DOCUMENT_EMAIL=1 and the KAIROS_SMTP settings. You can share a link instead.</string>
     <string name="email_doc_from">From: %1$s</string>
     <string name="email_doc_to">To</string>
     <string name="email_doc_to_hint">Up to 10 addresses, separated by commas</string>
@@ -1506,7 +1506,7 @@
     <string name="sharing_load_failed">Could not load who can open this document</string>
     <string name="sharing_change_failed">Could not change access</string>
     <string name="sharing_people_title">People with access</string>
-    <string name="sharing_people_intro">Share this document with people who sign in to this Ripiano. They see it under Shared with me. Filing, files, links, and Trash stay with you.</string>
+    <string name="sharing_people_intro">Share this document with people who sign in to this Kairos. They see it under Shared with me. Filing, files, links, and Trash stay with you.</string>
     <string name="sharing_no_one">No one else has an account yet. An admin can add people under People and groups.</string>
     <string name="sharing_person_or_group">Person or group: %1$s</string>
     <string name="sharing_person_or_group_title">Person or group</string>
@@ -1534,7 +1534,7 @@
     <string name="links_load_failed">Could not load share links</string>
     <string name="links_create_failed">Could not create a share link</string>
     <string name="links_revoke_failed">Could not revoke the link</string>
-    <string name="links_created">Link created. Copy or share it now; Ripiano only shows it once.</string>
+    <string name="links_created">Link created. Copy or share it now; Kairos only shows it once.</string>
     <string name="links_created_hidden">Link created, but the server sent an address the app does not recognise. Revoke it and check the server’s public address.</string>
     <string name="links_revoked">Link revoked. It can no longer download the file.</string>
     <string name="links_copied">Link copied.</string>
@@ -1562,7 +1562,7 @@
     <string name="bundle_create_failed">Could not create the link</string>
     <string name="bundle_revoke_failed">Could not revoke the link</string>
     <string name="bundle_too_many">Choose 50 or fewer documents for one link.</string>
-    <string name="bundle_copy_now">Copy it now. Ripiano shows each link only once. The download works once the bundle is ready below.</string>
+    <string name="bundle_copy_now">Copy it now. Kairos shows each link only once. The download works once the bundle is ready below.</string>
     <string name="bundle_preparing">Preparing…</string>
     <string name="bundle_failed">Could not be prepared: a file changed or is missing</string>
     <string name="bundle_downloaded">downloaded %1$d×</string>
@@ -1782,13 +1782,13 @@
     <string name="label_for">Label for %1$s</string>
     <string name="label_title">Label %1$s</string>
     <string name="label_preview">Label preview for %1$s</string>
-    <string name="label_intro">Drawn on this phone with a QR code that opens Ripiano on this sticker.</string>
+    <string name="label_intro">Drawn on this phone with a QR code that opens Kairos on this sticker.</string>
     <string name="label_print_sticker">Print sticker (70 × 40 mm)</string>
     <string name="label_print_a4">Print on an A4 sheet</string>
     <string name="label_save_pdf">Save as PDF</string>
     <string name="label_save_png">Save as PNG image</string>
     <string name="label_share_code">Share code</string>
-    <string name="label_print_job">Ripiano label %1$s</string>
+    <string name="label_print_job">Kairos label %1$s</string>
     <string name="label_print_failed">Could not start printing</string>
     <string name="label_share_failed">No app can share the code</string>
     <string name="label_location_brand">location</string>
@@ -1997,7 +1997,7 @@
     <string name="filing_unshared">%1$s can no longer use it.</string>
     <string name="filing_unshare_help">It will no longer appear under Shared with me for this person or group.</string>
     <string name="browse_title">Browse copies</string>
-    <string name="browse_intro">Create a separate, readable copy grouped by year and tag in a folder on your server. Your Ripiano originals stay protected.</string>
+    <string name="browse_intro">Create a separate, readable copy grouped by year and tag in a folder on your server. Your Kairos originals stay protected.</string>
     <string name="browse_build">Build browse copy</string>
     <string name="browse_building">Building copy…</string>
     <string name="browse_none">No browse copy yet.</string>

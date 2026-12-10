@@ -1,4 +1,4 @@
-package io.ripiano.app
+package io.kairos.app
 
 import android.content.Context
 import android.os.Handler
@@ -59,7 +59,7 @@ internal class NativeEmailDocumentActions(
     private fun failure(error: Throwable, fallback: Int) = nativeAutomationError(error, state.usingToken, text(fallback),
         text(R.string.email_doc_sign_in_directly), text(R.string.extras_forbidden))
 
-    /** Personal API tokens cannot send documents out of Ripiano (the server answers 403). */
+    /** Personal API tokens cannot send documents out of Kairos (the server answers 403). */
     val allowed: Boolean get() = !state.usingToken
 
     val words: NativeSourcesText get() = NativeSourcesText(context.resources)

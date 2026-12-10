@@ -1,4 +1,4 @@
-package io.ripiano.app
+package io.kairos.app
 
 import android.content.ClipData
 import android.content.ClipboardManager
@@ -111,7 +111,7 @@ internal fun nativePaymentNoticeBody(payload: String, title: String): JSONObject
 }
 
 internal const val NATIVE_PAYMENT_NOTICES_PATH = "/api/payment-notices"
-internal val NATIVE_CLIENT_HEADER = mapOf("X-Ripiano-Client" to "android")
+internal val NATIVE_CLIENT_HEADER = mapOf("X-Kairos-Client" to "android")
 
 internal enum class NativeNoticeOutcome { CREATED, EXISTING, IN_TRASH, INVALID, QUEUE, FAILED }
 
@@ -146,7 +146,7 @@ private val LABEL_ADDRESS = Regex("^https?://[^\\s]*[?&#](sticker|location)=([^&
 private val LABEL_CODE = Regex("[A-Z0-9-]{3,40}")
 
 /**
- * A Ripiano paper label: the address its QR holds (`https://<any host>/?sticker=MED-00042` or `/?location=L-…`, as
+ * A Kairos paper label: the address its QR holds (`https://<any host>/?sticker=MED-00042` or `/?location=L-…`, as
  * the PWA's stickerCodeFrom accepts) or a bare printed code. Null for anything else.
  */
 internal fun nativeLabelFrom(raw: String): NativeScannedCode? {
@@ -276,7 +276,7 @@ internal class NativeQrReader(
     private fun text(id: Int, vararg args: Any): String = activity.getString(id, *args)
     private val locale: Locale get() = activity.resources.configuration.locales[0] ?: Locale.getDefault()
 
-    /** Opens Google's code scanner (Play services draws the camera screen; Ripiano needs no camera permission). */
+    /** Opens Google's code scanner (Play services draws the camera screen; Kairos needs no camera permission). */
     fun scan() {
         val started = epoch
         val options = GmsBarcodeScannerOptions.Builder()

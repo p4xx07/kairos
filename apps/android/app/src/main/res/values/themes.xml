@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Window colours shown before Compose draws; the app's own theme choice takes over right after. -->
-    <style name="Theme.Ripiano" parent="@android:style/Theme.Material.Light.NoActionBar">
-        <item name="android:windowBackground">@color/ripiano_paper</item>
+    <style name="Theme.Kairos" parent="@android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/kairos_paper</item>
     </style>
 </resources>

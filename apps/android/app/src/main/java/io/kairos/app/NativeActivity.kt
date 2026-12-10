@@ -1,4 +1,4 @@
-package io.ripiano.app
+package io.kairos.app
 
 import android.os.Bundle
 import android.provider.DocumentsContract
@@ -68,6 +68,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
@@ -192,7 +193,7 @@ class NativeActivity : ComponentActivity() {
         state.theme = appearance.theme
         state.language = appearance.language
         super.onCreate(savedInstanceState)
-        setSystemBars(nativeRipianoColors(state.theme,
+        setSystemBars(nativeKairosColors(state.theme,
             (resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) ==
                 android.content.res.Configuration.UI_MODE_NIGHT_YES).dark)
         intakeOrigin = savedInstanceState?.getString("intake_origin").orEmpty()
@@ -237,7 +238,7 @@ class NativeActivity : ComponentActivity() {
 
     // ---- Sign in with the browser (D16) ----
 
-    /** Opens Ripiano's allow-this-phone page in the system browser (never a WebView), with or without a gateway. */
+    /** Opens Kairos's allow-this-phone page in the system browser (never a WebView), with or without a gateway. */
     private fun startBrowserSignIn() {
         val validated = Origin.serverOrigin(state.server)
         if (validated == null) {
@@ -257,12 +258,12 @@ class NativeActivity : ComponentActivity() {
         }
     }
 
-    /** The browser came back to io.ripiano.app:/auth: check the state, then trade the code for this phone's sign-in. */
+    /** The browser came back to io.kairos.app:/auth: check the state, then trade the code for this phone's sign-in. */
     private fun receiveAppAuth(intent: Intent?) {
         val data = intent?.data ?: return
         if (intent.action != Intent.ACTION_VIEW || data.scheme != NATIVE_APP_AUTH_SCHEME) return
         intent.data = null // handled once, also if the activity is recreated
-        // Peek, don't take: a forged io.ripiano.app:/auth link from another app must not end the real sign-in.
+        // Peek, don't take: a forged io.kairos.app:/auth link from another app must not end the real sign-in.
         val pending = api.peekPendingAuthorization()
         val reply = nativeReceiveAppAuthReply(data.toString(), pending, System.currentTimeMillis())
         if (reply.removesPending) api.clearPendingAuthorization()
@@ -509,7 +510,7 @@ class NativeActivity : ComponentActivity() {
             return
         }
         val accessToken = state.token.trim()
-        if (accessToken.isNotEmpty() && (accessToken.length !in 30..99 || !accessToken.startsWith("rip_") ||
+        if (accessToken.isNotEmpty() && (accessToken.length !in 30..99 || !nativeHasPrefix(accessToken, NATIVE_TOKEN_PREFIXES) ||
             !accessToken.drop(4).all { it.isLetterOrDigit() || it == '-' || it == '_' })) {
             state.error = getString(R.string.invalid_api_token)
             return
@@ -1183,7 +1184,7 @@ class NativeActivity : ComponentActivity() {
         state.bulkStep = ""
         state.notice = ""
         saveDownload({ api.download(path, "application/zip,application/json", setOf("application/zip"), 1024L * 1024 * 1024) },
-            "ripiano-documents.zip")
+            "kairos-documents.zip")
     }
 
     /** Light or dark status and navigation bar icons over the app's own background, drawn edge to edge. */
@@ -1676,14 +1677,18 @@ private fun NativeApp(
     exportSelected: () -> Unit,
     browserSignIn: () -> Unit,
 ) {
-    val colors = nativeRipianoColors(state.theme, isSystemInDarkTheme())
+    val colors = nativeKairosColors(state.theme, isSystemInDarkTheme())
     LaunchedEffect(colors.dark) { settings.systemBars(colors.dark) }
-    RipianoTheme(colors) {
+    KairosTheme(colors) {
         Surface(Modifier.fillMaxSize(), color = colors.background) {
             Column(Modifier.fillMaxSize().safeDrawingPadding()) {
                 Row(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 18.dp),
                     verticalAlignment = Alignment.CenterVertically) {
-                    Text("ripiano", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold,
+                    // The Kairos wing: warm gold on dark backgrounds, a deeper amber on the light one (4.4:1 on paper).
+                    Icon(painterResource(R.drawable.kairos_mark), contentDescription = null,
+                        tint = if (colors.dark) Color(0xFFFFBA45) else Color(0xFFA86400), modifier = Modifier.size(34.dp, 24.dp))
+                    Spacer(Modifier.size(10.dp))
+                    Text("Kairos", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold,
                         color = Tone.accent, modifier = Modifier.weight(1f))
                     Text(stringResource(R.string.native_preview), style = MaterialTheme.typography.labelSmall,
                         color = Tone.muted)

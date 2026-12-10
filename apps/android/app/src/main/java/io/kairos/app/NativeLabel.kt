@@ -1,4 +1,4 @@
-package io.ripiano.app
+package io.kairos.app
 
 import android.app.Activity
 import android.content.Intent
@@ -35,7 +35,7 @@ import java.util.Locale
  * holds `<server>/?sticker=CODE` or `<server>/?location=CODE` (the QR reader accepts any host).
  */
 internal data class NativeLabel(val code: String, val heading: String, val brand: String, val path: List<String>, val address: String) {
-    val fileName: String get() = "ripiano-label-" + code.lowercase(Locale.ROOT).replace(Regex("[^a-z0-9-]"), "")
+    val fileName: String get() = "kairos-label-" + code.lowercase(Locale.ROOT).replace(Regex("[^a-z0-9-]"), "")
 }
 
 /** The address the label's QR holds; falls back to the bare code when the server address is unusable or too long. */
@@ -162,7 +162,7 @@ internal fun nativeLabelBitmap(label: NativeLabel, dpi: Int = 300): Bitmap {
 /** Print attributes the system dialog starts from: a 70 × 40 mm sticker without margins, or A4. */
 internal fun nativeLabelPrintAttributes(size: NativeLabelSize): PrintAttributes = PrintAttributes.Builder()
     .setMediaSize(if (size == NativeLabelSize.A4) PrintAttributes.MediaSize.ISO_A4
-        else PrintAttributes.MediaSize("ripiano_label_70x40", "70 × 40 mm", 2756, 1575))
+        else PrintAttributes.MediaSize("kairos_label_70x40", "70 × 40 mm", 2756, 1575))
     .setMinMargins(PrintAttributes.Margins.NO_MARGINS)
     .setColorMode(PrintAttributes.COLOR_MODE_MONOCHROME)
     .build()
@@ -235,9 +235,9 @@ internal class NativeLabelActions(
     }
 
     fun copyLabel(code: String, heading: String, category: String): NativeLabel = NativeLabel(code, heading,
-        "ripiano" + if (category.isNotBlank()) " · $category" else "", emptyList(), nativeLabelAddress(api.origin, code, location = false))
+        "kairos" + if (category.isNotBlank()) " · $category" else "", emptyList(), nativeLabelAddress(api.origin, code, location = false))
 
     fun locationLabel(location: NativeLocation): NativeLabel = NativeLabel(location.stickerCode, location.name,
-        "ripiano · " + activity.getString(R.string.label_location_brand), location.path,
+        "kairos · " + activity.getString(R.string.label_location_brand), location.path,
         nativeLabelAddress(api.origin, location.stickerCode, location = true))
 }

@@ -1,4 +1,4 @@
-package io.ripiano.app
+package io.kairos.app
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.json.JSONArray
@@ -58,9 +58,9 @@ class NativeFinalGapsTest {
     }
 
     @Test fun accountGuardStopsWhenTheServerOrAccountChanges() {
-        val guard = NativeAccountGuard("https://ripiano.example", "anna")
-        assertTrue(guard.matches("https://ripiano.example", "anna"))
-        assertFalse(guard.matches("https://ripiano.example", "bruno"))
+        val guard = NativeAccountGuard("https://kairos.example", "anna")
+        assertTrue(guard.matches("https://kairos.example", "anna"))
+        assertFalse(guard.matches("https://kairos.example", "bruno"))
         assertFalse(guard.matches("https://other.example", "anna"))
         assertFalse(guard.matches("", ""))
         assertFalse(NativeAccountGuard("", "").matches("", ""))

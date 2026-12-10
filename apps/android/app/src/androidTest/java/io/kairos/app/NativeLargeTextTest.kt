@@ -1,4 +1,4 @@
-package io.ripiano.app
+package io.kairos.app
 
 import android.content.res.Configuration
 import android.graphics.Bitmap
@@ -50,7 +50,7 @@ class NativeLargeTextTest {
                         val base = LocalDensity.current
                         CompositionLocalProvider(LocalDensity provides Density(base.density, scale),
                             LocalContext provides localized, LocalConfiguration provides config) {
-                            RipianoTheme(nativeRipianoColors(NativeThemePreference.LIGHT, false)) {
+                            KairosTheme(nativeKairosColors(NativeThemePreference.LIGHT, false)) {
                                 Surface(Modifier.fillMaxSize()) {
                                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                         fun Modifier.track(name: String) = onGloballyPositioned { right[name] = it.boundsInWindow().right }

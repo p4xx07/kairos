@@ -1,4 +1,4 @@
-package io.ripiano.app
+package io.kairos.app
 
 import android.content.Context
 import android.graphics.Bitmap
@@ -43,7 +43,7 @@ internal class PhotoEnhanceStore(context: Context) {
         set(value) { prefs.edit { putBoolean(KEY_CROP, value) } }
 
     private companion object {
-        const val FILE = "ripiano.photo_enhance"
+        const val FILE = "kairos.photo_enhance"
         const val KEY_FILTER = "filter"
         const val KEY_CROP = "auto_crop"
     }

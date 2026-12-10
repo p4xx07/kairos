@@ -1,4 +1,4 @@
-package io.ripiano.app
+package io.kairos.app
 
 import android.content.ClipData
 import android.content.ClipDescription
@@ -112,7 +112,7 @@ internal fun nativeSharesPath(documentId: String, shareId: String = "") =
     "/api/documents/$documentId/shares" + if (shareId.isNotEmpty()) "/$shareId" else ""
 
 /**
- * The URL of a newly created link or bundle, only when it is an http(s) address of a Ripiano public download.
+ * The URL of a newly created link or bundle, only when it is an http(s) address of a Kairos public download.
  * Anything else is not offered to the clipboard or the share sheet.
  */
 internal fun nativeCreatedLinkUrl(json: JSONObject, kind: String): String? {
@@ -158,7 +158,7 @@ internal fun nativeIsUuid(value: String) = try {
     false
 }
 
-/** Revoked bundles Ripiano ended by itself that would otherwise still be live: shown so the owner can decide again. */
+/** Revoked bundles Kairos ended by itself that would otherwise still be live: shown so the owner can decide again. */
 internal fun nativeSelfRevokedBundles(bundles: List<NativeBundle>, now: Instant): List<NativeBundle> = bundles.filter { bundle ->
     val expires = runCatching { OffsetDateTime.parse(bundle.expiresAt).toInstant() }.getOrNull()
     bundle.revokedAt.isNotBlank() && bundle.revokedReason.isNotBlank() && expires != null && expires.isAfter(now)

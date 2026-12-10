@@ -1,4 +1,4 @@
-package io.ripiano.app
+package io.kairos.app
 
 import android.content.res.Configuration
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -147,7 +147,7 @@ class NativeSourcesTest {
         assertEquals("inbox/a.pdf", preview.matching.single().path)
         assertEquals(mapOf("too large" to 2), preview.skipped)
         assertNull(preview.bot)
-        assertEquals("ripiano_bot", NativeSourcePreview.fromJson(JSONObject().put("ok", true).put("bot", "ripiano_bot")).bot)
+        assertEquals("kairos_bot", NativeSourcePreview.fromJson(JSONObject().put("ok", true).put("bot", "kairos_bot")).bot)
         assertEquals("1.5 MB", nativeSourceSize(3L * 1024 * 1024 / 2))
         assertEquals("1 KB", nativeSourceSize(10))
         assertEquals("200 KB", nativeSourceSize(200L * 1024))
@@ -296,7 +296,7 @@ class NativeSourcesTest {
         val body = nativeDocumentEmailRequest("a@example.com, a@example.com", "Hi", "searchable", true).body!!
         assertEquals("searchable", body.getString("attachment"))
         assertEquals("Hi", body.getString("message"))
-        val data = NativeDocumentEmail.fromJson(JSONObject().put("configured", true).put("from_email", "ripiano@example.com")
+        val data = NativeDocumentEmail.fromJson(JSONObject().put("configured", true).put("from_email", "kairos@example.com")
             .put("sends", JSONArray().put(JSONObject().put("id", id).put("recipients", "a@example.com").put("status", "queued")
                 .put("detail", "").put("created_at", "2026-12-09T10:00:00+00:00"))))
         assertTrue(data.queued)
@@ -306,9 +306,9 @@ class NativeSourcesTest {
 
     @Test
     fun tokenForbiddenExplainsSigningInDirectly() {
-        val error = NativeApiException("API tokens cannot send documents out of Ripiano", 403)
+        val error = NativeApiException("API tokens cannot send documents out of Kairos", 403)
         assertEquals("direct", nativeAutomationError(error, usingToken = true, fallback = "f", signInDirectly = "direct", forbidden = "x"))
-        assertEquals("API tokens cannot send documents out of Ripiano",
+        assertEquals("API tokens cannot send documents out of Kairos",
             nativeAutomationError(error, usingToken = false, fallback = "f", signInDirectly = "direct", forbidden = "x"))
     }
 
@@ -338,7 +338,7 @@ class NativeSourcesTest {
         val words = text(Locale.ENGLISH)
         assertEquals("Read OCR text", words.scope("documents:text", emptyMap()))
         assertEquals("New thing", words.scope("documents:new", mapOf("documents:new" to "New thing")))
-        assertEquals("Asked for an action Ripiano does not offer (“delete all”)", words.tool("delete_all"))
+        assertEquals("Asked for an action Kairos does not offer (“delete all”)", words.tool("delete_all"))
         val revoked = NativeAgentGrant.fromJson(grant(revoked = "2026-12-02T00:00:00+00:00").put("revoked_reason", "password_changed"))!!
         assertEquals("Revoked because your password changed", words.grantState(revoked) { it.take(10) })
         assertEquals("Active · Expires 2099-01-01", words.grantState(NativeAgentGrant.fromJson(grant())!!) { it.take(10) })

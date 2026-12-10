@@ -1,4 +1,4 @@
-package io.ripiano.app
+package io.kairos.app
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -65,9 +65,9 @@ class NativeFinalGapsReviewTest {
         try {
             api.clearSession()
             api.setOrigin("https://native-a.example")
-            api.setToken("rip_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa")
+            api.setToken("kai_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa")
             val identity = api.accountIdentity()
-            api.setToken("rip_bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb")
+            api.setToken("kai_bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb")
             // Bound to the first token: the request is refused before anything goes to the server.
             assertThrows(NativeAccountChangedException::class.java) {
                 api.forAccount(identity) { nativeResolveAllCopies(api::request) { true } }

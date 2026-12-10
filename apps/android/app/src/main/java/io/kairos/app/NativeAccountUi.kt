@@ -1,4 +1,4 @@
-package io.ripiano.app
+package io.kairos.app
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Canvas
@@ -272,9 +272,9 @@ private fun QrImage(qr: NativeQrCode) {
     val description = stringResource(R.string.two_factor_qr)
     Canvas(Modifier.size(220.dp).semantics { contentDescription = description }) {
         val cell = size.minDimension / qr.size
-        drawRect(RipianoLight.card)
+        drawRect(KairosLight.card)
         qr.runs.forEach { run ->
-            drawRect(RipianoLight.ink, topLeft = Offset(run.x * cell, run.y * cell), size = Size(run.length * cell + 0.5f, cell + 0.5f))
+            drawRect(KairosLight.ink, topLeft = Offset(run.x * cell, run.y * cell), size = Size(run.length * cell + 0.5f, cell + 0.5f))
         }
     }
 }

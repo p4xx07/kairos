@@ -1,4 +1,4 @@
-package io.ripiano.app
+package io.kairos.app
 
 import java.net.URLEncoder
 import java.time.LocalDate

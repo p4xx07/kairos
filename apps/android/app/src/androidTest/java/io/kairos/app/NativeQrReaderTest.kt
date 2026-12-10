@@ -1,4 +1,4 @@
-package io.ripiano.app
+package io.kairos.app
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -109,9 +109,9 @@ class NativeQrReaderTest {
     }
 
     @Test
-    fun recognisesRipianoStickerAddresses() {
+    fun recognisesKairosStickerAddresses() {
         assertEquals(NativeScannedCode.Sticker("MED-00042"), nativeLabelFrom("https://archive.example/?sticker=med-00042"))
-        assertEquals(NativeScannedCode.Sticker("R-ABCD1234"), nativeLabelFrom("http://192.168.1.5:8080/ripiano/?x=1&sticker=R-ABCD1234#top"))
+        assertEquals(NativeScannedCode.Sticker("R-ABCD1234"), nativeLabelFrom("http://192.168.1.5:8080/kairos/?x=1&sticker=R-ABCD1234#top"))
         assertEquals(NativeScannedCode.Location("L-ABCD2345"), nativeLabelFrom("https://archive.example/?location=L-ABCD2345"))
         assertEquals(NativeScannedCode.Location("L-ABCD2345"), nativeLabelFrom("https://archive.example/?sticker=L-ABCD2345"))
         assertEquals(NativeScannedCode.Sticker("MED-00042"), nativeLabelFrom("https://archive.example/?sticker=MED%2D00042"))
@@ -148,7 +148,7 @@ class NativeQrReaderTest {
         assertEquals("Tari 2026", body.getString("title"))
         assertFalse(nativePaymentNoticeBody(payload, "   ")!!.has("title"))
         assertNull(nativePaymentNoticeBody(payload, "x".repeat(301)))
-        assertEquals("android", NATIVE_CLIENT_HEADER["X-Ripiano-Client"])
+        assertEquals("android", NATIVE_CLIENT_HEADER["X-Kairos-Client"])
         assertEquals("/api/payment-notices", NATIVE_PAYMENT_NOTICES_PATH)
     }
 
