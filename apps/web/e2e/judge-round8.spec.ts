@@ -8,8 +8,8 @@ import { deflateSync } from "node:zlib";
 // revoked-link reasons, paged agent activity, plain tool names, Workflows wording). States that are hard to reach on
 // a shared stack (a failed OCR, a revoked link, a long agent log, a camera) are simulated with page.route or an
 // init script; everything else works on the test's own new documents and locations.
-const username = process.env.RIPIANO_E2E_USERNAME;
-const password = process.env.RIPIANO_E2E_PASSWORD;
+const username = process.env.KAIROS_E2E_USERNAME;
+const password = process.env.KAIROS_E2E_PASSWORD;
 
 test.use({ serviceWorkers: "block" });
 
@@ -79,7 +79,7 @@ async function saveUnlessSignedOut(page: Page) {
 }
 
 test("a session that ends mid-edit keeps the draft: signing in again reopens the document with the edits, unsaved", async ({ page, context }, testInfo) => {
-  test.skip(!username || !password, "Set RIPIANO_E2E_USERNAME and RIPIANO_E2E_PASSWORD");
+  test.skip(!username || !password, "Set KAIROS_E2E_USERNAME and KAIROS_E2E_PASSWORD");
   await signIn(page);
   const name = `r8-draft-${Date.now()}-${testInfo.project.name}`;
   const id = await uploadReady(page, name);
@@ -113,7 +113,7 @@ test("a session that ends mid-edit keeps the draft: signing in again reopens the
 });
 
 test("a kept draft puts back only what was edited: newer server changes win and are named as conflicts", async ({ page, context }, testInfo) => {
-  test.skip(!username || !password, "Set RIPIANO_E2E_USERNAME and RIPIANO_E2E_PASSWORD");
+  test.skip(!username || !password, "Set KAIROS_E2E_USERNAME and KAIROS_E2E_PASSWORD");
   await signIn(page);
   const name = `r8-conflict-${Date.now()}-${testInfo.project.name}`;
   const id = await uploadReady(page, name);
@@ -147,7 +147,7 @@ test("a kept draft puts back only what was edited: newer server changes win and 
 });
 
 test("signing out explicitly leaves no kept draft, and the sign-in screen can discard one", async ({ page, context }, testInfo) => {
-  test.skip(!username || !password, "Set RIPIANO_E2E_USERNAME and RIPIANO_E2E_PASSWORD");
+  test.skip(!username || !password, "Set KAIROS_E2E_USERNAME and KAIROS_E2E_PASSWORD");
   await signIn(page);
   const name = `r8-discard-${Date.now()}-${testInfo.project.name}`;
   const id = await uploadReady(page, name);
@@ -159,7 +159,7 @@ test("signing out explicitly leaves no kept draft, and the sign-in screen can di
   await expect(page.getByText("Unsaved changes to a document are kept in this window")).toBeVisible();
   await page.getByRole("button", { name: "Discard them" }).click();
   await expect(page.getByText("Unsaved changes to a document are kept in this window")).toHaveCount(0);
-  expect(await page.evaluate(() => sessionStorage.getItem("ripiano.keptDraft"))).toBeNull();
+  expect(await page.evaluate(() => sessionStorage.getItem("kairos.keptDraft"))).toBeNull();
   await page.getByLabel("Username").fill(username!);
   await page.getByLabel("Password").fill(password!);
   await page.getByRole("button", { name: "Sign in" }).click();
@@ -168,7 +168,7 @@ test("signing out explicitly leaves no kept draft, and the sign-in screen can di
 });
 
 test("the unsaved-changes question is modal: aria-modal, Tab stays inside, the form is inert, Esc keeps editing", async ({ page }, testInfo) => {
-  test.skip(!username || !password, "Set RIPIANO_E2E_USERNAME and RIPIANO_E2E_PASSWORD");
+  test.skip(!username || !password, "Set KAIROS_E2E_USERNAME and KAIROS_E2E_PASSWORD");
   await signIn(page);
   const name = `r8-modal-${Date.now()}-${testInfo.project.name}`;
   const id = await uploadReady(page, name);
@@ -202,7 +202,7 @@ test("the unsaved-changes question is modal: aria-modal, Tab stays inside, the f
 });
 
 test("Inbox: a failed Retry OCR keeps focus on the message, and its Retry retries OCR for that document", async ({ page }, testInfo) => {
-  test.skip(!username || !password, "Set RIPIANO_E2E_USERNAME and RIPIANO_E2E_PASSWORD");
+  test.skip(!username || !password, "Set KAIROS_E2E_USERNAME and KAIROS_E2E_PASSWORD");
   await signIn(page);
   const name = `r8-inbox-${Date.now()}-${testInfo.project.name}`;
   const base = await uploadReady(page, name);
@@ -236,7 +236,7 @@ test("Inbox: a failed Retry OCR keeps focus on the message, and its Retry retrie
 });
 
 test("Library: Retry OCR on a failed row is a styled secondary button, not the browser default", async ({ page }, testInfo) => {
-  test.skip(!username || !password, "Set RIPIANO_E2E_USERNAME and RIPIANO_E2E_PASSWORD");
+  test.skip(!username || !password, "Set KAIROS_E2E_USERNAME and KAIROS_E2E_PASSWORD");
   await signIn(page);
   const name = `r8-libretry-${Date.now()}-${testInfo.project.name}`;
   const base = await uploadReady(page, name);
@@ -267,7 +267,7 @@ test("Library: Retry OCR on a failed row is a styled secondary button, not the b
 const STICKER = { copy: { id: "c8", sticker_code: "R-CAMERA08", location_id: null, location_path: ["Camera shelf"], missing_at: null }, document: { id: FAKE_ID, title: "Camera sticker document" } };
 
 test("Find a sticker reads a QR code with the camera where the browser can, and stops the camera", async ({ page }) => {
-  test.skip(!username || !password, "Set RIPIANO_E2E_USERNAME and RIPIANO_E2E_PASSWORD");
+  test.skip(!username || !password, "Set KAIROS_E2E_USERNAME and KAIROS_E2E_PASSWORD");
   // A stand-in for the browser's QR reader and the rear camera, so the test does not depend on real hardware.
   await page.addInitScript(() => {
     const w = window as unknown as Record<string, unknown>;
@@ -301,7 +301,7 @@ test("Find a sticker reads a QR code with the camera where the browser can, and 
 });
 
 test("Find a sticker: a refused camera permission says so clearly", async ({ page }) => {
-  test.skip(!username || !password, "Set RIPIANO_E2E_USERNAME and RIPIANO_E2E_PASSWORD");
+  test.skip(!username || !password, "Set KAIROS_E2E_USERNAME and KAIROS_E2E_PASSWORD");
   await page.addInitScript(() => {
     (window as unknown as Record<string, unknown>).BarcodeDetector = class {
       static async getSupportedFormats() { return ["qr_code"]; }
@@ -313,14 +313,14 @@ test("Find a sticker: a refused camera permission says so clearly", async ({ pag
   await page.goto("/paper");
   await page.getByRole("button", { name: "Scan with camera" }).click();
   const camera = page.getByRole("dialog", { name: "Scan a sticker" });
-  await expect(camera.getByRole("alert")).toContainText("Ripiano may not use the camera. Allow camera access for this site");
+  await expect(camera.getByRole("alert")).toContainText("Kairos may not use the camera. Allow camera access for this site");
   await camera.getByRole("button", { name: "Type the code instead" }).click();
   await expect(camera).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Scan with camera" })).toBeFocused();
 });
 
 test("Find a sticker without a QR reader (iOS Safari): no camera button, the intro says how to scan instead", async ({ page }) => {
-  test.skip(!username || !password, "Set RIPIANO_E2E_USERNAME and RIPIANO_E2E_PASSWORD");
+  test.skip(!username || !password, "Set KAIROS_E2E_USERNAME and KAIROS_E2E_PASSWORD");
   await page.addInitScript(() => { delete (window as unknown as Record<string, unknown>).BarcodeDetector; });
   await page.route((url) => url.pathname.startsWith("/api/stickers/"), (route: Route) => route.fulfill({ status: 404, json: { error: "Sticker not found" } }));
   await signIn(page);
@@ -339,7 +339,7 @@ test("Find a sticker without a QR reader (iOS Safari): no camera button, the int
 });
 
 test("an open copy history shows a Move straight away", async ({ page }, testInfo) => {
-  test.skip(!username || !password, "Set RIPIANO_E2E_USERNAME and RIPIANO_E2E_PASSWORD");
+  test.skip(!username || !password, "Set KAIROS_E2E_USERNAME and KAIROS_E2E_PASSWORD");
   await signIn(page);
   const name = `r8-move-${Date.now()}-${testInfo.project.name}`;
   const id = await uploadReady(page, name);
@@ -360,7 +360,7 @@ test("an open copy history shows a Move straight away", async ({ page }, testInf
 });
 
 test("offline and waiting-upload notices appear inside live regions that are already on the page", async ({ page, context }) => {
-  test.skip(!username || !password, "Set RIPIANO_E2E_USERNAME and RIPIANO_E2E_PASSWORD");
+  test.skip(!username || !password, "Set KAIROS_E2E_USERNAME and KAIROS_E2E_PASSWORD");
   await signIn(page);
   // The offline notice keeps documents already on screen, so wait for the list first.
   if (!(await page.locator(".document-row").count())) await uploadReady(page, `r8-live-${Date.now()}`);
@@ -371,14 +371,14 @@ test("offline and waiting-upload notices appear inside live regions that are alr
   await expect(regions.first()).toBeEmpty();
   await context.setOffline(true);
   await page.getByRole("button", { name: "Refresh", exact: true }).click();
-  await expect(regions.first().locator(".stale-notice")).toContainText("You're offline or Ripiano can't be reached.");
+  await expect(regions.first().locator(".stale-notice")).toContainText("You're offline or Kairos can't be reached.");
   await context.setOffline(false);
   await page.getByRole("button", { name: "Refresh", exact: true }).click();
   await expect(regions.first()).toBeEmpty();
 });
 
 test("a revoked share link says why instead of showing its expiry date", async ({ page }, testInfo) => {
-  test.skip(!username || !password, "Set RIPIANO_E2E_USERNAME and RIPIANO_E2E_PASSWORD");
+  test.skip(!username || !password, "Set KAIROS_E2E_USERNAME and KAIROS_E2E_PASSWORD");
   await signIn(page);
   const name = `r8-revoked-${Date.now()}-${testInfo.project.name}`;
   const id = await uploadReady(page, name);
@@ -403,7 +403,7 @@ test("a revoked share link says why instead of showing its expiry date", async (
 });
 
 test("Agents activity shows the newest 20 with Show more, and names unknown tools in plain words", async ({ page }) => {
-  test.skip(!username || !password, "Set RIPIANO_E2E_USERNAME and RIPIANO_E2E_PASSWORD");
+  test.skip(!username || !password, "Set KAIROS_E2E_USERNAME and KAIROS_E2E_PASSWORD");
   const start = Date.UTC(2026, 10, 19, 12, 0, 0);
   const events = Array.from({ length: 45 }, (_, index) => ({
     agent: "R8 agent", action: index === 0 ? "read_document_text" : "search_documents", document_id: null, document_title: null,
@@ -414,8 +414,8 @@ test("Agents activity shows the newest 20 with Show more, and names unknown tool
   await page.goto("/agents");
   const list = page.getByRole("list", { name: "Recent activity" });
   await expect(list.getByRole("listitem")).toHaveCount(20);
-  // Newest first, and a tool Ripiano does not offer is described, not shown as a raw identifier.
-  await expect(list.getByRole("listitem").first()).toContainText("Asked for an action Ripiano does not offer (“read document text”)");
+  // Newest first, and a tool Kairos does not offer is described, not shown as a raw identifier.
+  await expect(list.getByRole("listitem").first()).toContainText("Asked for an action Kairos does not offer (“read document text”)");
   await page.getByRole("button", { name: "Show 20 more (25 older)" }).click();
   await expect(list.getByRole("listitem")).toHaveCount(40);
   await expect(list.getByRole("listitem").nth(20)).toBeFocused();
@@ -425,7 +425,7 @@ test("Agents activity shows the newest 20 with Show more, and names unknown tool
 });
 
 test("Workflows intro says which actions run once and that change workflows run on every change", async ({ page }) => {
-  test.skip(!username || !password, "Set RIPIANO_E2E_USERNAME and RIPIANO_E2E_PASSWORD");
+  test.skip(!username || !password, "Set KAIROS_E2E_USERNAME and KAIROS_E2E_PASSWORD");
   await signIn(page);
   await page.goto("/workflows");
   await expect(page.getByText("runs again on every matching change; notes, webhooks and emails are still sent only once per document")).toBeVisible();
@@ -444,7 +444,7 @@ async function warnedDocument(page: Page, id: string, title: string, reviewed = 
 }
 
 test("Inbox: a partly readable PDF is a warning with Mark as checked, not a failure with Retry OCR", async ({ page }, testInfo) => {
-  test.skip(!username || !password, "Set RIPIANO_E2E_USERNAME and RIPIANO_E2E_PASSWORD");
+  test.skip(!username || !password, "Set KAIROS_E2E_USERNAME and KAIROS_E2E_PASSWORD");
   await signIn(page);
   const name = `r8-warn-inbox-${Date.now()}-${testInfo.project.name}`;
   const warned = await warnedDocument(page, await uploadReady(page, name), `${name} partly`);
@@ -471,7 +471,7 @@ test("Inbox: a partly readable PDF is a warning with Mark as checked, not a fail
 });
 
 test("document dialog and Library row show a damaged-PDF warning calmly; Mark as checked quiets it", async ({ page }, testInfo) => {
-  test.skip(!username || !password, "Set RIPIANO_E2E_USERNAME and RIPIANO_E2E_PASSWORD");
+  test.skip(!username || !password, "Set KAIROS_E2E_USERNAME and KAIROS_E2E_PASSWORD");
   await signIn(page);
   const name = `r8-warn-doc-${Date.now()}-${testInfo.project.name}`;
   const warned = await warnedDocument(page, await uploadReady(page, name), `${name} partly`);
@@ -510,7 +510,7 @@ test("document dialog and Library row show a damaged-PDF warning calmly; Mark as
 });
 
 test("Overview counts partly readable files among the things that need a look", async ({ page }) => {
-  test.skip(!username || !password, "Set RIPIANO_E2E_USERNAME and RIPIANO_E2E_PASSWORD");
+  test.skip(!username || !password, "Set KAIROS_E2E_USERNAME and KAIROS_E2E_PASSWORD");
   await page.route("**/api/overview", async (route: Route) => {
     const response = await route.fetch();
     const body = await response.json();
@@ -523,7 +523,7 @@ test("Overview counts partly readable files among the things that need a look", 
 });
 
 test("a skipped workflow run is labelled Skipped and styled neutrally, not as applied", async ({ page }) => {
-  test.skip(!username || !password, "Set RIPIANO_E2E_USERNAME and RIPIANO_E2E_PASSWORD");
+  test.skip(!username || !password, "Set KAIROS_E2E_USERNAME and KAIROS_E2E_PASSWORD");
   await page.route("**/api/workflows", async (route: Route) => {
     if (route.request().method() !== "GET") return route.fallback();
     const response = await route.fetch();

@@ -2,11 +2,11 @@ import { expect, test } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 
-const username = process.env.RIPIANO_E2E_USERNAME;
-const password = process.env.RIPIANO_E2E_PASSWORD;
+const username = process.env.KAIROS_E2E_USERNAME;
+const password = process.env.KAIROS_E2E_PASSWORD;
 
 test("a document reaches the local fake SMTP server", async ({ page }) => {
-  test.skip(!username || !password || process.env.RIPIANO_E2E_MOCK_SMTP !== "1", "Requires isolated stack with fake SMTP");
+  test.skip(!username || !password || process.env.KAIROS_E2E_MOCK_SMTP !== "1", "Requires isolated stack with fake SMTP");
   await page.goto("/");
   await page.getByLabel("Username").fill(username!);
   await page.getByLabel("Password").fill(password!);

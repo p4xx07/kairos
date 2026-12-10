@@ -361,7 +361,7 @@ export async function request<T>(
       if (cause instanceof DOMException && cause.name === "AbortError") throw cause;
       throw new ApiError(transportMessage("offline"), 0, {});
     }
-    // A proxy in front of Ripiano can answer with an HTML page (for example 413 for a large upload or 502 while the
+    // A proxy in front of Kairos can answer with an HTML page (for example 413 for a large upload or 502 while the
     // server restarts); never show "Unexpected token '<'" to the person.
     try {
       result = await response.json();
@@ -464,17 +464,17 @@ function idempotency(path: string, options: RequestInit): { slot: string; key: s
 
 const TRANSPORT_MESSAGES = {
   en: {
-    offline: "Ripiano can't be reached. Check your connection and try again.",
-    timedOut: "Ripiano can't be reached right now. Your changes are still here; try again.",
+    offline: "Kairos can't be reached. Check your connection and try again.",
+    timedOut: "Kairos can't be reached right now. Your changes are still here; try again.",
     tooLarge: "This file is larger than the server accepts.",
-    unavailable: "Ripiano is restarting or unavailable. Try again in a minute.",
+    unavailable: "Kairos is restarting or unavailable. Try again in a minute.",
     unexpected: "The server sent an unexpected reply. Try again.",
   },
   it: {
-    offline: "Impossibile raggiungere Ripiano. Controlla la connessione e riprova.",
-    timedOut: "Ripiano non è raggiungibile in questo momento. Le tue modifiche sono ancora qui; riprova.",
+    offline: "Impossibile raggiungere Kairos. Controlla la connessione e riprova.",
+    timedOut: "Kairos non è raggiungibile in questo momento. Le tue modifiche sono ancora qui; riprova.",
     tooLarge: "Questo file supera la dimensione accettata dal server.",
-    unavailable: "Ripiano si sta riavviando o non è disponibile. Riprova tra un minuto.",
+    unavailable: "Kairos si sta riavviando o non è disponibile. Riprova tra un minuto.",
     unexpected: "Il server ha inviato una risposta inattesa. Riprova.",
   },
 } as const;

@@ -2,8 +2,8 @@ import { expect, test, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 
-const username = process.env.RIPIANO_E2E_USERNAME;
-const password = process.env.RIPIANO_E2E_PASSWORD;
+const username = process.env.KAIROS_E2E_USERNAME;
+const password = process.env.KAIROS_E2E_PASSWORD;
 const fixture = path.resolve(process.cwd(), "e2e/fixtures/judge.png");
 
 async function upload(page: Page, name: string) {
@@ -27,7 +27,7 @@ async function navigate(page: Page, name: string) {
 }
 
 test("Inbox shows an exact copy and keeping both preserves the document", async ({ page }, testInfo) => {
-  test.skip(!username || !password, "Set RIPIANO_E2E_USERNAME and RIPIANO_E2E_PASSWORD");
+  test.skip(!username || !password, "Set KAIROS_E2E_USERNAME and KAIROS_E2E_PASSWORD");
   await page.goto("/");
   await page.getByLabel("Username").fill(username!);
   await page.getByLabel("Password").fill(password!);
@@ -53,7 +53,7 @@ test("Inbox shows an exact copy and keeping both preserves the document", async 
 });
 
 test("failed OCR can be retried directly from Inbox", async ({ page }, testInfo) => {
-  test.skip(!username || !password, "Set RIPIANO_E2E_USERNAME and RIPIANO_E2E_PASSWORD");
+  test.skip(!username || !password, "Set KAIROS_E2E_USERNAME and KAIROS_E2E_PASSWORD");
   let failed = true;
   await page.route("**/api/documents?view=exceptions*", (route) => route.fulfill({
     contentType: "application/json",
@@ -104,7 +104,7 @@ test("failed OCR can be retried directly from Inbox", async ({ page }, testInfo)
 });
 
 test("a retried document whose processing was interrupted says so calmly in the Inbox", async ({ page }) => {
-  test.skip(!username || !password, "Set RIPIANO_E2E_USERNAME and RIPIANO_E2E_PASSWORD");
+  test.skip(!username || !password, "Set KAIROS_E2E_USERNAME and KAIROS_E2E_PASSWORD");
   let status: "failed" | "processing" | "ready" = "failed";
   const fixtureDocument = () => ({
     id: "fixture-stalled", title: "Interrupted letter", original_name: "letter.pdf",

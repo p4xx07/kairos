@@ -3,8 +3,8 @@ import { expect, test } from "@playwright/test";
 function credentials(project: string) {
   const suffix = project.toUpperCase();
   return {
-    username: process.env[`RIPIANO_E2E_RETENTION_${suffix}_USERNAME`],
-    password: process.env[`RIPIANO_E2E_RETENTION_${suffix}_PASSWORD`],
+    username: process.env[`KAIROS_E2E_RETENTION_${suffix}_USERNAME`],
+    password: process.env[`KAIROS_E2E_RETENTION_${suffix}_PASSWORD`],
   };
 }
 

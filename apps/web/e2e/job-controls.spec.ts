@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 
-const username = process.env.RIPIANO_E2E_JOB_USERNAME;
-const password = process.env.RIPIANO_E2E_JOB_PASSWORD;
+const username = process.env.KAIROS_E2E_JOB_USERNAME;
+const password = process.env.KAIROS_E2E_JOB_PASSWORD;
 
 type Job = {
   id: string;

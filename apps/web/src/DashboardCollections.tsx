@@ -54,7 +54,7 @@ export default function DashboardCollections({ onOpen, onOpenDocument }: {
   const [selected, setSelected] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [home, setHome] = useState(() => { try { return localStorage.getItem("ripiano.dashboardHome") === "1"; } catch { return false; } });
+  const [home, setHome] = useState(() => { try { return localStorage.getItem("kairos.dashboardHome") === "1"; } catch { return false; } });
   const load = async () => {
     const [saved, labels] = await Promise.all([
       request<{ views: SavedView[] }>("/api/saved-views"), request<{ tags: Tag[] }>("/api/tags"),
@@ -85,7 +85,7 @@ export default function DashboardCollections({ onOpen, onOpenDocument }: {
   }
   function setAsHome(value: boolean) {
     setHome(value);
-    try { if (value) localStorage.setItem("ripiano.dashboardHome", "1"); else localStorage.removeItem("ripiano.dashboardHome"); } catch { /* Device storage may be disabled. */ }
+    try { if (value) localStorage.setItem("kairos.dashboardHome", "1"); else localStorage.removeItem("kairos.dashboardHome"); } catch { /* Device storage may be disabled. */ }
   }
   return <section className="overview-card dashboard-collections" aria-labelledby="dashboard-collections-heading">
     <div className="dashboard-collections-heading">

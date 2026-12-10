@@ -2,12 +2,12 @@ import { expect, test } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 
-const username = process.env.RIPIANO_E2E_USERNAME;
-const password = process.env.RIPIANO_E2E_PASSWORD;
+const username = process.env.KAIROS_E2E_USERNAME;
+const password = process.env.KAIROS_E2E_PASSWORD;
 const fixture = path.resolve(process.cwd(), "e2e/fixtures/judge.png");
 
 test("download selected documents as one portable ZIP", async ({ page }, testInfo) => {
-  test.skip(!username || !password, "Set RIPIANO_E2E_USERNAME and RIPIANO_E2E_PASSWORD");
+  test.skip(!username || !password, "Set KAIROS_E2E_USERNAME and KAIROS_E2E_PASSWORD");
   await page.goto("/");
   await page.getByLabel("Username").fill(username!);
   await page.getByLabel("Password").fill(password!);
@@ -34,6 +34,6 @@ test("download selected documents as one portable ZIP", async ({ page }, testInf
   const downloadPromise = page.waitForEvent("download");
   await link.click();
   const download = await downloadPromise;
-  expect(download.suggestedFilename()).toBe("ripiano-documents.zip");
+  expect(download.suggestedFilename()).toBe("kairos-documents.zip");
   expect(await download.failure()).toBeNull();
 });

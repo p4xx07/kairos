@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 
-const username = process.env.RIPIANO_E2E_USERNAME;
-const password = process.env.RIPIANO_E2E_PASSWORD;
+const username = process.env.KAIROS_E2E_USERNAME;
+const password = process.env.KAIROS_E2E_PASSWORD;
 
 test("personal dashboard keeps live collections and opens them in Library", async ({ page }, testInfo) => {
   test.skip(!username || !password, "Set isolated stack credentials");

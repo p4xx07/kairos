@@ -38,7 +38,7 @@ export default function AgentPanel() {
     "documents:tag": m.scopeTag,
     "documents:filing": m.scopeFiling,
   };
-  // Tool names and outcomes come from the MCP audit log; a tool Ripiano does not offer (an agent asked for a wrong
+  // Tool names and outcomes come from the MCP audit log; a tool Kairos does not offer (an agent asked for a wrong
   // name) is described in plain words with the name it used (round-8 judge 2 L3).
   const toolNames: Record<string, string> = {
     search_documents: m.toolSearchDocuments,

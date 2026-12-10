@@ -21,8 +21,8 @@ export function calendarFile(title: string, day: string, documentId: string, now
     return lines.join("\r\n");
   };
   return [
-    "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Ripiano//Document calendar//EN", "CALSCALE:GREGORIAN",
-    "BEGIN:VEVENT", `UID:ripiano-${documentId}-${day}@local`, `DTSTAMP:${stamp}`,
+    "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Kairos//Document calendar//EN", "CALSCALE:GREGORIAN",
+    "BEGIN:VEVENT", `UID:kairos-${documentId}-${day}@local`, `DTSTAMP:${stamp}`,
     `DTSTART;VALUE=DATE:${day.replace(/-/g, "")}`, `DTEND;VALUE=DATE:${next}`,
     fold(`SUMMARY:${escape(title)}`), "END:VEVENT", "END:VCALENDAR", "",
   ].join("\r\n");
@@ -33,7 +33,7 @@ export function downloadCalendarEvent(title: string, day: string, documentId: st
   const address = URL.createObjectURL(file);
   const link = document.createElement("a");
   link.href = address;
-  link.download = `ripiano-${day}.ics`;
+  link.download = `kairos-${day}.ics`;
   document.body.append(link);
   link.click();
   link.remove();

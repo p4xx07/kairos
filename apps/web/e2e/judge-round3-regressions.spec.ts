@@ -2,17 +2,17 @@ import { expect, test, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 
-const username = process.env.RIPIANO_E2E_USERNAME;
-const password = process.env.RIPIANO_E2E_PASSWORD;
+const username = process.env.KAIROS_E2E_USERNAME;
+const password = process.env.KAIROS_E2E_PASSWORD;
 const image = readFileSync(path.resolve(process.cwd(), "e2e/fixtures/judge.png"));
 
 // During a local judge run, use the new built PWA at the existing stack's origin so session and CSRF
 // behavior remains real. Without this option the journey exercises the deployed image normally.
 test.use({ serviceWorkers: "block" });
 test.beforeEach(async ({ page }) => {
-  const dist = process.env.RIPIANO_E2E_LOCAL_DIST;
+  const dist = process.env.KAIROS_E2E_LOCAL_DIST;
   if (!dist) return;
-  const origin = new URL(process.env.RIPIANO_E2E_ORIGIN!).origin;
+  const origin = new URL(process.env.KAIROS_E2E_ORIGIN!).origin;
   await page.route("**/*", (route) => {
     const url = new URL(route.request().url());
     if (url.origin !== origin) return route.fallback();
@@ -42,7 +42,7 @@ async function chooseImage(page: Page, name: string) {
 }
 
 test("a file chosen after session expiry waits for its owner and retries after sign-in", async ({ page }, testInfo) => {
-  test.skip(!username || !password, "Set RIPIANO_E2E_USERNAME and RIPIANO_E2E_PASSWORD");
+  test.skip(!username || !password, "Set KAIROS_E2E_USERNAME and KAIROS_E2E_PASSWORD");
   await signIn(page);
   const name = `ended-session-${Date.now()}-${testInfo.project.name}`;
   let firstUpload = true;
@@ -53,7 +53,7 @@ test("a file chosen after session expiry waits for its owner and retries after s
     : route.fallback());
   await page.route("**/api/documents", async (route) => {
     if (route.request().method() !== "POST") return route.fallback();
-    ids.push((await route.request().headerValue("x-ripiano-scan-id")) ?? "");
+    ids.push((await route.request().headerValue("x-kairos-scan-id")) ?? "");
     if (firstUpload) {
       firstUpload = false;
       return route.fulfill({ status: 401, contentType: "application/json", body: JSON.stringify({ error: "Sign in required" }) });
@@ -72,7 +72,7 @@ test("a file chosen after session expiry waits for its owner and retries after s
 });
 
 test("Enter creates a sender and type inside the document without closing it", async ({ page }, testInfo) => {
-  test.skip(!username || !password, "Set RIPIANO_E2E_USERNAME and RIPIANO_E2E_PASSWORD");
+  test.skip(!username || !password, "Set KAIROS_E2E_USERNAME and KAIROS_E2E_PASSWORD");
   await signIn(page);
   const suffix = `${Date.now()}-${testInfo.project.name}`;
   const name = `filing-enter-${suffix}`;
@@ -146,7 +146,7 @@ test("mobile filing, file, and paper actions have touch-sized targets", async ({
 });
 
 test("search result count is announced", async ({ page }) => {
-  test.skip(!username || !password, "Set RIPIANO_E2E_USERNAME and RIPIANO_E2E_PASSWORD");
+  test.skip(!username || !password, "Set KAIROS_E2E_USERNAME and KAIROS_E2E_PASSWORD");
   await signIn(page);
   const count = page.locator(".library-counts");
   await expect(count).toHaveAttribute("role", "status");
@@ -190,7 +190,7 @@ test("owner-only People and Backups layouts fit 320px with representative record
   await page.route("**/api/browse-exports", (route) => route.request().method() === "GET"
     ? route.fulfill({ json: { runs: [] } })
     : route.fallback());
-  await page.evaluate(() => localStorage.setItem("ripiano.language", "it"));
+  await page.evaluate(() => localStorage.setItem("kairos.language", "it"));
   await page.setViewportSize({ width: 320, height: 568 });
   for (const [route, loaded] of [["/people", ".people-list > li"], ["/backups", ".backup-list .document-row"]] as const) {
     await page.goto(route);

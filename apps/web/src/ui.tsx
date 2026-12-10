@@ -283,3 +283,12 @@ export function Modal({ titleId, onClose, panelClassName, backdropClassName = ""
     document.body,
   );
 }
+
+/** The Kairos wing (design/kairos/kairos-mark.svg), cropped to the wing and drawn in the current colour. Decorative: the name is beside it. */
+export function KairosMark({ size = 24 }: { size?: number }) {
+  return (
+    <svg className="kairos-mark" width={Math.round((size * 960) / 680)} height={size} viewBox="170 280 960 680" aria-hidden="true" focusable="false">
+      <path fill="currentColor" d="M1110 321 C1106 423 1033 525 898 562 C800 590 706 602 614 604 C745 630 876 630 1041 555 C1004 674 917 727 817 730 C693 737 591 710 491 688 C631 751 771 785 876 747 C798 836 703 871 599 831 C530 805 501 751 433 740 C344 724 270 760 248 836 C236 879 249 913 267 934 C197 882 179 818 191 749 C205 645 277 561 380 510 C482 459 599 448 733 439 C881 430 1024 390 1110 321 Z" />
+    </svg>
+  );
+}

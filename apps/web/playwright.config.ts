@@ -6,7 +6,7 @@ export default defineConfig({
   workers: 2,
   expect: { timeout: 15000 },
   use: {
-    baseURL: process.env.RIPIANO_E2E_ORIGIN ?? "http://localhost:8080",
+    baseURL: process.env.KAIROS_E2E_ORIGIN ?? "http://localhost:8080",
     browserName: "chromium",
     channel: "chrome",
     headless: true,

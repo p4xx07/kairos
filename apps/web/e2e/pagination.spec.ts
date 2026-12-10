@@ -1,10 +1,10 @@
 import { expect, test } from "@playwright/test";
 
-const username = process.env.RIPIANO_E2E_USERNAME;
-const password = process.env.RIPIANO_E2E_PASSWORD;
+const username = process.env.KAIROS_E2E_USERNAME;
+const password = process.env.KAIROS_E2E_PASSWORD;
 
 test("older documents and follow-ups remain reachable after the first 50", async ({ page }, testInfo) => {
-  test.skip(!username || !password, "Set RIPIANO_E2E_USERNAME and RIPIANO_E2E_PASSWORD");
+  test.skip(!username || !password, "Set KAIROS_E2E_USERNAME and KAIROS_E2E_PASSWORD");
   const documents = Array.from({ length: 51 }, (_, index) => ({
     id: `fixture-${index}`,
     title: `Paged document ${index + 1}`,

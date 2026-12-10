@@ -329,7 +329,7 @@ export default function SourcesPanel({ owner, notice }: { owner: boolean; notice
               <label>{m.name}<input value={draft.name} onChange={(event) => set("name", event.target.value)} maxLength={100} required placeholder={m.namePlaceholder} /></label>
               <fieldset>
                 <legend>{m.connection}</legend>
-                {editing?.builtin ? <p className="source-note">{m.builtinNote} <code>RIPIANO_CONSUME_PATH</code>.</p> : <label>{m.storage}
+                {editing?.builtin ? <p className="source-note">{m.builtinNote} <code>KAIROS_CONSUME_PATH</code>.</p> : <label>{m.storage}
                   <select value={draft.kind} onChange={(event) => { const kind = event.target.value as Draft["kind"]; setDraft((current) => ({ ...current, kind, max_size_mb: kind === "telegram" ? Math.min(current.max_size_mb, 20) : current.max_size_mb, after: kind === "telegram" ? "keep" : current.after === "keep" ? "move" : current.after })); }}>
                     <option value="s3">{m.kindS3}</option>
                     <option value="webdav">WebDAV (Nextcloud, ownCloud, …)</option>
@@ -353,7 +353,7 @@ export default function SourcesPanel({ owner, notice }: { owner: boolean; notice
                 ) : isCloud(draft.kind) ? (
                   <p className="source-note">{m.cloudNoteStart} <strong>{m.connectAccount}</strong>{m.cloudNoteEnd(cloudLabels[draft.kind], draft.kind)}</p>
                 ) : draft.kind === "folder" && !editing?.builtin ? (
-                  <p className="source-note">{m.folderNoteStart} <code>RIPIANO_SOURCES_PATH</code>{m.folderNoteEnd}</p>
+                  <p className="source-note">{m.folderNoteStart} <code>KAIROS_SOURCES_PATH</code>{m.folderNoteEnd}</p>
                 ) : draft.kind === "folder" ? (
                   null
                 ) : draft.kind === "webdav" ? (

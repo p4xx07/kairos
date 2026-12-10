@@ -1,6 +1,6 @@
 export type ThemePreference = "system" | "light" | "dark" | "amoled";
 
-const key = "ripiano.theme";
+const key = "kairos.theme";
 const colors = { light: "#173b30", dark: "#14251b", amoled: "#000000" } as const;
 const valid = new Set<ThemePreference>(["system", "light", "dark", "amoled"]);
 
@@ -24,7 +24,7 @@ export function applyTheme(preference: ThemePreference) {
   // Italian interfaces install with the Italian name and description (see i18n.ts, which swaps this on a language change).
   const italian = document.documentElement.lang === "it" ? "-it" : "";
   if (manifest) manifest.href = resolved === "light" ? `/manifest${italian}.webmanifest` : `/manifest-${resolved}${italian}.webmanifest`;
-  window.RipianoAndroid?.postMessage(`theme:${resolved}`);
+  window.KairosAndroid?.postMessage(`theme:${resolved}`);
 }
 
 export function saveThemePreference(preference: ThemePreference) {

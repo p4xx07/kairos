@@ -11,7 +11,7 @@ export type LanguagePreference = "system" | Language;
 type Message = string | ((...args: never[]) => string);
 export type Messages<E extends Record<string, Message>> = { en: E; it: { [K in keyof E]: E[K] } };
 
-const key = "ripiano.language";
+const key = "kairos.language";
 const listeners = new Set<() => void>();
 
 export function readLanguagePreference(): LanguagePreference {

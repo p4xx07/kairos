@@ -73,7 +73,7 @@ import PhysicalPanel from "./PhysicalPanel";
 import TagPanel from "./TagPanel";
 import SavedSearchBar from "./SavedSearchBar";
 import TrashPanel from "./TrashPanel";
-import { Button, Field, Modal, Segmented, type SegmentedOption, tooShortMessage } from "./ui";
+import { Button, Field, KairosMark, Modal, Segmented, type SegmentedOption, tooShortMessage } from "./ui";
 import { applyTheme, readThemePreference, saveThemePreference, ThemePreference } from "./theme";
 import { setLanguagePreference, useLanguagePreference, useMessages, type LanguagePreference } from "./i18n";
 import appMessages from "./locales/App";
@@ -187,7 +187,7 @@ function PaperCopySummary({ copies }: { copies: Document["physical_copies"] }) {
 
 declare global {
   interface Window {
-    RipianoAndroid?: { postMessage(message: string): void };
+    KairosAndroid?: { postMessage(message: string): void };
   }
 }
 
@@ -268,9 +268,9 @@ function AuthScreen({
     <main className="auth-shell">
       <div className="auth-brand">
         <span className="brand-mark">
-          <FolderOpen size={23} strokeWidth={2.1} />
+          <KairosMark size={24} />
         </span>
-        <span>ripiano</span>
+        <span>Kairos</span>
       </div>
       <div className="auth-card">
         <div className="eyebrow">
@@ -644,7 +644,7 @@ const OWNER_VIEWS: View[] = ["people", "backups"];
 const DOCUMENT_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** "Sign in with the browser" from the Android app (D16): /?next=/api/app-auth/authorize?… returns there after sign-in.
- * Only that Ripiano page is accepted, so the address can never send someone elsewhere. */
+ * Only that Kairos page is accepted, so the address can never send someone elsewhere. */
 function appAuthorizeReturn(search: string): string | null {
   const next = new URLSearchParams(search).get("next") ?? "";
   return next.startsWith("/api/app-auth/authorize?") && !/[\\\s]/.test(next) ? next : null;
@@ -655,7 +655,7 @@ function viewFromPath(pathname: string): View | null {
   return (Object.keys(VIEW_PATHS) as View[]).find((view) => VIEW_PATHS[view] === path) ?? null;
 }
 
-const KEPT_DRAFT_KEY = "ripiano.keptDraft";
+const KEPT_DRAFT_KEY = "kairos.keptDraft";
 
 /**
  * `owner` is a fingerprint of the person's username, so the name itself is not left readable in storage. `username`
@@ -689,7 +689,7 @@ function readKeptDrafts(): KeptDraft[] {
 
 /** A fingerprint of a username for matching a kept draft to its person without storing the name. */
 async function draftOwner(username: string): Promise<string> {
-  const text = `ripiano.keptDraft:${username}`;
+  const text = `kairos.keptDraft:${username}`;
   try {
     if (window.crypto?.subtle) {
       const digest = await window.crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
@@ -722,7 +722,7 @@ const GO_TO_VIEWS: Record<string, View> = {
 
 // The last person signed in on this device (username only, never a secret), so a reload while
 // offline can say whose queued uploads are waiting instead of showing a bare connection error.
-const LAST_USER_KEY = "ripiano.lastSignedIn";
+const LAST_USER_KEY = "kairos.lastSignedIn";
 function rememberSignedIn(username: string | null) {
   try {
     if (username) localStorage.setItem(LAST_USER_KEY, username);
@@ -759,7 +759,7 @@ function App() {
   const [counts, setCounts] = useState({ total: 0, ready: 0, waiting: 0 });
   // False until a list has loaded (or after a failed search): the counts then show a dash, never "0".
   const [countsKnown, setCountsKnown] = useState(false);
-  // Set when Ripiano cannot be reached: the last loaded list stays on screen, marked as stale.
+  // Set when Kairos cannot be reached: the last loaded list stays on screen, marked as stale.
   const [staleSince, setStaleSince] = useState<Date | null>(null);
   const [nextCursor, setNextCursor] = useState<string | null>(null);
   const [semanticAvailable, setSemanticAvailable] = useState(false);
@@ -813,7 +813,7 @@ function App() {
   const signedInAs = useRef<string | null>(null);
   const [confirmSignOut, setConfirmSignOut] = useState(false);
   const [signOutCount, setSignOutCount] = useState(0);
-  const [nativeScanner] = useState(() => Boolean(window.RipianoAndroid));
+  const [nativeScanner] = useState(() => Boolean(window.KairosAndroid));
   const [dropActive, setDropActive] = useState(false);
   const [showAdd, setShowAdd] = useState(false);
   const [showShortcuts, setShowShortcuts] = useState(false);
@@ -856,7 +856,7 @@ function App() {
   });
   const [view, setView] = useState<View>(() =>
     initialSticker || initialLocation ? "physical" : initialMailNotice ? "integrations" : initialSourceNotice ? "sources"
-      : window.location.pathname === "/" && !window.location.search ? (() => { try { return localStorage.getItem("ripiano.dashboardHome") === "1" ? "overview" : "documents"; } catch { return "documents"; } })()
+      : window.location.pathname === "/" && !window.location.search ? (() => { try { return localStorage.getItem("kairos.dashboardHome") === "1" ? "overview" : "documents"; } catch { return "documents"; } })()
       : viewFromPath(window.location.pathname) ?? "documents");
   const [selectedDocument, setSelectedDocument] = useState<Document | null>(
     null,
@@ -926,9 +926,9 @@ function App() {
       historyReady.current = true;
       return;
     }
-    const state = (window.history.state ?? {}) as { ripianoDialog?: boolean };
+    const state = (window.history.state ?? {}) as { kairosDialog?: boolean };
     // Closing a dialog this app opened: step back, so the entry is not left behind for Back.
-    if (historyReady.current && !documentId && currentDocument && currentView === view && state.ripianoDialog) {
+    if (historyReady.current && !documentId && currentDocument && currentView === view && state.kairosDialog) {
       awaitingBack.current = true;
       window.history.back();
       return;
@@ -942,10 +942,10 @@ function App() {
     if (documentId) url.searchParams.set("document", documentId);
     else url.searchParams.delete("document");
     const replace = !historyReady.current || replaceNextUrl.current || currentDocument !== null;
-    const dialog = documentId ? (currentDocument ? Boolean(state.ripianoDialog) : true) : false;
+    const dialog = documentId ? (currentDocument ? Boolean(state.kairosDialog) : true) : false;
     const address = `${url.pathname}${url.search}`;
-    if (replace) window.history.replaceState({ ripianoDialog: dialog }, "", address);
-    else window.history.pushState({ ripianoDialog: dialog }, "", address);
+    if (replace) window.history.replaceState({ kairosDialog: dialog }, "", address);
+    else window.history.pushState({ kairosDialog: dialog }, "", address);
     historyReady.current = true;
     replaceNextUrl.current = false;
   }, [view, selectedDocument, historyTick]);
@@ -1021,7 +1021,7 @@ function App() {
     focusHeadingOnView.current = true;
     setView(target);
   }
-  // Right after signing in, and when Ripiano opens from a sticker QR address, nothing on the page has focus yet:
+  // Right after signing in, and when Kairos opens from a sticker QR address, nothing on the page has focus yet:
   // put it on the screen's heading (round-7 judge 2 L2). A plain first load is left alone.
   const focusHeadingAfterSignIn = useRef(Boolean(initialSticker || initialLocation));
   useEffect(() => {
@@ -1524,7 +1524,7 @@ function App() {
     }
   }, [filters, sort, l]);
 
-  // Opening Ripiano without a connection (or while the server restarts) shows an offline screen
+  // Opening Kairos without a connection (or while the server restarts) shows an offline screen
   // that keeps trying, with the files still waiting on this device, rather than a sign-in form.
   const [offline, setOffline] = useState<{ username: string | null; waiting: number } | null>(null);
   const checkSession = useCallback(async () => {
@@ -1556,7 +1556,7 @@ function App() {
   useEffect(() => { void checkSession(); }, [checkSession]);
   const isOffline = offline !== null;
   // Whether the device itself has a connection, kept up to date (independent review L6), so the screen below can say
-  // "You're offline" or "Ripiano can't be reached" correctly even when the connection changes while it is shown.
+  // "You're offline" or "Kairos can't be reached" correctly even when the connection changes while it is shown.
   const [deviceOffline, setDeviceOffline] = useState(() => typeof navigator !== "undefined" && navigator.onLine === false);
   useEffect(() => {
     const update = () => setDeviceOffline(navigator.onLine === false);
@@ -1702,7 +1702,7 @@ function App() {
   }), [m]);
 
   useEffect(() => {
-    if (session?.authenticated) window.RipianoAndroid?.postMessage("retry");
+    if (session?.authenticated) window.KairosAndroid?.postMessage("retry");
   }, [session?.authenticated]);
 
   // Signed in (or already signed in) on the way to letting a phone in: go back to that page.
@@ -1772,8 +1772,8 @@ function App() {
       }
       if (detail.status !== "uploading") setUploading(false);
     }
-    window.addEventListener("ripiano-native-upload", onNativeUpload);
-    return () => window.removeEventListener("ripiano-native-upload", onNativeUpload);
+    window.addEventListener("kairos-native-upload", onNativeUpload);
+    return () => window.removeEventListener("kairos-native-upload", onNativeUpload);
   }, [query, loadDocuments, l]);
 
   useEffect(() => {
@@ -1868,7 +1868,7 @@ function App() {
         form.append("document", new File([item.blob], item.name, { type: item.type }));
         if (signedInAs.current !== owner) break; // someone else signed in meanwhile: never send into their account
         try {
-          const created = await request<Document>("/api/documents", { method: "POST", body: form, headers: { "X-Ripiano-Scan-ID": item.scanId ?? uploadQueue.newScanId(), "X-Ripiano-Client": "web" } });
+          const created = await request<Document>("/api/documents", { method: "POST", body: form, headers: { "X-Kairos-Scan-ID": item.scanId ?? uploadQueue.newScanId(), "X-Kairos-Client": "web" } });
           sent += 1;
           if (created?.id) sentIds.push(created.id);
           await uploadQueue.forget(item.id);
@@ -1939,7 +1939,7 @@ function App() {
       const giveUp = window.setTimeout(() => controller.abort(), 4000);
       let reachable = false;
       try {
-        // Any answer from Ripiano itself counts, also a 503 in JSON (a dependency is down; uploads still arrive).
+        // Any answer from Kairos itself counts, also a 503 in JSON (a dependency is down; uploads still arrive).
         // Only the web container's own gateway errors (502, 504, or a 503 page) mean the server cannot be reached.
         const response = await fetch("/livez", { cache: "no-store", signal: controller.signal });
         reachable = response.status < 500 || (response.status === 503 && (response.headers.get("content-type") ?? "").includes("json"));
@@ -1955,7 +1955,7 @@ function App() {
   }, [uploading]);
 
   // Leaving or reloading while a file is being sent asks first (round-10 judge 1 H2). The file is already kept on
-  // this device, so leaving anyway does not lose it: it is sent the next time Ripiano is open here.
+  // this device, so leaving anyway does not lose it: it is sent the next time Kairos is open here.
   useEffect(() => {
     if (!uploading) return;
     const warn = (event: BeforeUnloadEvent) => { event.preventDefault(); event.returnValue = ""; };
@@ -2014,7 +2014,7 @@ function App() {
           const created = await request<Document>("/api/documents", {
             method: "POST",
             body: form,
-            headers: { "X-Ripiano-Scan-ID": scanId, "X-Ripiano-Client": "web" },
+            headers: { "X-Kairos-Scan-ID": scanId, "X-Kairos-Client": "web" },
           });
           await settle(true);
           added.push(created.id);
@@ -2033,7 +2033,7 @@ function App() {
       // The banner, the retry and the list belong to whoever is signed in now; this upload was the chooser's.
       const stillOwner = (signedInAs.current ?? "") === owner;
       const waitingNow = stillOwner ? await refreshWaiting() : 0;
-      // A file just kept because Ripiano could not be reached: try it again in a few seconds.
+      // A file just kept because Kairos could not be reached: try it again in a few seconds.
       if (waitingNow > 0 && !sendingWaiting.current && waitingRetryTimer.current === null) {
         waitingAttempt.current = 0;
         scheduleWaitingRetry();
@@ -2065,14 +2065,14 @@ function App() {
   }
 
   function scan() {
-    if (!window.RipianoAndroid) {
+    if (!window.KairosAndroid) {
       cameraRef.current?.click();
       return;
     }
     setShowAdd(false);
     setUploading(true);
     setError("");
-    window.RipianoAndroid.postMessage("scan");
+    window.KairosAndroid.postMessage("scan");
   }
 
   /** With files still waiting on this device, ask first: keep them for the next sign-in here, or discard them. */
@@ -2282,9 +2282,9 @@ function App() {
         inert={narrowLayout && !menuOpen} aria-hidden={narrowLayout && !menuOpen ? true : undefined}>
         <div className="sidebar-brand">
           <span className="brand-mark">
-            <FolderOpen size={22} strokeWidth={2.1} />
+            <KairosMark size={24} />
           </span>
-          <span>ripiano</span>
+          <span>Kairos</span>
           <button className="sidebar-close" aria-label={m.dismissNavigation} onClick={closeMenu}>
             <X size={19} />
           </button>
@@ -2724,7 +2724,7 @@ function App() {
                     <div className="bulk-filing">
                       <p>{l.exportIntro}</p>
                       {selectedIds.length > 20 && <p className="inline-error">{l.exportTooMany}</p>}
-                      {selectedIds.length > 0 && selectedIds.length <= 20 && !bulkBusy && <a className="button button-secondary" href={`/api/documents/export?${new URLSearchParams(selectedIds.map((id) => ["document_ids", id]))}`} download="ripiano-documents.zip"><ArrowDownToLine size={16} /> {l.downloadCount(selectedIds.length)}</a>}
+                      {selectedIds.length > 0 && selectedIds.length <= 20 && !bulkBusy && <a className="button button-secondary" href={`/api/documents/export?${new URLSearchParams(selectedIds.map((id) => ["document_ids", id]))}`} download="kairos-documents.zip"><ArrowDownToLine size={16} /> {l.downloadCount(selectedIds.length)}</a>}
                     </div>
                   </details>
                   <details className="bulk-filing-details" open={confirmBulkTrash} onToggle={(event) => setConfirmBulkTrash(event.currentTarget.open)}>

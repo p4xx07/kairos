@@ -2,8 +2,8 @@ import { expect, test } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 
-const username = process.env.RIPIANO_E2E_BROWSE_USERNAME;
-const password = process.env.RIPIANO_E2E_BROWSE_PASSWORD;
+const username = process.env.KAIROS_E2E_BROWSE_USERNAME;
+const password = process.env.KAIROS_E2E_BROWSE_PASSWORD;
 const fixture = path.resolve(process.cwd(), "e2e/fixtures/judge.png");
 
 test("build a readable NAS copy from the Backups screen", async ({ page }, testInfo) => {

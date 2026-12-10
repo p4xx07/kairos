@@ -2,12 +2,12 @@ import { expect, test } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 
-const username = process.env.RIPIANO_E2E_USERNAME;
-const password = process.env.RIPIANO_E2E_PASSWORD;
+const username = process.env.KAIROS_E2E_USERNAME;
+const password = process.env.KAIROS_E2E_PASSWORD;
 const fixture = path.resolve(process.cwd(), "e2e/fixtures/judge.png");
 
 test("a document can be downloaded as a portable ZIP", async ({ page }, testInfo) => {
-  test.skip(!username || !password, "Set RIPIANO_E2E_USERNAME and RIPIANO_E2E_PASSWORD");
+  test.skip(!username || !password, "Set KAIROS_E2E_USERNAME and KAIROS_E2E_PASSWORD");
   await page.goto("/");
   await page.getByLabel("Username").fill(username!);
   await page.getByLabel("Password").fill(password!);
@@ -31,7 +31,7 @@ test("a document can be downloaded as a portable ZIP", async ({ page }, testInfo
   const downloadPromise = page.waitForEvent("download");
   await files.getByRole("link", { name: "Export document ZIP" }).click();
   const download = await downloadPromise;
-  expect(download.suggestedFilename()).toMatch(/^ripiano-[0-9a-f-]+\.zip$/);
+  expect(download.suggestedFilename()).toMatch(/^kairos-[0-9a-f-]+\.zip$/);
   expect(await download.failure()).toBeNull();
   await files.screenshot({ path: testInfo.outputPath("export-action.png") });
 });

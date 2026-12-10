@@ -2,8 +2,8 @@ import { expect, test } from "@playwright/test";
 import { createHmac } from "node:crypto";
 
 // Uses its own disposable account, because it turns two-step sign-in on and off.
-const username = process.env.RIPIANO_E2E_2FA_USERNAME;
-const password = process.env.RIPIANO_E2E_2FA_PASSWORD;
+const username = process.env.KAIROS_E2E_2FA_USERNAME;
+const password = process.env.KAIROS_E2E_2FA_PASSWORD;
 
 function totp(secret: string, offset = 0) {
   const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
@@ -18,7 +18,7 @@ function totp(secret: string, offset = 0) {
 }
 
 test("two-step sign-in can be turned on, used with a recovery code, and turned off", async ({ page }, testInfo) => {
-  test.skip(!username || !password, "Set RIPIANO_E2E_2FA_USERNAME and RIPIANO_E2E_2FA_PASSWORD");
+  test.skip(!username || !password, "Set KAIROS_E2E_2FA_USERNAME and KAIROS_E2E_2FA_PASSWORD");
   test.skip(testInfo.project.name !== "desktop", "One account is shared, so this runs once");
   async function signIn(code?: string) {
     await page.getByLabel("Username").fill(username!);

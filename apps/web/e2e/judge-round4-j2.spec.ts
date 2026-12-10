@@ -4,8 +4,8 @@ import path from "node:path";
 
 // Round-4 judge 2 regressions: Trash focus and Undo (M1), phone drawer focus containment (M2), damaged
 // file message (M3), offline reload screen (M4), and the quick Low items (L1, L2, L3, L6).
-const username = process.env.RIPIANO_E2E_USERNAME;
-const password = process.env.RIPIANO_E2E_PASSWORD;
+const username = process.env.KAIROS_E2E_USERNAME;
+const password = process.env.KAIROS_E2E_PASSWORD;
 const image = readFileSync(path.resolve(process.cwd(), "e2e/fixtures/judge.png"));
 
 test.use({ serviceWorkers: "block" });
@@ -36,7 +36,7 @@ async function uploadReady(page: Page, name: string) {
 }
 
 test("moving a document to Trash keeps focus, announces it, and Undo puts it back", async ({ page }, testInfo) => {
-  test.skip(!username || !password, "Set RIPIANO_E2E_USERNAME and RIPIANO_E2E_PASSWORD");
+  test.skip(!username || !password, "Set KAIROS_E2E_USERNAME and KAIROS_E2E_PASSWORD");
   await signIn(page);
   const name = `r4-trash-${Date.now()}-${testInfo.project.name}`;
   await uploadReady(page, name);
@@ -81,7 +81,7 @@ test("the open phone menu keeps Tab inside the drawer and makes the page behind 
 });
 
 test("a damaged file named like a PDF is reported as damaged, not as the wrong type", async ({ page }) => {
-  test.skip(!username || !password, "Set RIPIANO_E2E_USERNAME and RIPIANO_E2E_PASSWORD");
+  test.skip(!username || !password, "Set KAIROS_E2E_USERNAME and KAIROS_E2E_PASSWORD");
   await signIn(page);
   const add = page.getByRole("button", { name: "Add document", exact: true });
   if (await add.isVisible()) await add.click();
@@ -95,12 +95,12 @@ test("a damaged file named like a PDF is reported as damaged, not as the wrong t
 });
 
 test("reloading while offline shows who is signed in and the files waiting, then reconnects", async ({ page }) => {
-  test.skip(!username || !password, "Set RIPIANO_E2E_USERNAME and RIPIANO_E2E_PASSWORD");
+  test.skip(!username || !password, "Set KAIROS_E2E_USERNAME and KAIROS_E2E_PASSWORD");
   await signIn(page);
   // Only the username is remembered on the device, never a secret.
-  expect(await page.evaluate(() => localStorage.getItem("ripiano.lastSignedIn"))).toBe(username);
+  expect(await page.evaluate(() => localStorage.getItem("kairos.lastSignedIn"))).toBe(username);
   await page.evaluate(([owner]) => new Promise<void>((resolve, reject) => {
-    const open = indexedDB.open("ripiano-uploads", 1);
+    const open = indexedDB.open("kairos-uploads", 1);
     open.onsuccess = () => {
       const tx = open.result.transaction("pending", "readwrite");
       tx.objectStore("pending").put({ id: "r4-offline-probe", owner, name: "r4-probe.png", type: "image/png", blob: new Blob(["x"]), addedAt: Date.now() });
@@ -108,17 +108,17 @@ test("reloading while offline shows who is signed in and the files waiting, then
       tx.onerror = () => reject(tx.error);
     };
   }), [username!]);
-  // The app shell still loads (as from the installed PWA's cache); Ripiano itself cannot be reached.
+  // The app shell still loads (as from the installed PWA's cache); Kairos itself cannot be reached.
   await page.route("**/api/**", (route) => route.abort("internetdisconnected"));
   await page.reload().catch(() => undefined);
   // The device is online; only the server is unreachable, so it is not called "offline" (round-11 judge 3 L2).
-  await expect(page.getByRole("heading", { name: "Ripiano can't be reached" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Kairos can't be reached" })).toBeVisible();
   await expect(page.getByText(`Last signed in on this device as ${username}.`)).toBeVisible();
   await expect(page.getByText("1 file is waiting on this device")).toBeVisible();
   await expect(page.getByLabel("Password")).toHaveCount(0); // not shown as signed out
   // Remove the probe before reconnecting so it is never sent.
   await page.evaluate(() => new Promise<void>((resolve) => {
-    const open = indexedDB.open("ripiano-uploads", 1);
+    const open = indexedDB.open("kairos-uploads", 1);
     open.onsuccess = () => {
       const tx = open.result.transaction("pending", "readwrite");
       tx.objectStore("pending").delete("r4-offline-probe");
@@ -136,7 +136,7 @@ test("Agents, Paper archive and Backups fit 320px in Italian; agent choices are 
   await page.route("**/api/backups", (route) => route.request().method() === "GET"
     ? route.fulfill({ json: { schedule: "10:00", runs: [] } })
     : route.fallback());
-  await page.evaluate(() => localStorage.setItem("ripiano.language", "it"));
+  await page.evaluate(() => localStorage.setItem("kairos.language", "it"));
   await page.setViewportSize({ width: 320, height: 640 });
   for (const route of ["/agents", "/paper", "/backups"]) {
     await page.goto(route);
@@ -154,7 +154,7 @@ test("Agents, Paper archive and Backups fit 320px in Italian; agent choices are 
 });
 
 test("the ASN field is named briefly and described by its hint", async ({ page }, testInfo) => {
-  test.skip(!username || !password, "Set RIPIANO_E2E_USERNAME and RIPIANO_E2E_PASSWORD");
+  test.skip(!username || !password, "Set KAIROS_E2E_USERNAME and KAIROS_E2E_PASSWORD");
   await signIn(page);
   const name = `r4-asn-${Date.now()}-${testInfo.project.name}`;
   await uploadReady(page, name);

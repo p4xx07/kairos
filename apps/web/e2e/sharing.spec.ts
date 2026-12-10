@@ -2,12 +2,12 @@ import { expect, request as httpRequest, test } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 
-const username = process.env.RIPIANO_E2E_USERNAME;
-const password = process.env.RIPIANO_E2E_PASSWORD;
+const username = process.env.KAIROS_E2E_USERNAME;
+const password = process.env.KAIROS_E2E_PASSWORD;
 const fixture = path.resolve(process.cwd(), "e2e/fixtures/judge.png");
 
 test("selected documents share as one revocable link, and a document can be emailed", async ({ page, baseURL }, testInfo) => {
-  test.skip(!username || !password, "Set RIPIANO_E2E_USERNAME and RIPIANO_E2E_PASSWORD");
+  test.skip(!username || !password, "Set KAIROS_E2E_USERNAME and KAIROS_E2E_PASSWORD");
   test.setTimeout(150000);
   await page.goto("/");
   await page.getByLabel("Username").fill(username!);
@@ -52,8 +52,8 @@ test("selected documents share as one revocable link, and a document can be emai
   const dialog = page.getByRole("dialog").filter({ hasText: "Keep it in place." });
   await dialog.getByRole("button", { name: "Write an email" }).click();
   const form = dialog.getByRole("form", { name: "Email this document" });
-  await form.getByLabel(/^To/).fill(`friend-${prefix}@ripiano.test`);
+  await form.getByLabel(/^To/).fill(`friend-${prefix}@kairos.test`);
   await form.getByLabel(/Message/).fill("Here is the scan.");
   await form.getByRole("button", { name: "Send email" }).click();
-  await expect(dialog.locator(".email-sends")).toContainText(`Sent to friend-${prefix}@ripiano.test`, { timeout: 30000 });
+  await expect(dialog.locator(".email-sends")).toContainText(`Sent to friend-${prefix}@kairos.test`, { timeout: 30000 });
 });

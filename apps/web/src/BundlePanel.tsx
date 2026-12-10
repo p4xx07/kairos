@@ -17,7 +17,7 @@ export default function BundlePanel({ selectedIds }: { selectedIds: string[] }) 
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
-  // Bundles Ripiano revoked by itself that would otherwise still be live (only until their expiry date).
+  // Bundles Kairos revoked by itself that would otherwise still be live (only until their expiry date).
   const revokedBundles = (bundles ?? []).filter((item) => item.revoked_at && item.revoked_reason && Date.parse(item.expires_at) > Date.now()).slice(0, 10);
   // A link belongs to the selection it was made for.
   useEffect(() => { setUrl(""); setCopied(false); }, [selectedIds.join(",")]);
@@ -104,7 +104,7 @@ export default function BundlePanel({ selectedIds }: { selectedIds: string[] }) 
             ))}
           </ul>
         )}
-        {/* Links Ripiano ended by itself say why, so the owner can decide again (round-8 judge 3 L4, D9). */}
+        {/* Links Kairos ended by itself say why, so the owner can decide again (round-8 judge 3 L4, D9). */}
         {revokedBundles.length > 0 && (
           <ul className="bundle-list bundle-revoked">
             {revokedBundles.map((item) => (

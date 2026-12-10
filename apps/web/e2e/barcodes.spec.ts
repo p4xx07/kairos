@@ -2,8 +2,8 @@ import { expect, Page, test } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 
-const username = process.env.RIPIANO_E2E_USERNAME;
-const password = process.env.RIPIANO_E2E_PASSWORD;
+const username = process.env.KAIROS_E2E_USERNAME;
+const password = process.env.KAIROS_E2E_PASSWORD;
 const asnFor = { desktop: 900001, mobile: 900002 } as Record<string, number>;
 
 
@@ -22,7 +22,7 @@ async function freeAsn(page: Page, asn: number) {
 }
 
 test("a separator sheet splits a scan and an ASN barcode numbers the part", async ({ page }, testInfo) => {
-  test.skip(!username || !password, "Set RIPIANO_E2E_USERNAME and RIPIANO_E2E_PASSWORD");
+  test.skip(!username || !password, "Set KAIROS_E2E_USERNAME and KAIROS_E2E_PASSWORD");
   test.setTimeout(240000);
   const asn = asnFor[testInfo.project.name];
   const original = readFileSync(path.resolve(process.cwd(), `e2e/fixtures/barcode-batch-${testInfo.project.name}.pdf`));
@@ -68,7 +68,7 @@ test("a separator sheet splits a scan and an ASN barcode numbers the part", asyn
 });
 
 test("ASN barcodes start separate documents without separator sheets", async ({ page }, testInfo) => {
-  test.skip(!username || !password, "Set RIPIANO_E2E_USERNAME and RIPIANO_E2E_PASSWORD");
+  test.skip(!username || !password, "Set KAIROS_E2E_USERNAME and KAIROS_E2E_PASSWORD");
   test.setTimeout(240000);
   const [firstAsn, secondAsn] = testInfo.project.name === "mobile" ? [900021, 900022] : [900011, 900012];
   const original = readFileSync(path.resolve(process.cwd(), `e2e/fixtures/asn-batch-${testInfo.project.name}.pdf`));

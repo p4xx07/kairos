@@ -1,13 +1,13 @@
 import { expect, test } from "@playwright/test";
 
-const username = process.env.RIPIANO_E2E_USERNAME;
-const password = process.env.RIPIANO_E2E_PASSWORD;
+const username = process.env.KAIROS_E2E_USERNAME;
+const password = process.env.KAIROS_E2E_PASSWORD;
 
 test("an Italian device starts in Italian; English can still be chosen and is remembered", async ({ browser }) => {
   const context = await browser.newContext({ locale: "it-IT" });
   try {
     const page = await context.newPage();
-    await page.goto(process.env.RIPIANO_E2E_ORIGIN ?? "http://localhost:8080");
+    await page.goto(process.env.KAIROS_E2E_ORIGIN ?? "http://localhost:8080");
     await expect(page.locator("html")).toHaveAttribute("lang", "it");
     await expect(page.getByRole("radiogroup", { name: "Lingua" }).getByRole("radio", { name: "Lingua del dispositivo", exact: true })).toBeChecked();
     await expect(page.getByRole("heading", { name: "Ti diamo il bentornato." })).toBeVisible();
@@ -27,7 +27,7 @@ test("an English device starts in English", async ({ browser }) => {
   const context = await browser.newContext({ locale: "en-GB" });
   try {
     const page = await context.newPage();
-    await page.goto(process.env.RIPIANO_E2E_ORIGIN ?? "http://localhost:8080");
+    await page.goto(process.env.KAIROS_E2E_ORIGIN ?? "http://localhost:8080");
     await expect(page.locator("html")).toHaveAttribute("lang", "en");
     await expect(page.getByRole("heading", { name: "Welcome back." })).toBeVisible();
   } finally {
@@ -36,7 +36,7 @@ test("an English device starts in English", async ({ browser }) => {
 });
 
 test("the interface switches to Italian and back, and remembers the choice", async ({ page }, testInfo) => {
-  test.skip(!username || !password, "Set RIPIANO_E2E_USERNAME and RIPIANO_E2E_PASSWORD");
+  test.skip(!username || !password, "Set KAIROS_E2E_USERNAME and KAIROS_E2E_PASSWORD");
   await page.goto("/");
   await page.getByRole("radiogroup", { name: "Language" }).getByRole("radio", { name: "Italiano", exact: true }).check();
   await expect(page.getByRole("heading", { name: "Ti diamo il bentornato." })).toBeVisible();

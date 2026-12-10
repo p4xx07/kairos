@@ -67,7 +67,7 @@ export default function PhysicalPanel({
   const [editParent, setEditParent] = useState("");
   const editButtons = useRef(new Map<string, HTMLButtonElement>());
   // Reading the sticker's QR with the camera where the browser can (round-8 judge 1 M3); elsewhere the intro
-  // says to type the code or open the QR with the phone's camera app, which opens Ripiano on the sticker.
+  // says to type the code or open the QR with the phone's camera app, which opens Kairos on the sticker.
   const cameraQr = useCameraQrSupport();
   const [scanning, setScanning] = useState(false);
   // Moving or marking the copy found by its sticker, right on the result card (round-11 judge 3 M2, judge 2 M3).

@@ -1,14 +1,14 @@
 import { expect, test } from "@playwright/test";
 
-const username = process.env.RIPIANO_E2E_USERNAME;
-const password = process.env.RIPIANO_E2E_PASSWORD;
+const username = process.env.KAIROS_E2E_USERNAME;
+const password = process.env.KAIROS_E2E_PASSWORD;
 
 test("create a limited agent and revoke its access", async ({
   page,
 }, testInfo) => {
   test.skip(
     !username || !password,
-    "Set RIPIANO_E2E_USERNAME and RIPIANO_E2E_PASSWORD",
+    "Set KAIROS_E2E_USERNAME and KAIROS_E2E_PASSWORD",
   );
   await page.goto("/");
   await page.getByLabel("Username").fill(username!);
@@ -33,7 +33,7 @@ test("create a limited agent and revoke its access", async ({
   await page.getByRole("button", { name: "Create agent token" }).click();
   await expect(page.getByText("Copy this token now")).toBeVisible();
   const token = await page.getByLabel("New agent token").inputValue();
-  expect(token).toMatch(/^rpa_/);
+  expect(token).toMatch(/^kaia_/);
   const card = page.locator(".agent-card").filter({ hasText: name });
   await expect(card).toContainText("Find document titles and tags");
   await expect(card).toContainText("Set sender and document type");

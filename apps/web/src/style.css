@@ -1,5 +1,5 @@
 :root {
-  /* Ripiano's warm paper and olive green system. Keep semantic roles here. */
+  /* Kairos's warm paper and olive green system. Keep semantic roles here. */
   --color-canvas: #f8f7f2;
   --color-surface: #fff;
   --color-surface-warm: #fbfaf6;
@@ -11,6 +11,8 @@
   --color-border: #e5ebe2;
   --color-border-soft: #eef0ea;
   --color-sidebar: #173b30;
+  --color-brand-wing: #ffba45;
+  --color-brand-wing-on-canvas: #a86400;
   --color-sidebar-active: #315748;
   --color-sidebar-text: #e8f0e9;
   --color-sidebar-muted: #a9c2af;
@@ -101,6 +103,7 @@
   --color-border: #3b5240;
   --color-border-soft: #314638;
   --color-sidebar: #14251b;
+  --color-brand-wing-on-canvas: #ffba45;
   --color-sidebar-active: #34523b;
   --color-sidebar-text: #eef5ec;
   --color-sidebar-muted: #b7cdb8;
@@ -257,15 +260,18 @@ button:disabled {
 .sidebar-close {
   display: none;
 }
+/* The Kairos wing, without a background: warm gold on the dark sidebar, and a deeper amber on the light
+   sign-in page so it keeps at least 3:1 contrast (4.4:1 on the paper canvas). */
 .brand-mark {
   width: 35px;
   height: 35px;
-  border-radius: var(--radius-medium);
   display: flex;
   align-items: center;
   justify-content: center;
-  background: var(--color-primary-soft);
-  color: var(--color-heading);
+  color: var(--color-brand-wing-on-canvas);
+}
+.sidebar-brand .brand-mark {
+  color: var(--color-brand-wing);
 }
 .sidebar-label {
   font-size: var(--type-caption);
@@ -5518,7 +5524,7 @@ button:disabled {
   outline: 3px solid var(--color-focus-halo);
 }
 
-/* Links Ripiano revoked by itself (password change, account turned off) say why. */
+/* Links Kairos revoked by itself (password change, account turned off) say why. */
 .bundle-revoked li {
   color: var(--color-muted);
 }

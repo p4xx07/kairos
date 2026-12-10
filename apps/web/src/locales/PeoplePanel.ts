@@ -1,6 +1,6 @@
 import { defineMessages } from "../i18n";
 
-/** People and groups on this Ripiano (archive owner only). */
+/** People and groups on this Kairos (archive owner only). */
 export default defineMessages({
   loadError: "Could not load people",
   saveError: "Could not save",
