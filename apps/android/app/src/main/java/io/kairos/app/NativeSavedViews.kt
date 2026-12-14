@@ -121,7 +121,7 @@ internal fun NativeSavedView.toLibrary(currentSort: String = ""): NativeSavedVie
 /** The first few documents of a dashboard collection, with every stored filter it can use. */
 internal fun nativeCollectionPath(view: NativeSavedView): String {
     val applied = view.toLibrary("newest")
-    return nativeListPath("documents", applied.search, "", applied.filters)
+    return nativeListPath("documents", applied.search, "", applied.filters) + "&preview=collection"
 }
 
 /** Body for "Save current filters as a view", or null when the name or filters are not valid. Sort is not stored. */

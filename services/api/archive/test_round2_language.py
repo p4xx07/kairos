@@ -241,3 +241,33 @@ def test_documents_older_than_the_search_index_stay_searchable_and_are_indexed_i
         assert len(titles(client, "rifiuto")) == 4
     finally:
         call_command("migrate", "archive", verbosity=0)
+
+
+@pytest.mark.django_db
+def test_short_search_prefers_filing_and_finds_words_across_fields():
+    owner, client = signed_in()
+    sender = Correspondent.objects.create(owner=owner, name="Enel Energia")
+    make(owner, "Bolletta luce", correspondent=sender, document_date="2025-02-11")
+    make(owner, "Contratto generico", "Contatti Enel e altri fornitori", document_date="2025-02-11")
+    make(owner, "Avviso MAV", "Scadenza bonifico")
+    make(owner, "Informazioni", "altre modalità di pagamento MAV")
+    assert titles(client, "enel")[0] == "Bolletta luce"
+    assert titles(client, "mav")[0] == "Avviso MAV"
+    assert titles(client, "enel luce") == ["Bolletta luce"]
+    assert titles(client, "enel 2025") == ["Bolletta luce", "Contratto generico"]
+    assert titles(client, "enel 2024") == []
+    assert titles(client, "enel", sort="newest")[0] == "Contratto generico"
+
+
+@pytest.mark.django_db
+def test_metadata_ranking_continues_across_pages():
+    owner, client = signed_in()
+    sender = Correspondent.objects.create(owner=owner, name="Enel Energia")
+    for n in range(52):
+        make(owner, str(n), correspondent=sender)
+    make(owner, "Other", "Enel")
+    first = client.get("/api/documents", {"q": "enel"}).json()
+    second = client.get("/api/documents", {"q": "enel", "cursor": first["next_cursor"]}).json()
+    rows = first["documents"] + second["documents"]
+    assert len(rows) == len({row["id"] for row in rows}) == 53
+    assert rows[-1]["title"] == "Other"

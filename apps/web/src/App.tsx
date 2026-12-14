@@ -142,6 +142,14 @@ const emptyLibraryFilters: LibraryFilters = {
   tag_id: "", copy_status: "", correspondent_id: "", document_type_id: "", date_from: "", date_to: "", custom_field_id: "", custom_value: "", custom_min: "", custom_max: "",
 };
 
+function SearchHit({ text, query }: { text: string; query: string }) {
+  // Only plain terms, never search operators or a user-supplied regular expression.
+  const words = query.trim().split(/\s+/).filter((word) => /^[\p{L}\p{N}]{2,}$/u.test(word));
+  if (!words.length) return <>{text}</>;
+  const pattern = new RegExp("(" + words.sort((a, b) => b.length - a.length).join("|") + ")", "giu");
+  return <>{text.split(pattern).map((part, i) => i % 2 ? <mark key={i}>{part}</mark> : part)}</>;
+}
+
 function TagSummary({ tags }: { tags: Document["tags"] }) {
   const m = useMessages(appMessages);
   const priority = { manual: 0, source: 1, model: 2, learned: 3, rule: 4 };
@@ -1533,6 +1541,10 @@ function App() {
     }
   }, [filters, sort, l]);
 
+  // An upload may finish after the user has already started another search.
+  const refreshCurrentLibrary = useRef(() => loadDocuments(query));
+  refreshCurrentLibrary.current = () => loadDocuments(query);
+
   // Opening Kairos without a connection (or while the server restarts) shows an offline screen
   // that keeps trying, with the files still waiting on this device, rather than a sign-in form.
   const [offline, setOffline] = useState<{ username: string | null; waiting: number } | null>(null);
@@ -1792,16 +1804,19 @@ function App() {
 
   useEffect(() => {
     if (
-      !session?.authenticated || documents.length > 50 ||
+      !session?.authenticated || view !== "documents" || documents.length > 50 ||
       (!query.trim() &&
         !documents.some(
           (doc) => doc.status === "pending" || doc.status === "processing",
         ))
     )
       return;
-    const timer = window.setInterval(() => loadDocuments(query), 5000);
+    // Do not rerun searches (including model queries) while a background tab is hidden.
+    const timer = window.setInterval(() => {
+      if (!document.hidden && !loadingMoreRef.current) void loadDocuments(query);
+    }, 5000);
     return () => window.clearInterval(timer);
-  }, [session?.authenticated, documents, query, loadDocuments]);
+  }, [session?.authenticated, view, documents, query, loadDocuments]);
 
   // While a visible document waits, read worker/queue health and interrupted jobs from the same endpoint.
   // The server flags interrupted processing after a couple of minutes and requeues it by itself.
@@ -1909,7 +1924,7 @@ function App() {
     if (sent) {
       // Announced like a direct upload: "Added n documents · Show" (round-11 judge 1 L7).
       if (sentIds.length && signedInAs.current === owner) setUploadDone({ count: sentIds.length, firstId: sentIds[0] });
-      void loadDocuments(query);
+      if (signedInAs.current === owner) void refreshCurrentLibrary.current();
     }
   }
 
@@ -1984,6 +1999,7 @@ function App() {
     setShowAdd(false);
     setView("documents");
     setQuery("");
+    setSort("");
     setFilters({ ...emptyLibraryFilters });
     setError("");
     setUploadReport(null);
@@ -2052,7 +2068,7 @@ function App() {
         waitingAttempt.current = 0;
         scheduleWaitingRetry();
       }
-      if (stillOwner) await loadDocuments("");
+      if (stillOwner) await refreshCurrentLibrary.current();
       if (failures.length) setUploadReport({ total: chosen.length, failures });
       if (added.length && stillOwner) {
         setUploadDone({ count: added.length, firstId: added[0] });
@@ -2437,10 +2453,11 @@ function App() {
             </>
           ) : view === "overview" ? (
             <OverviewPanel isOwner={Boolean(session.owner)} onNavigate={(target) => setView(target)}
-              onOpenCollection={(savedQuery, savedFilters) => { setQuery(savedQuery); setFilters(savedFilters); setNextCursor(null); setShowFilters(Object.values(savedFilters).some(Boolean)); setView("documents"); }}
+              onSearch={(text) => { setQuery(text); setSort(""); setFilters({ ...emptyLibraryFilters }); setNextCursor(null); setShowFilters(false); setView("documents"); }}
+              onOpenCollection={(savedQuery, savedFilters) => { setSort("newest"); setQuery(savedQuery); setFilters(savedFilters); setNextCursor(null); setShowFilters(Object.values(savedFilters).some(Boolean)); setView("documents"); }}
               onOpenDocument={(id) => void request<Document>(`/api/documents/${id}`).then(setSelectedDocument).catch((cause) => setError(cause.message))}
               onOpenUntagged={() => {
-              setQuery("is:untagged");
+              setSort(""); setQuery("is:untagged");
               setFilters({ ...emptyLibraryFilters });
               setNextCursor(null);
               setView("documents");
@@ -2806,14 +2823,14 @@ function App() {
                             // The J/K highlight follows focus, so it never points at a row other than the focused one.
                             onFocus={() => { if (activeRow >= 0 && activeRow !== index) setActiveRow(index); }}
                           >
-                            <span className="document-title-text">{doc.title}</span>
+                            <span className="document-title-text"><SearchHit text={doc.title} query={query} /></span>
                           </button>
                         </h3>
                         <div className="document-meta">
                           {doc.document_date ? l.dated(formatDate(doc.document_date)) : l.added(formatDate(doc.created_at))} <span>·</span>{" "}
-                          {doc.original_name}
-                          {doc.correspondent && <>{" "}<span>·</span> {l.fromSender} {doc.correspondent.name}</>}
-                          {doc.document_type && <>{" "}<span>·</span> {l.type} {doc.document_type.name}</>}
+                          <SearchHit text={doc.original_name} query={query} />
+                          {doc.correspondent && <>{" "}<span>·</span> {l.fromSender} <SearchHit text={doc.correspondent.name} query={query} /></>}
+                          {doc.document_type && <>{" "}<span>·</span> {l.type} <SearchHit text={doc.document_type.name} query={query} /></>}
                           {doc.source === "telegram" && (
                             <>
                               {" "}
@@ -2835,7 +2852,7 @@ function App() {
                         </div>
                         {doc.snippet && (
                           <p className="document-snippet">
-                            <strong>{doc.snippet_source === "note" ? l.note : doc.snippet_source === "sticker" ? l.sticker : doc.snippet_source === "field" ? l.customField : l.documentText}:</strong> {doc.snippet}
+                            <strong>{doc.snippet_source === "note" ? l.note : doc.snippet_source === "sticker" ? l.sticker : doc.snippet_source === "field" ? l.customField : l.documentText}:</strong> <SearchHit text={doc.snippet} query={query} />
                           </p>
                         )}
                         {doc.tags.length > 0 && <TagSummary tags={doc.tags} />}

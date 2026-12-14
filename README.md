@@ -16,6 +16,9 @@
 
 - **Scan or upload**: phone camera, photos, PDFs, Office files, and emails; the text is recognised automatically. The document opens with a short filing summary, task and paper actions; manual fields and portable exports stay one tap away. If text recognition is stopped, the Library and document view explain why the file is waiting; people opening a shared waiting document see the same problem and are asked to contact its owner.
 - **Starter tags**: new accounts begin with a short English set (Home, Finance and taxes, Health, Vehicles, Personal, Events and travel, Warranties, with a few nested tags) that lines up with the paper categories. Rename, delete, or add your own at any time.
+- **Find a bill** — Type `enel` or `mav` in Overview or Library. Recommended order favours matching senders, titles, document types, tags and filenames over passing mentions. Try `enel 2025` to include the document year or `enel luce` to combine a sender with a title word. Choose a date filter for a strict date range.
+- **Recently added** — Overview opens the five latest documents directly. Choose **Without tags** to work through documents that still need filing.
+- Shared Library searches apply the same field restrictions to exclusions and OR groups as to individual terms.
 - **Android Library** — Refreshing the list or finishing an upload keeps the current search and selection. Tap Search to apply what you’re typing.
 - **Find anything fast**: search the words inside every document, or filter by sender, tag, type, or date.
 - **Filing help**: matching rules and optional, locally learned automatic filing can add tags, senders, and document types. Create nested tags such as `Home / Utilities / Bills` in one step; existing groups are reused. The learned automatic mode starts off; OCR search works before you configure any filing. Email suggestions ignore recurring recipient and header noise.

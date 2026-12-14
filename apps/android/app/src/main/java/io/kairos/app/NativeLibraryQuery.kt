@@ -1,5 +1,8 @@
 package io.kairos.app
 
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import java.net.URLEncoder
 import java.time.LocalDate
 import java.time.format.DateTimeParseException
@@ -171,4 +174,16 @@ internal fun nativeTagPaths(tags: List<NativeFilingItem>): List<NativeFilingItem
         }
         tag.copy(name = names.joinToString(" › "))
     }.sortedBy { it.name.lowercase() }
+}
+
+internal fun nativeSearchHit(text: String, query: String) = buildAnnotatedString {
+    append(text)
+    val terms = query.split(Regex("\\s+")).filter { it.length >= 2 && it.all(Char::isLetterOrDigit) }
+    for (term in terms.distinct()) {
+        var index = text.indexOf(term, ignoreCase = true)
+        while (index >= 0) {
+            addStyle(SpanStyle(background = Color(0xFFFFE2A2), color = Color(0xFF23332D)), index, index + term.length)
+            index = text.indexOf(term, index + term.length, ignoreCase = true)
+        }
+    }
 }

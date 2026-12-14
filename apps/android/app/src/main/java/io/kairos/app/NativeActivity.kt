@@ -215,7 +215,7 @@ class NativeActivity : ComponentActivity() {
             ::loadFilingOptions, ::createFilingItem, ::loadNotes, ::addNote, ::openLibraryFilters, ::loadLibraryChoices,
             ::reloadList, ::enterSelection, ::toggleSelection, ::selectLoaded, ::clearSelection, ::openBulkActions, ::runBulk,
             ::signOut, ::changeServer, ::bindUnassigned, ::retryShared, ::startScan, ::pickFiles, ::pickPhotos,
-            NativeOverviewActions(::openOverview, ::loadOverview, ::openOverviewList, ::openUntagged, ::applySavedView,
+            NativeOverviewActions(::openOverview, ::loadOverview, ::openOverviewList, ::searchOverview, ::applySavedView,
                 ::openOverviewDocument, ::openSavedViews, { loadSavedViews(previews = false) }, ::saveCurrentView,
                 ::setSavedViewPinned, ::deleteSavedView, ::createCollection), extras, filing, account,
             NativeSettingsActions(::openSettings, ::closeSettings, ::setTheme, ::setLanguage, ::setSystemBars), review,
@@ -653,6 +653,7 @@ class NativeActivity : ComponentActivity() {
                 val next = NativePage.fromJson(response)
                 state.documents = if (append) appendNativePage(state.documents, next) else next.documents
                 state.nextCursor = next.nextCursor
+                state.libraryTotal = next.total
                 if (!append) state.libraryWork.suggestion = next.suggestion.takeIf { it != search.trim() }.orEmpty()
             }.onFailure { state.error = it.message ?: "Could not load documents" }
         }
@@ -1283,12 +1284,14 @@ class NativeActivity : ComponentActivity() {
 
     private fun openOverviewList(view: String) {
         if (view !in setOf("documents", "exceptions", "actions", "shared", "trash")) return
+        state.search = ""
+        state.libraryFilters = NativeLibraryFilters()
         showList(view)
     }
 
-    private fun openUntagged() {
-        state.search = "is:untagged"
-        state.libraryFilters = NativeLibraryFilters(sort = state.libraryFilters.sort)
+    private fun searchOverview(query: String) {
+        state.search = query.trim()
+        state.libraryFilters = NativeLibraryFilters()
         showList("documents")
     }
 
@@ -1552,6 +1555,7 @@ internal class NativeState {
     var offerUnassigned by mutableIntStateOf(0)
     var busy by mutableStateOf(false)
     var loadingMore by mutableStateOf(false)
+    var libraryTotal by mutableIntStateOf(0)
     var nextCursor by mutableStateOf("")
     var intakeBusy by mutableStateOf(false)
     var pendingCount by mutableIntStateOf(0)
@@ -1853,6 +1857,10 @@ private fun NativeApp(
                                         ResolveCopiesBox(work, Modifier.fillMaxWidth().padding(horizontal = 20.dp),
                                             libraryActions::resolveAllCopies)
                                     }
+                                if (state.view == "documents" && state.documents.isNotEmpty()) item(key = "total") {
+                                    Text(androidx.compose.ui.res.pluralStringResource(R.plurals.overview_collection_count,
+                                        state.libraryTotal, state.libraryTotal), Modifier.padding(horizontal = 20.dp), color = Tone.muted)
+                                }
                                 items(state.documents, key = { it.id }) { document ->
                                     val cardModifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp)
                                     if (state.view == "trash") {
@@ -1882,11 +1890,17 @@ private fun NativeApp(
                                                 if (state.selectionMode) Checkbox(checked = selected, onCheckedChange = null,
                                                     modifier = Modifier.padding(end = 12.dp))
                                                 Column(Modifier.weight(1f)) {
-                                                    Text(document.title, fontWeight = FontWeight.SemiBold,
+                                                    val query = state.appliedSearch
+                                                    Text(nativeSearchHit(document.title, query), fontWeight = FontWeight.SemiBold,
                                                         style = MaterialTheme.typography.titleMedium)
-                                                    if (document.date.isNotBlank()) Text(document.date,
+                                                    val details = listOfNotNull(document.correspondent?.name, document.documentType?.name,
+                                                        document.date, document.originalName.takeIf { name ->
+                                                            name != document.title && query.isNotBlank() && name.contains(query, ignoreCase = true)
+                                                        }, document.tags.firstOrNull { query.isNotBlank() && it.name.contains(query, ignoreCase = true) }?.name)
+                                                        .filter { it.isNotBlank() }.distinct().joinToString(" · ")
+                                                    if (details.isNotBlank()) Text(nativeSearchHit(details, query),
                                                         style = MaterialTheme.typography.bodySmall, color = Tone.muted)
-                                                    if (document.snippet.isNotBlank()) Text(document.snippet,
+                                                    if (document.snippet.isNotBlank()) Text(nativeSearchHit(document.snippet, query),
                                                         style = MaterialTheme.typography.bodyMedium, maxLines = 2)
                                                 }
                                             }
@@ -2016,7 +2030,7 @@ private fun NativeApp(
                     "overview" -> {
                         BackHandler { state.screen = "list" }
                         OverviewScreen(state, onBack = { state.screen = "list" }, onRefresh = overviewActions.reload,
-                            onOpenList = overviewActions.openList, onOpenUntagged = overviewActions.openUntagged,
+                            onOpenList = overviewActions.openList, onSearch = overviewActions.search,
                             onOpenCollection = overviewActions.apply, onOpenDocument = overviewActions.openDocument,
                             onManageSaved = overviewActions.openSaved, onCreateCollection = overviewActions.createCollection,
                             onPinCollection = { overviewActions.pin(it, true) })
@@ -2346,7 +2360,7 @@ internal class NativeOverviewActions(
     val open: () -> Unit,
     val reload: () -> Unit,
     val openList: (String) -> Unit,
-    val openUntagged: () -> Unit,
+    val search: (String) -> Unit,
     val apply: (NativeSavedView) -> Unit,
     val openDocument: (String) -> Unit,
     val openSaved: () -> Unit,

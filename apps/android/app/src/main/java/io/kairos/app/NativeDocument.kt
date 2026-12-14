@@ -121,14 +121,15 @@ internal fun nativeAsnCheck(text: String): NativeAsnCheck {
     return if (value in 1..999_999_999) NativeAsnCheck(true, value) else NativeAsnCheck(false, null)
 }
 
-internal data class NativePage(val documents: List<NativeDocument>, val nextCursor: String, val suggestion: String = "") {
+internal data class NativePage(val documents: List<NativeDocument>, val nextCursor: String, val suggestion: String = "", val total: Int = 0) {
     companion object {
         fun fromJson(json: JSONObject): NativePage {
             val array = json.optJSONArray("documents")
             val documents = (0 until (array?.length() ?: 0)).mapNotNull { index ->
                 array?.optJSONObject(index)?.let(NativeDocument::fromJson)
             }
-            return NativePage(documents, json.text("next_cursor"), json.text("suggestion").trim().take(200))
+            return NativePage(documents, json.text("next_cursor"), json.text("suggestion").trim().take(200),
+                json.optJSONObject("counts")?.optInt("total", documents.size) ?: documents.size)
         }
     }
 }

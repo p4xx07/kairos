@@ -4,6 +4,12 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class NativeLibraryQueryTest {
+    @Test fun highlightPlainWordsButNotSearchOperators() {
+        val result = nativeSearchHit("Enel Energia · MAV", "enel mav tag:private")
+        assertEquals(listOf("Enel", "MAV"), result.spanStyles.map { result.text.substring(it.start, it.end) })
+        assertEquals(0, nativeSearchHit("tag:private", "tag:private").spanStyles.size)
+    }
+
     @Test fun refreshPreservesResultsUntilSearchIsSubmitted() {
         val state = NativeState().apply {
             appliedSearch = "tax"

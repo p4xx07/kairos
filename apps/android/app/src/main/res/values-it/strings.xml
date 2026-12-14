@@ -228,6 +228,9 @@
     </plurals>
     <string name="delete">Elimina</string>
     <string name="overview">Panoramica</string>
+    <string name="overview_recent">Aggiunti di recente</string>
+    <string name="overview_all">Tutti i documenti</string>
+    <string name="overview_unfiled">Senza etichette</string>
     <string name="overview_intro">Come cresce il tuo archivio e cosa richiede la tua attenzione.</string>
     <string name="overview_load_failed">Impossibile caricare la panoramica</string>
     <string name="overview_tile_documents">documenti</string>

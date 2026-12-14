@@ -1,5 +1,13 @@
 package io.kairos.app
 
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -57,6 +65,7 @@ internal data class NativeOverview(
     val backupStatus: String = "", val backupAt: String = "", val archiveOwner: Boolean = false,
     val mailboxes: Int = 0, val mailboxesWithErrors: Int = 0, val workflowsEnabled: Int = 0, val workflowsFailed: Int = 0,
     val processingProblem: String = "", val maintenanceDown: Boolean = false,
+    val recent: List<NativeDocument> = emptyList(),
 ) {
     /** Queued plus being processed, the same count as Background jobs; older servers only send `waiting`. */
     val inProgress: Int get() = if (pending != null && processing != null && pending + processing > 0) pending + processing else waiting
@@ -108,6 +117,9 @@ internal data class NativeOverview(
                 workflows.count("enabled"), workflows.count("failed_last_week"),
                 health.optJSONObject("processing")?.text("problem").orEmpty(),
                 maintenance != null && !maintenance.optBoolean("running", true),
+                json.optJSONArray("recent")?.let { rows ->
+                    (0 until minOf(rows.length(), 5)).mapNotNull { rows.optJSONObject(it)?.let(NativeDocument::fromJson) }
+                }.orEmpty(),
             )
         }
     }
@@ -147,7 +159,7 @@ internal fun OverviewScreen(
     onBack: () -> Unit,
     onRefresh: () -> Unit,
     onOpenList: (String) -> Unit,
-    onOpenUntagged: () -> Unit,
+    onSearch: (String) -> Unit,
     onOpenCollection: (NativeSavedView) -> Unit,
     onOpenDocument: (String) -> Unit,
     onManageSaved: () -> Unit,
@@ -165,6 +177,28 @@ internal fun OverviewScreen(
             fontWeight = FontWeight.SemiBold, modifier = Modifier.semantics { heading() })
         Text(stringResource(R.string.overview_intro), color = muted)
 
+        var query by remember(state) { mutableStateOf("") }
+        OutlinedTextField(query, { query = it.take(200) }, Modifier.fillMaxWidth(),
+            label = { Text(stringResource(R.string.search_documents)) }, singleLine = true,
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+            keyboardActions = KeyboardActions(onSearch = { onSearch(query) }),
+            trailingIcon = { TextButton({ onSearch(query) }) { Text(stringResource(R.string.search)) } })
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedButton({ onSearch("") }, Modifier.weight(1f)) { Text(stringResource(R.string.overview_all)) }
+            OutlinedButton({ onSearch("is:untagged") }, Modifier.weight(1f)) { Text(stringResource(R.string.overview_unfiled)) }
+        }
+        val recent = state.overview?.recent.orEmpty()
+        if (recent.isNotEmpty()) {
+            Text(stringResource(R.string.overview_recent), style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.semantics { heading() })
+            Column {
+                recent.forEach { doc ->
+                    TextButton({ onOpenDocument(doc.id) }, Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                        Text(doc.title, Modifier.fillMaxWidth(), maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                    }
+                }
+            }
+        }
         Collections(state, onOpenCollection, onOpenDocument, onManageSaved, onRefresh)
         AddCollectionCard(state, onCreateCollection, onPinCollection)
 
@@ -192,7 +226,7 @@ internal fun OverviewScreen(
                     if (data.pending != null && data.processing != null && data.pending + data.processing > 0)
                         stringResource(R.string.overview_tile_processing_detail, formatCount(data.pending), formatCount(data.processing)) else "")
             }
-            Attention(data, onOpenList, onOpenUntagged)
+            Attention(data, onOpenList) { onSearch("is:untagged") }
             Monthly(data.monthly)
             Ranked(stringResource(R.string.overview_types), data.byType)
             Ranked(stringResource(R.string.overview_tags), data.topTags)

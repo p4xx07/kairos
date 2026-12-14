@@ -97,7 +97,7 @@ class NativeSavedViewsTest {
         val path = nativeCollectionPath(own)
         assertTrue(path, path.startsWith("/api/documents?view=documents&q=luce&sort=newest"))
         assertTrue(path, path.contains("tag_id=$tag"))
-        assertTrue(path, path.endsWith("&custom_field_id=$field&custom_min=100"))
+        assertTrue(path, path.endsWith("&custom_field_id=$field&custom_min=100&preview=collection"))
         val shared = nativeCollectionPath(own.copy(owned = false))
         assertFalse(shared, shared.contains("custom_field_id") || shared.contains("tag_id"))
     }

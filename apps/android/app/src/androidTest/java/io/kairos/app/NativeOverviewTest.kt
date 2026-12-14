@@ -22,6 +22,16 @@ class NativeOverviewTest {
         .put("top_tags", JSONArray())
         .put("health", health)
 
+    @Test fun recentLinksAreOptionalAndLimitedToFive() {
+        assertTrue(NativeOverview.fromJson(overviewJson()).recent.isEmpty())
+        val rows = JSONArray()
+        repeat(7) { rows.put(JSONObject().put("id", "doc-$it").put("title", "Lease $it")) }
+        val recent = NativeOverview.fromJson(overviewJson().put("recent", rows)).recent
+        assertEquals(5, recent.size)
+        assertEquals("doc-0", recent.first().id)
+        assertEquals("Lease 4", recent.last().title)
+    }
+
     @Test fun parsesTotalsChartsAndHealth() {
         val documents = JSONObject().put("total", 12).put("bytes", 3L * 1024 * 1024 * 1024).put("needs_action", 2)
             .put("overdue", 1).put("waiting", 4).put("pending", 1).put("processing", 2).put("failed", 1)
@@ -72,6 +82,9 @@ class NativeOverviewTest {
         val preview = NativeCollectionPreview.fromJson(JSONObject().put("documents", documents)
             .put("counts", JSONObject().put("total", 42)))
         assertEquals(42, preview.total)
+        assertEquals(42, NativePage.fromJson(JSONObject().put("documents", documents)
+            .put("counts", JSONObject().put("total", 42))).total)
+        assertEquals(documents.length(), NativePage.fromJson(JSONObject().put("documents", documents)).total)
         assertEquals(listOf("Doc 0", "Doc 1", "Doc 2"), preview.documents.map { it.title })
         assertEquals("missing counts fall back to the page", 0,
             NativeCollectionPreview.fromJson(JSONObject().put("documents", JSONArray())).total)

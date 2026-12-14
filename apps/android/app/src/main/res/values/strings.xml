@@ -214,6 +214,9 @@
     </plurals>
     <string name="delete">Delete</string>
     <string name="overview">Overview</string>
+    <string name="overview_recent">Recently added</string>
+    <string name="overview_all">All documents</string>
+    <string name="overview_unfiled">Without tags</string>
     <string name="overview_intro">How your archive is growing, and anything that needs you.</string>
     <string name="overview_load_failed">Could not load the overview</string>
     <string name="overview_tile_documents">documents</string>

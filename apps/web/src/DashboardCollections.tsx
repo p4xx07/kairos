@@ -17,13 +17,13 @@ function CollectionCard({ view, onOpen, onOpenDocument, onUnpin }: {
   onUnpin: (view: SavedView) => void;
 }) {
   const m = useMessages(messages);
-  const [result, setResult] = useState<{ total: number; documents: Document[] } | null>(null);
+  const [result, setResult] = useState<{ total: number; documents: Pick<Document, "id" | "title">[] } | null>(null);
   const [error, setError] = useState("");
   useEffect(() => {
     let live = true;
-    const params = new URLSearchParams({ q: view.query, sort: "newest" });
+    const params = new URLSearchParams({ q: view.query, sort: "newest", preview: "collection" });
     for (const [key, value] of Object.entries(filtersFor(view))) if (value) params.set(key, value);
-    request<{ counts: { total: number }; documents: Document[] }>(`/api/documents?${params}`).then((response) => {
+    request<{ counts: { total: number }; documents: Pick<Document, "id" | "title">[] }>(`/api/documents?${params}`).then((response) => {
       if (live) setResult({ total: response.counts.total, documents: response.documents.slice(0, 3) });
     }).catch((cause) => { if (live) setError(cause instanceof Error ? cause.message : m.loadError); });
     return () => { live = false; };

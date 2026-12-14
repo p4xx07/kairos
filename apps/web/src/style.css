@@ -6118,3 +6118,20 @@ button:disabled {
 .payment-notice-paid .payment-notice-value {
   color: var(--color-muted);
 }
+
+.archive-finder form, .archive-shortcuts { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.archive-finder input { flex: 1 1 260px; min-width: 0; min-height: 46px; padding: 0 14px; font: inherit; color: var(--color-ink); background: var(--color-surface-warm); border: 1px solid var(--color-border-strong); border-radius: var(--radius-control); }
+.archive-finder form button { flex: 0 0 auto; min-height: 46px; }
+.archive-shortcuts { column-gap: var(--space-4); margin: var(--space-2) 0; }
+.archive-shortcuts button { min-height: 40px; }
+.archive-finder .recent-document { display: grid; width: 100%; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px; text-align: left; min-height: 46px; padding: 8px 4px; background: transparent; color: var(--color-heading); border: 0; border-top: 1px solid var(--color-border-soft); font: inherit; cursor: pointer; }
+.recent-document span { overflow-wrap: anywhere; }
+.recent-document time { font-size: .8rem; color: var(--color-muted); }
+.archive-finder .recent-document:hover { background: var(--color-surface-tint); }
+@media (max-width: 540px) {
+  .archive-finder form button { width: 100%; }
+  .archive-finder .recent-document { grid-template-columns: auto minmax(0, 1fr); row-gap: 2px; }
+  .recent-document time { grid-column: 2; }
+}
+
+.document-info mark { background: #ffe2a2; color: #23332d; border-radius: 3px; }

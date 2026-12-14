@@ -146,8 +146,8 @@ def _excerpt(text, query):
     if not text or not query:
         return ""
     match = re.search(re.escape(query), text, re.IGNORECASE)
-    folded = fulltext.fold_accents(text)
     if match is None:
+        folded = fulltext.fold_accents(text)
         match = re.search(re.escape(fulltext.fold_accents(query)), folded, re.IGNORECASE)
     if match is None:
         terms = sorted(set(re.findall(r"\w+", fulltext.fold_accents(query))), key=lambda value: (-len(value), value.casefold()))
@@ -196,7 +196,7 @@ def _email_body_start(text):
     return match.start(1) if match.group(1).strip() else match.end(), end + (len(text[end:]) - len(text[end:].lstrip()))
 
 
-def _search_snippet(document, query):
+def _search_snippet(document, query, *, include_private=True):
     if not query:
         return "", None
     text = document.extracted_text
@@ -215,6 +215,8 @@ def _search_snippet(document, query):
         excerpt = _excerpt(note.body, query)
         if excerpt:
             return excerpt, "note"
+    if not include_private:
+        return "", None
     for value in getattr(document, "matching_custom_fields", ()):
         return f"{value.field.name}: {value.value}", "field"
     for copy in document.physical_copies.all():
@@ -291,7 +293,7 @@ def _base_version(request, body):
 
 
 def _document_json(document, query="", access="owner"):
-    snippet, snippet_source = _search_snippet(document, query)
+    snippet, snippet_source = _search_snippet(document, query, include_private=access == "owner")
     payload = {
         "id": str(document.id),
         "title": document.title,
@@ -321,7 +323,7 @@ def _document_json(document, query="", access="owner"):
         "action_note": document.action_note,
         "action_completed_at": document.action_completed_at.isoformat() if document.action_completed_at else None,
         "tags": [{"id": str(link.tag_id), "name": link.tag.name, "color": link.tag.color, "origin": link.origin} for link in document.tag_links.all()],
-        "physical_copies": [copy_json(copy) for copy in document.physical_copies.all()],
+        "physical_copies": [copy_json(copy) for copy in document.physical_copies.all()] if access == "owner" else [],
         "snippet": snippet,
         "snippet_source": snippet_source,
         "email": _email_json(document),
@@ -451,6 +453,49 @@ def session(request):
     return JsonResponse({"authenticated": True, "username": user.get_username()})
 
 
+def _mixed_search(text):
+    """Allow a few plain words to span filing, document text and the document year."""
+    words = text.split()
+    if not 2 <= len(words) <= 4 or not all(word.isalnum() for word in words):
+        return Q(pk__in=[])
+    combined = Q()
+    for word in words:
+        match = (Q(title__icontains=word) | Q(original_name__icontains=word) |
+                 Q(correspondent__name__icontains=word) | Q(document_type__name__icontains=word) |
+                 Q(Exists(Tag.objects.filter(document_links__document_id=OuterRef("pk"), name__icontains=word))))
+        if re.fullmatch(r"(19|20)[0-9]{2}", word):
+            match |= Q(document_date__year=int(word))
+        if connection.vendor == "postgresql":
+            match |= Q(search_vector=fulltext.search_query(word))
+        else:
+            match |= Q(extracted_text__icontains=word) | Q(action_note__icontains=word)
+        combined &= match
+    return combined
+
+
+def _library_score(text):
+    """Keep obvious filing matches above incidental mentions. Preserve stemming within each tier."""
+    score = Value(0, output_field=BigIntegerField())
+    if connection.vendor == "postgresql":
+        score = Cast(SearchRank(fulltext.StoredSearchVector(), fulltext.search_query(text),
+                                normalization=Value(32)) * 1000000, BigIntegerField())
+    words = text.split()
+    if not 1 <= len(words) <= 4 or not all(term.isalnum() for term in words):
+        return score
+    terms = [term for term in words if len(term) >= 3 and not term.isdigit()]
+    if not terms:
+        return score
+    word = rf"(^|[^a-zA-Z0-9])({'|'.join(terms)})([^a-zA-Z0-9]|$)"
+    return score + Case(
+        When(Q(title__iexact=text) | Q(correspondent__name__iexact=text), then=Value(4000000)),
+        When(Q(correspondent__name__iregex=word) | Q(title__iregex=word) |
+             Q(document_type__name__iregex=word), then=Value(3000000)),
+        When(Exists(Tag.objects.filter(document_links__document_id=OuterRef("pk"), name__iregex=word)), then=Value(2500000)),
+        When(original_name__iregex=word, then=Value(2000000)),
+        default=Value(0), output_field=BigIntegerField(),
+    )
+
+
 @require_http_methods(["GET", "POST"])
 def documents(request):
     unauthorized = _unauthorized(request)
@@ -465,7 +510,9 @@ def documents(request):
         shared = requested_view == "shared"
         base = document_access.shared_with(request.user) if shared else Document.objects.filter(owner=request.user)
         queryset = base.filter(trashed_at__isnull=requested_view != "trash").select_related(
-            "owner", "duplicate_of", "correspondent", "document_type", "email", "split_parent", "storage_path").prefetch_related("tag_links__tag", "physical_copies__location")
+            "owner", "duplicate_of", "correspondent", "document_type", "email", "split_parent", "storage_path").prefetch_related("tag_links__tag")
+        if not shared:
+            queryset = queryset.prefetch_related("physical_copies__location")
         if requested_view not in ("trash", "exceptions"):
             # A scan split at barcode boundaries is reached from its parts; it still shows in Trash and Exceptions.
             queryset = queryset.filter(is_split_source=False)
@@ -497,7 +544,7 @@ def documents(request):
         if filters.get("date_from") and filters.get("date_to") and filters["date_from"] > filters["date_to"]:
             return JsonResponse({"error": "Start date must be before end date"}, status=400)
         if shared and (set(filters) - {"date_from", "date_to", "tag_id", "correspondent_id", "document_type_id"}
-                       or any(field in {"field", "sticker", "asn", "is"} for field, _ in clauses)):
+                       or not search_syntax.shared_search_allowed(clauses)):
             return JsonResponse({"error": "Shared documents can be searched by text, date, and shared tags, senders, or types"}, status=400)
         filter_owner = request.user
         if shared:
@@ -616,10 +663,11 @@ def documents(request):
                 search_query = fulltext.search_query(free_query)
                 queryset = queryset.annotate(
                     search_vector=vector,
-                    search_score=Cast(SearchRank(vector, search_query) * 1000000, BigIntegerField()),
-                ).filter(Q(search_vector=search_query) | Q(tag_match=True) | Q(sticker_match=True) | Q(note_match=True) | Q(field_match=True) | Q(correspondent__name__icontains=free_query) | Q(document_type__name__icontains=free_query) | Q(original_name__icontains=free_query) | asn_match)
+                ).filter(Q(search_vector=search_query) | Q(tag_match=True) | Q(sticker_match=True) | Q(note_match=True) | Q(field_match=True) | Q(correspondent__name__icontains=free_query) | Q(document_type__name__icontains=free_query) | Q(original_name__icontains=free_query) | asn_match | _mixed_search(free_query))
             else:
-                queryset = queryset.filter(Q(title__icontains=free_query) | Q(extracted_text__icontains=free_query) | Q(action_note__icontains=free_query) | Q(tag_match=True) | Q(sticker_match=True) | Q(note_match=True) | Q(field_match=True) | Q(correspondent__name__icontains=free_query) | Q(document_type__name__icontains=free_query) | Q(original_name__icontains=free_query) | asn_match)
+                queryset = queryset.filter(Q(title__icontains=free_query) | Q(extracted_text__icontains=free_query) | Q(action_note__icontains=free_query) | Q(tag_match=True) | Q(sticker_match=True) | Q(note_match=True) | Q(field_match=True) | Q(correspondent__name__icontains=free_query) | Q(document_type__name__icontains=free_query) | Q(original_name__icontains=free_query) | asn_match | _mixed_search(free_query))
+            if sort == "relevance":
+                queryset = queryset.annotate(search_score=_library_score(free_query))
         hybrid = False
         semantic_ids = []
         eligible_for_hybrid = (view == "search" and sort == "relevance" and not shared and requested_view in (None, "documents")
@@ -629,7 +677,7 @@ def documents(request):
 
             if semantic.enabled() and semantic.storage_ready() and (cursor_state is None or cursor_state[7]):
                 keyword_queryset = queryset
-                keyword_order = ("-search_score", "-created_at", "-id") if connection.vendor == "postgresql" else ("-created_at", "-id")
+                keyword_order = ("-search_score", "-created_at", "-id")
                 keyword_ids = list(keyword_queryset.order_by(*keyword_order).values_list("pk", flat=True)[:HYBRID_KEYWORD_LIMIT])
                 passages = None
                 if cursor_state is not None:
@@ -652,10 +700,7 @@ def documents(request):
                     for rank, doc_id in enumerate(semantic_ids, 1):
                         ranks[doc_id] = ranks.get(doc_id, 0) + int(HYBRID_SCORE_SCALE / (HYBRID_RRF_K + rank))
                     queryset = filtered_queryset.filter(Q(pk__in=keyword_queryset.values("pk")) | Q(pk__in=semantic_ids))
-                    if connection.vendor == "postgresql":
-                        queryset = queryset.annotate(search_score=Cast(SearchRank(fulltext.StoredSearchVector(), fulltext.search_query(free_query)) * 1000000, BigIntegerField()))
-                    else:
-                        queryset = queryset.annotate(search_score=Value(0, output_field=BigIntegerField()))
+                    queryset = queryset.annotate(search_score=_library_score(free_query))
                     queryset = queryset.annotate(hybrid_score=Case(
                         *(When(pk=doc_id, then=Value(score)) for doc_id, score in ranks.items()),
                         default=Value(0), output_field=BigIntegerField(),
@@ -667,7 +712,7 @@ def documents(request):
             queryset = queryset.order_by(F("action_due_date").asc(nulls_last=True), "-created_at", "-id")
         elif hybrid:
             queryset = queryset.order_by("-hybrid_score", "-search_score", "-created_at", "-id")
-        elif sort == "relevance" and connection.vendor == "postgresql":
+        elif sort == "relevance":
             queryset = queryset.order_by("-search_score", "-created_at", "-id")
         elif sort == "oldest":
             queryset = queryset.order_by("created_at", "id")
@@ -696,7 +741,7 @@ def documents(request):
             elif hybrid:
                 queryset = queryset.filter(Q(hybrid_score__lt=hybrid_score) | (Q(hybrid_score=hybrid_score) &
                     (Q(search_score__lt=score) | (Q(search_score=score) & older))))
-            elif sort == "relevance" and connection.vendor == "postgresql":
+            elif sort == "relevance":
                 queryset = queryset.filter(Q(search_score__lt=score) | (Q(search_score=score) & older))
             elif sort == "oldest":
                 queryset = queryset.filter(newer)
@@ -721,12 +766,16 @@ def documents(request):
                 ready=Count("id", filter=Q(status=Document.Status.READY)),
                 waiting=Count("id", filter=Q(status__in=[Document.Status.PENDING, Document.Status.PROCESSING])),
             )
+        # A dashboard card needs just three links. Avoid loading OCR text, metadata and related objects.
+        if request.GET.get("preview") == "collection" and requested_view in (None, "documents") and not cursor_raw:
+            return JsonResponse({"documents": list(queryset.values("id", "title")[:3]), "counts": counts, "next_cursor": None})
         page = list(queryset[:51])
         visible = page[:50]
         snippet_query = free_query or next((value.split("=", 1)[1] if field == "field" else value for field, value in clauses if field in {"text", "note", "sticker", "field"}), "")
         if snippet_query:
             prefetch_related_objects(visible, Prefetch("notes", queryset=DocumentNote.objects.filter(body__icontains=snippet_query), to_attr="matching_notes"))
-            prefetch_related_objects(visible, Prefetch("custom_values", queryset=CustomFieldValue.objects.filter(field__owner=request.user, value__icontains=snippet_query).select_related("field"), to_attr="matching_custom_fields"))
+            if not shared:
+                prefetch_related_objects(visible, Prefetch("custom_values", queryset=CustomFieldValue.objects.filter(field__owner=request.user, value__icontains=snippet_query).select_related("field"), to_attr="matching_custom_fields"))
         payload = {
             "documents": [_document_json(doc, query=snippet_query, access=("edit" if doc.can_edit else "view") if shared else "owner") for doc in visible],
             "next_cursor": _next_page_cursor(visible[-1], request.user, query, view, filters, sort, counts, hybrid, semantic_ids) if len(page) > 50 else None,

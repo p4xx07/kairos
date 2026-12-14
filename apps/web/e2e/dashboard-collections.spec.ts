@@ -18,7 +18,7 @@ test("personal dashboard keeps live collections and opens them in Library", asyn
   await page.getByRole("button", { name: "Add collection" }).click();
   const card = page.locator(".dashboard-collection").filter({ has: page.getByRole("button", { name, exact: true }) });
   await expect(card).toBeVisible();
-  await expect(card.getByText(/document/)).toBeVisible();
+  await expect(card.locator(".dashboard-collection-count")).toBeVisible();
   await page.screenshot({ path: testInfo.outputPath("dashboard-collections.png"), fullPage: true, animations: "disabled" });
   await card.getByRole("button", { name: `Remove ${name} from dashboard` }).click();
   await expect(card).toHaveCount(0);

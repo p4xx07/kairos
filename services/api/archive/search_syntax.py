@@ -160,6 +160,17 @@ def parse(query):
     return " ".join(words), clauses
 
 
+def shared_search_allowed(clauses):
+    """Apply the shared Library's field rules to every term, including exclusions and OR groups."""
+    for field, value in clauses:
+        if field == "or":
+            if not shared_search_allowed(value):
+                return False
+        elif field.removeprefix("-") in {"field", "sticker", "asn", "is"}:
+            return False
+    return True
+
+
 def clause_filter(field, value, user):
     """A Q for one clause. Raises ValueError for an invalid custom-field value."""
     from .custom_field_views import normalize_filter_value
