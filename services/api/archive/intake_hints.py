@@ -1,6 +1,7 @@
 """Small, offline first-document hints. Never create a vocabulary on the owner's behalf."""
 import re
 from pathlib import Path
+from typing import NamedTuple
 
 from django.db.models import Q
 
@@ -11,23 +12,29 @@ UTILITY = ("Utilities", "Utenze", "Bollette")
 PAYMENT = ("Pagamenti", "Payments", "Bank", "Banca")
 
 
-def recognize(text):
+class Recognition(NamedTuple):
+    """Archive metadata in the document language, independent of the UI locale."""
+    title: str | None = None
+    tags: tuple[str, ...] = ()
+
+
+def recognize(text) -> Recognition:
     header = " ".join(text[:1800].split()).casefold()
     if re.search(r"\benel\s+energia\b", header[:500]):
         if "tutele graduali" in header:
-            return "Enel Energia – Servizio a tutele graduali", UTILITY
+            return Recognition("Enel Energia – Servizio a tutele graduali", UTILITY)
         if re.search(r"\b(bolletta|fattura)\b", header[:300]):
-            return "Enel Energia – Bolletta", UTILITY
-        return "Enel Energia – Comunicazione", UTILITY
+            return Recognition("Enel Energia – Bolletta", UTILITY)
+        return Recognition("Enel Energia – Comunicazione", UTILITY)
     if re.search(r"\bm\.?a\.?v\b", header[:400]) and re.search(r"\b(pagamento|versamento|importo|scadenza)\b", header):
-        return "Avviso di pagamento MAV", PAYMENT
+        return Recognition("Avviso di pagamento MAV", PAYMENT)
     if "pagopa" in header and "avviso di pagamento" in header:
-        return "Avviso di pagamento pagoPA", ("Pagamenti", "Payments")
+        return Recognition("Avviso di pagamento pagoPA", ("Pagamenti", "Payments"))
     if re.search(r"\b(bolletta|fattura)\b", header[:300]):
         for term, label in (("energia elettrica", "energia elettrica"), ("gas naturale", "gas naturale"), ("servizio idrico", "acqua")):
             if term in header:
-                return f"Bolletta – {label}", UTILITY
-    return None, ()
+                return Recognition(f"Bolletta – {label}", UTILITY)
+    return Recognition()
 
 
 def intake_hint(doc, text):
