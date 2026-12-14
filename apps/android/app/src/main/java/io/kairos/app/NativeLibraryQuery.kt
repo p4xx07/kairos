@@ -54,6 +54,13 @@ internal data class NativeLibraryFilters(
     }
 }
 
+/** An upload or refresh must not submit a search the user is still typing. */
+internal fun NativeState.prepareLibrarySearch(nextView: String, refresh: Boolean, clearSelection: () -> Unit) {
+    if (refresh && nextView == view) return
+    clearSelection()
+    appliedSearch = search
+}
+
 internal fun nativeListPath(view: String, search: String, cursor: String, filters: NativeLibraryFilters): String {
     fun encode(value: String) = URLEncoder.encode(value, "UTF-8")
     val params = mutableListOf("view=${encode(view)}")

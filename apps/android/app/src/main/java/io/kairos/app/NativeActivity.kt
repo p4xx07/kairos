@@ -617,7 +617,7 @@ class NativeActivity : ComponentActivity() {
     private fun reloadList(view: String) = loadList(view, keepSelection = true)
 
     private fun loadList(view: String, keepSelection: Boolean) {
-        if (!keepSelection || view != state.view || state.search != state.appliedSearch) clearSelection()
+        state.prepareLibrarySearch(view, keepSelection, ::clearSelection)
         val work = state.libraryWork
         if (view == "shared" && (view != state.view || !work.sharedChipsLoaded)) libraryActions.loadSharedChips()
         if (view == "documents") libraryActions.checkSemantic()
@@ -625,7 +625,6 @@ class NativeActivity : ComponentActivity() {
         listGeneration += 1
         state.detailReturn = "list"
         state.view = view
-        state.appliedSearch = state.search
         state.screen = "list"
         state.busy = true
         state.loadingMore = false
@@ -639,6 +638,7 @@ class NativeActivity : ComponentActivity() {
         val cursor = state.nextCursor
         if (cursor.isEmpty() || state.loadingMore || state.busy) return
         state.loadingMore = true
+        state.error = ""
         loadPage(state.view, state.appliedSearch, cursor, listGeneration, append = true)
     }
 
@@ -1827,7 +1827,7 @@ private fun NativeApp(
                                                     color = Tone.muted)
                                             SearchTips(work, state.search) { state.search = it }
                                         }
-                                        if (work.suggestion.isNotBlank() && !state.busy && state.documents.isEmpty())
+                                        if (state.search == state.appliedSearch && work.suggestion.isNotBlank() && !state.busy && state.documents.isEmpty())
                                             TextButton(libraryActions::useSuggestion, Modifier.heightIn(min = 48.dp)) {
                                                 Text(stringResource(R.string.search_did_you_mean, work.suggestion))
                                             }
