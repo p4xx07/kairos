@@ -271,7 +271,13 @@ When a ready document's text identifies a PagoPA/MAV/bill or a concert/event tic
 
 The **Inbox** shows exceptions only: failed OCR, exact copies that have not been reviewed, and damaged PDFs of which only the readable pages could be kept. Such a PDF is searchable and previewable from what was saved; compare it with the paper, re-scan it if pages are missing, and mark it checked to take it off the list. Each card shows its whole explanation, on as many lines as it needs. Retry OCR, keep both copies, or choose **Move this copy to Trash**. After **Retry OCR** the card stays until the new attempt ends, and the result is announced. If that attempt is interrupted, the card says it is taking longer than usual and will be tried again by itself. **Resolve all exact copies** asks first, then keeps every original and moves every listed copy to the Trash, where you can restore it. Ordinary uploads go straight to the Library.
 
-<img src="../qa-artifacts/5252d3e/inbox/mobile/failed-ocr.png" alt="Mobile Inbox showing a failed OCR document and retry action" width="260">
+<img src="../qa-artifacts/20261119-readme/failed-ocr.png" alt="Mobile Inbox showing a failed OCR document and retry action" width="260">
+
+### Renaming and automatic filing
+
+Choose **Rename** to select the current title. Edit the text and choose **Save changes** below the date. This changes the archive title and keeps the original file. Check dates detected in scanned text before saving.
+
+For recognized Enel Energia letters, common Italian utility bills, MAV and pagoPA notices, the first scan can receive a readable title in place of a camera timestamp. Kairos uses existing matching tags such as **Utilities** or **Utenze**. Older scans can show a title and tag to accept separately. These checks use extracted text on your server and work without MCP or a trained model.
 
 ### Tags, senders, and document types
 
@@ -421,7 +427,7 @@ If a paper copy is missing, mark its sticker **Missing** from the document panel
 
 Each shelf or box also has a stable `L-` code and a printable QR label. Scan it to see the paper copies stored there, including copies in nested locations, or type the code in **Your paper archive**. Large locations load their contents in pages of 50. Missing copies remain listed at their last known location with a warning.
 
-<img src="../qa-artifacts/20261111-showcase/desktop/paper-contents.png" alt="Desktop paper archive showing two documents in a binder" width="640">
+<img src="../qa-artifacts/20261119-readme/paper-contents.png" alt="Desktop paper archive showing two documents in a binder" width="640">
 
 ### Editing locations
 
@@ -543,7 +549,7 @@ Scheduled snapshots (see Backups) remain the disaster-recovery path. This export
 
 The screenshots come from the running development stack with fictional PDF documents in a separate demo archive. Mobile captures use browser emulation of the PWA; the Android client adds a native multi-page scanner. The current README set and the scripts that regenerate it are in [`qa-artifacts/20261119-readme/`](../qa-artifacts/20261119-readme/README.md). Many more desktop and mobile captures of individual test journeys (saved searches, bulk filing, Trash, share links, custom details, appearance themes, and others) are kept under [`qa-artifacts/`](../qa-artifacts/).
 
-<img src="../qa-artifacts/20261111-showcase/desktop/add.png" alt="Desktop Add dialog with camera, photos, and files" width="640">
+<img src="../qa-artifacts/20261119-readme/add.png" alt="Desktop Add dialog with camera, photos, and files" width="640">
 
 ## Planning documents
 

@@ -271,7 +271,7 @@ button:disabled {
   color: var(--color-brand-wing-on-canvas);
 }
 .sidebar-brand .brand-mark {
-  color: var(--color-brand-wing);
+  color: #fff5e3;
 }
 .sidebar-label {
   font-size: var(--type-caption);

@@ -894,6 +894,7 @@ export default function DocumentPanel({
   // filing-suggestions API no longer returns them; this set only hides them until that reloads.
   const dismissKey = (kind: "tag" | "sender" | "type", item: FilingSuggestion) => `${kind}:${item.id}`;
   const notDismissed = (kind: "tag" | "sender" | "type") => (item: FilingSuggestion) => !dismissed.includes(dismissKey(kind, item));
+  const intake = suggestions?.intake;
   const suggestedTags = suggestions?.tags.filter((item) => !selected.includes(item.id)).filter(notDismissed("tag")) ?? [];
   const suggestedSenders = correspondentId ? [] : (suggestions?.correspondents ?? []).filter(notDismissed("sender"));
   const suggestedTypes = documentTypeId ? [] : (suggestions?.document_types ?? []).filter(notDismissed("type"));
@@ -1195,21 +1196,37 @@ export default function DocumentPanel({
           </div>
         )}
         <form ref={formRef} onSubmit={save}>
+          <button type="button" className="text-action" onClick={() => {
+            const input = document.getElementById("detail-title") as HTMLInputElement;
+            input.focus();
+            input.select();
+          }}>{m.rename}</button>
           <Field label={m.title} className="detail-label">
             <input
-              value={title}
+              id="detail-title" value={title}
               onChange={(event) => setTitle(event.target.value)}
               maxLength={300}
               required
             />
           </Field>
-          <Field label={m.documentDate} hint={m.optional} className="detail-label">
+          {intake?.title && title === current.title && intake.title !== title &&
+            <button type="button" className="text-action" onClick={() => setTitle(intake.title!)}>
+              {m.useTitle} · {intake.title}
+            </button>}
+          {intake?.tag && availableById.has(intake.tag.id) && !selected.includes(intake.tag.id) &&
+            <button type="button" className="text-action" onClick={() => setSelected([...selected, intake.tag!.id])}>
+              + {intake.tag.name}
+            </button>}
+          <Field label={m.documentDate} hint={current.document_date_origin === "detected" && date === current.document_date ? m.detectedDate : m.optional} className="detail-label">
             <input
               type="date"
               value={date}
               onChange={(event) => setDate(event.target.value)}
             />
           </Field>
+          {(dirty || busy) && <Button ref={saveButtonRef} className="detail-save" pending={busy}>
+            <Save size={17} /> {busy ? m.saving : m.saveChanges}
+          </Button>}
           <p className="detail-filing-summary"><strong>{m.filingSummary}</strong> {[
             correspondentId && (correspondents.find((item) => item.id === correspondentId)?.name ?? current.correspondent?.name),
             documentTypeId && (documentTypes.find((item) => item.id === documentTypeId)?.name ?? current.document_type?.name),
@@ -1285,7 +1302,7 @@ export default function DocumentPanel({
             </section>
           )}
           {/* Nothing to suggest yet (a new archive, or nothing similar filed): say why, calmly (round-10 judge 2 L4). */}
-          {suggestions !== null && suggestions.tags.length + suggestions.correspondents.length + suggestions.document_types.length === 0
+          {!intake && suggestions !== null && suggestions.tags.length + suggestions.correspondents.length + suggestions.document_types.length === 0
             && current.status === "ready" && !correspondentId && !documentTypeId && !selected.length && (
             <p className="filing-suggestions-hint">{m.suggestionsLater}</p>
           )}
@@ -1355,7 +1372,7 @@ export default function DocumentPanel({
             <div className="tag-choices">
               {sortedAvailable.map((tag) => {
                 const origin = current.tags.find((item) => item.id === tag.id)?.origin;
-                const badge = origin === "rule" ? m.originRuleBadge : origin === "model" ? m.originAgentBadge : origin === "source" ? m.originEmailBadge : "";
+                const badge = origin === "rule" ? m.originRuleBadge : origin === "model" ? m.originAgentBadge : origin === "source" ? m.originSourceBadge : "";
                 return (
                 <label className="tag-choice" key={tag.id}>
                   {/* Named on the input itself too, so focus returning here ("Keep editing") lands on a named control
@@ -1394,9 +1411,6 @@ export default function DocumentPanel({
             </div>
           ) : <button type="button" id="detail-add-tag" className="text-action" onClick={() => setCreatingTag(true)}><Plus size={15} /> {m.addATag}</button>}
           </div>}
-          {(dirty || busy) && <Button ref={saveButtonRef} className="detail-save" pending={busy}>
-            <Save size={17} /> {busy ? m.saving : m.saveChanges}
-          </Button>}
         </form>
         <CustomFieldsPanel documentId={current.id} onChanged={() => { onSaved(current); setCurrent((value) => ({ ...value })); }} />
         <section className="detail-notes" aria-labelledby="document-notes-heading">

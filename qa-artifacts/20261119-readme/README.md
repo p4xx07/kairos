@@ -1,7 +1,6 @@
-# README screenshots (first captured 2026-11-19, refreshed 2026-11-24)
+# Kairos screenshots (refreshed 2026-12-14)
 
-Refreshed on 2026-11-24 from a throwaway stack built from `main` at c3d285e (first captured from the local development stack after 063074a),
-in a separate demo account with 13 fictional household documents. Every company, person, and address is invented.
+Captured from a local Kairos instance with 13 fictional household PDFs and a simulated OCR failure. All names and addresses are fictional. The local demo used prepopulated filing metadata. The scripts below also support creating the archive through the API. To capture the optional Inbox example, include a failed document titled `Unclear receipt` and set `KAIROS_DEMO_FAILED=1` for the screenshot command.
 
 - `make_docs.py` writes the sample text PDFs (Python standard library only).
 - `fill.py` signs in to an empty account and uploads and files them through the public API (OCR runs normally),

@@ -115,6 +115,10 @@ def detect_date(text, today=None):
     found = []
     for kind, pattern in PATTERNS:
         for match in pattern.finditer(window):
+            # A legal citation, birth date or start of service is not the issue date.
+            prefix = window[max(0, match.start() - 70):match.start()].casefold().rstrip(" :,-")
+            if re.search(r"\b(?:legge|decreto|d\.lgs\.?|data di nascita|nat[oa] il|date of birth|born on|a partire dal|a decorrere dal|dal)(?:\s+(?:n\.?\s*\d+|del))?$", prefix):
+                continue
             value = _candidate(kind, match, order, today, latest)
             if value is not None:
                 found.append((match.start(), value))
@@ -215,8 +219,13 @@ def apply_document_details(document, *, first_run):
             if correspondent_id:
                 locked.correspondent_id, locked.correspondent_origin = correspondent_id, Document.FilingOrigin.SOURCE
                 updates += ["correspondent", "correspondent_origin"]
+        if first_run:
+            from .intake_hints import apply_intake_hint
+
+            updates += apply_intake_hint(locked)
         if updates:
             locked.save(update_fields=updates)
+        if updates or first_run:
             history.record(locked, before, action=history.Action.FILED_AUTOMATICALLY, actor_kind=history.Kind.DETECTION)
-    for field in ("document_date", "document_date_origin", "correspondent_id", "correspondent_origin"):
+    for field in ("title", "document_date", "document_date_origin", "correspondent_id", "correspondent_origin"):
         setattr(document, field, getattr(locked, field))

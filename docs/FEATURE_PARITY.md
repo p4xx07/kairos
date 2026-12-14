@@ -84,3 +84,7 @@ These are not substitutes for parity rows: physical-copy hierarchy with one-step
 - [Advanced matching and AI](https://docs.paperless-ngx.com/advanced_usage/)
 - [REST API](https://docs.paperless-ngx.com/api/)
 - [Administration and exporter](https://docs.paperless-ngx.com/administration/)
+
+### Local intake and visual identity (build 15)
+
+First-pass OCR can replace timestamp titles and use existing, unsuppressed tags for recognized Italian utilities and payment notices. Web users can review older matches and rename in place. The Android and web apps share the document with a wing at the folded corner. README and guide screenshots use synthetic documents.

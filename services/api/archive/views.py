@@ -1329,10 +1329,16 @@ def document_filing_suggestions(request, document_id):
     unauthorized = _unauthorized(request)
     if unauthorized:
         return unauthorized
-    document = Document.objects.filter(pk=document_id, owner=request.user, trashed_at__isnull=True).only("id", "owner", "status", "trashed_at", "title", "original_name", "correspondent_origin", "document_type_origin").annotate(text_start=Substr("extracted_text", 1, 1800)).first()
+    document = Document.objects.filter(pk=document_id, owner=request.user, trashed_at__isnull=True).only("id", "owner", "status", "trashed_at", "title", "original_name", "document_date", "is_split_source", "correspondent_origin", "document_type_origin").annotate(text_start=Substr("extracted_text", 1, 1800)).first()
     if document is None:
         return JsonResponse({"error": "Document not found"}, status=404)
-    return JsonResponse(filing_suggestions(document))
+    from .intake_hints import intake_hint
+
+    result = filing_suggestions(document)
+    hint = intake_hint(document, document.text_start)
+    if hint:
+        result["intake"] = hint
+    return JsonResponse(result)
 
 
 DISMISS_KINDS = {"tag": "tag", "sender": "correspondent", "correspondent": "correspondent", "type": "document_type", "document_type": "document_type"}

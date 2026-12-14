@@ -1,6 +1,8 @@
-# Kairos
+# <img src="design/kairos/png/kairos-mark-96.png" width="48" alt=""> Kairos
 
 **A self-hosted document archive for any server: snap or upload a document, let Kairos read it, find it again in seconds, and know where the paper original is.**
+
+Kairos can name timestamped scans and match existing tags from local OCR text, including Enel Energia notices, utility bills, MAV and pagoPA payment notices. No MCP connection or training is needed for these matches. For older scans, open the document to review suggested changes before saving.
 
 <p align="center">
   <img src="qa-artifacts/20261119-readme/desktop-library.png" alt="The Kairos Library on desktop: a search bar, filters, and filed household documents with dates, senders, types, and tags" width="880">

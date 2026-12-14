@@ -1688,9 +1688,8 @@ private fun NativeApp(
             Column(Modifier.fillMaxSize().safeDrawingPadding()) {
                 Row(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 18.dp),
                     verticalAlignment = Alignment.CenterVertically) {
-                    // The Kairos wing: warm gold on dark backgrounds, a deeper amber on the light one (4.4:1 on paper).
-                    Icon(painterResource(R.drawable.kairos_mark), contentDescription = null,
-                        tint = if (colors.dark) Color(0xFFFFBA45) else Color(0xFFA86400), modifier = Modifier.size(34.dp, 24.dp))
+                    Icon(painterResource(if (colors.dark) R.drawable.kairos_mark_dark else R.drawable.kairos_mark), contentDescription = null,
+                        tint = Color.Unspecified, modifier = Modifier.size(30.dp))
                     Spacer(Modifier.size(10.dp))
                     Text("Kairos", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold,
                         color = Tone.accent, modifier = Modifier.weight(1f))

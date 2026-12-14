@@ -128,6 +128,7 @@ export type Document = {
   created_at: string;
   trashed_at: string | null;
   document_date: string | null;
+  document_date_origin?: string;
   correspondent: FilingItem | null;
   document_type: FilingItem | null;
   correspondent_origin: "none" | "rule" | "model" | "learned" | "manual" | "source";
@@ -219,6 +220,7 @@ export function suggestionBasis(item: FilingSuggestion, text: SuggestionBasisTex
 }
 
 export type FilingSuggestions = {
+  intake?: { title?: string; tag?: { id: string; name: string } };
   tags: FilingSuggestion[];
   correspondents: FilingSuggestion[];
   document_types: FilingSuggestion[];
