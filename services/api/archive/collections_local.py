@@ -20,6 +20,12 @@ PATTERNS = {
 }
 RULES = {key: re.compile(r"\b(?:" + pattern + r")\b", re.I) for key, pattern in PATTERNS.items()}
 GROUPS = (*RULES, "deadlines")
+# In two-column bills both headers precede both values in the OCR stream.
+# Only skip an explicitly denominated amount, never an arbitrary run of text.
+BILL_ROW = re.compile(
+    r"\bimporto\s+entro\s+il\s*[:\-]?\s*(\d{1,3}(?:\.\d{3})+,\d{2}|\d{1,7}[.,]\d{2})\s*(?:€|eur(?:o)?\b)\s*",
+    re.I,
+)
 DUE = re.compile(r"\b(?:data (?:di )?scadenza(?: (?:del )?pagamento)?|scadenza(?: (?:del )?pagamento)?|quando scade|entro quando(?: devo pagare)?|scade il|(?:pagare|pagamento|versare|pagata|pagato) entro|entro il|da pagare entro|termine di pagamento|valido fino al|valida fino al|rinnovo il|payment due|due date|pay by|expires? on)\b\s*[?:\-]?\s*", re.I)
 TOTAL = re.compile(r"\b(?:totale(?: (?:da pagare|bolletta|fattura|documento|complessivo))?|importo (?:totale(?: da pagare)?|da pagare|dovuto)|quanto (?:devo pagare|pagare|pago)|amount due|total due)\s*[?:]?\s*(?:€|eur(?:o)?)?\s*(\d{1,3}(?:\.\d{3})+,\d{2}|\d{1,7}[.,]\d{2}|\d{1,7})\s*(?:€|eur(?:o)?\b)", re.I)
 PREFIX = re.compile(r"\b(?:totale(?: da pagare| bolletta| fattura)?|importo (?:totale|da pagare|dovuto)|quanto (?:devo pagare|pagare|pago)|amount due|total due)\s*[?:]?\s*(?:€|eur(?:o)?)\s*(\d{1,3}(?:\.\d{3})+,\d{2}|\d{1,7}[.,]\d{2}|\d{1,7})(?![\d.,])", re.I)
@@ -36,10 +42,13 @@ def extract(text):
     categories = groups(text[:3000])
     result = {"groups": sorted(categories)}
     dates = _dates_after_labels(text, DUE, timezone.localdate(), include_past=True)
-    if len(dates) == 1 and not PAID_RECEIPT.search(text):
+    dates.update(_dates_after_labels(text, BILL_ROW, timezone.localdate(), include_past=True))
+    # "Deve essere pagata entro ..." is an instruction, not a receipt.
+    receipt_text = re.sub(r"\bpagat[oa]\s+entro\b", "", text, flags=re.I)
+    if len(dates) == 1 and not PAID_RECEIPT.search(receipt_text):
         result["due"] = dates.pop().isoformat()
     amounts = set()
-    for pattern in (TOTAL, PREFIX):
+    for pattern in (TOTAL, PREFIX, BILL_ROW):
         for value in pattern.findall(text):
             if "," in value:
                 value = value.replace(".", "").replace(",", ".")

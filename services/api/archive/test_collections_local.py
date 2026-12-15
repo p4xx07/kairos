@@ -77,3 +77,13 @@ def test_enel_question_labels():
     assert data["due"] == "2025-05-20"
     assert data["cents"] == 5790
     assert data["usage"] == {"kWh": "85"}
+
+
+def test_two_column_bill_only_uses_an_adjacent_payment_date():
+    row = "Quanto e quando pagare? Importo\nEntro il\n68,12 Euro\n18/11/2025"
+    facts = extract("Enel Energia " + row + " Data di scadenza del contratto 01/01/2026")
+    assert facts["due"] == "2025-11-18" and facts["cents"] == 6812
+    assert extract(row + " Deve essere pagata entro la data di scadenza")["due"] == "2025-11-18"
+    assert "due" not in extract(row + " Ricevuta di pagamento")
+    assert "due" not in extract(row + " Importo entro il 39,00 € 01/02/2025")
+    assert "due" not in extract("Importo entro il 68,12 Euro Fattura del 18/11/2025")
