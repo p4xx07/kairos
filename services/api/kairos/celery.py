@@ -22,6 +22,7 @@ app.conf.beat_schedule = {
         "schedule": 900.0,
     },
     # Indexes documents that predate the stored search vector (after an upgrade); a quick no-op afterwards.
+    "index-collections": {"task": "archive.tasks.index_collections", "schedule": 60.0},
     "index-search-text": {
         "task": "archive.tasks.index_search_text",
         "schedule": 300.0,

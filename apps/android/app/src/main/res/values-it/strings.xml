@@ -2091,4 +2091,19 @@
         <item quantity="many">%1$d documenti pronti nella copia consultabile</item>
         <item quantity="other">%1$d documenti pronti nella copia consultabile</item>
     </plurals>
+    <string name="automatic_title">Raccolte automatiche</string>
+    <string name="automatic_bills">Bollette</string>
+    <string name="automatic_payments">Pagamenti</string>
+    <string name="automatic_home">Casa</string>
+    <string name="automatic_auto">Auto</string>
+    <string name="automatic_health">Salute</string>
+    <string name="automatic_deadlines">Scadenze</string>
+    <string name="automatic_check">Dati automatici. Verifica il documento prima di pagare.</string>
+    <string name="automatic_empty">Nessun documento riconosciuto</string>
+    <string name="automatic_due">Scadenza</string>
+    <string name="automatic_past">Scaduto</string>
+    <string name="automatic_prev">Indietro</string>
+    <string name="automatic_next">Avanti</string>
+    <string name="automatic_months">Totali mensili delle bollette · solo documenti datati, copie identiche contate una volta</string>
+    <string name="automatic_indexing">Classificazione dei documenti precedenti in corso…</string>
 </resources>

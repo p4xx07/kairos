@@ -1,5 +1,6 @@
 package io.kairos.app
 
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.OutlinedTextField
@@ -163,6 +164,7 @@ internal fun OverviewScreen(
     onOpenCollection: (NativeSavedView) -> Unit,
     onOpenDocument: (String) -> Unit,
     onManageSaved: () -> Unit,
+    onAutomatic: (String, Int) -> Unit = { _, _ -> },
     onCreateCollection: () -> Unit = {},
     onPinCollection: (NativeSavedView) -> Unit = {},
 ) {
@@ -187,6 +189,7 @@ internal fun OverviewScreen(
             OutlinedButton({ onSearch("") }, Modifier.weight(1f)) { Text(stringResource(R.string.overview_all)) }
             OutlinedButton({ onSearch("is:untagged") }, Modifier.weight(1f)) { Text(stringResource(R.string.overview_unfiled)) }
         }
+        AutomaticCollections(state, onAutomatic, onOpenDocument)
         val recent = state.overview?.recent.orEmpty()
         if (recent.isNotEmpty()) {
             Text(stringResource(R.string.overview_recent), style = MaterialTheme.typography.titleMedium,
@@ -400,5 +403,78 @@ private fun Ranked(title: String, rows: List<NativeCount>) {
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun AutomaticCollections(state: NativeState, load: (String, Int) -> Unit, open: (String) -> Unit) {
+    if (state.automaticError) {
+        Text(stringResource(R.string.overview_load_failed))
+        return
+    }
+    val data = state.automatic ?: return
+    val counts = data.optJSONObject("counts") ?: return
+    val group = data.text("selected")
+    val options = listOf("bills" to R.string.automatic_bills, "payments" to R.string.automatic_payments,
+        "home" to R.string.automatic_home, "auto" to R.string.automatic_auto,
+        "health" to R.string.automatic_health, "deadlines" to R.string.automatic_deadlines)
+    val locale = androidx.compose.ui.platform.LocalConfiguration.current.locales[0]
+    val money = NumberFormat.getCurrencyInstance(locale).apply { currency = java.util.Currency.getInstance("EUR") }
+    val number = NumberFormat.getNumberInstance(locale)
+    fun date(value: String) = runCatching {
+        java.time.LocalDate.parse(value).format(DateTimeFormatter.ofLocalizedDate(java.time.format.FormatStyle.MEDIUM).withLocale(locale))
+    }.getOrDefault(value)
+    Text(stringResource(R.string.automatic_title), style = MaterialTheme.typography.titleMedium,
+        modifier = Modifier.semantics { heading() })
+    options.chunked(2).forEach { pair ->
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            pair.forEach { (key, label) ->
+                OutlinedButton({ load(key, 0) }, Modifier.weight(1f), enabled = !state.automaticLoading,
+                    colors = androidx.compose.material3.ButtonDefaults.outlinedButtonColors(
+                        containerColor = if (key == group) MaterialTheme.colorScheme.primaryContainer else Color.Transparent)) {
+                    Text(stringResource(label) + " · " + counts.optInt(key))
+                }
+            }
+        }
+    }
+    if (data.optInt("remaining") > 0) Text(stringResource(R.string.automatic_indexing), color = muted)
+    val months = data.optJSONArray("months")
+    if (group == "bills" && months != null && months.length() > 0) {
+        Text(stringResource(R.string.automatic_months), style = MaterialTheme.typography.bodySmall)
+        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+            for (index in months.length() - 1 downTo 0) {
+                val row = months.optJSONObject(index) ?: continue
+                Column {
+                    Text(row.text("month"), color = muted)
+                    Text(money.format(row.optLong("cents") / 100.0), fontWeight = FontWeight.Bold)
+                }
+            }
+        }
+    }
+    val items = data.optJSONArray("items") ?: return
+    Text(stringResource(if (items.length() == 0) R.string.automatic_empty else R.string.automatic_check),
+        color = muted, style = MaterialTheme.typography.bodySmall)
+    for (index in 0 until items.length()) {
+        val row = items.optJSONObject(index) ?: continue
+        val due = row.text("due")
+        val facts = mutableListOf<String>()
+        if (row.text("date").isNotEmpty()) facts.add(date(row.text("date")))
+        if (!row.isNull("cents")) facts.add(money.format(row.optLong("cents") / 100.0))
+        row.optJSONObject("usage")?.let { usage ->
+            for (unit in usage.keys()) facts.add(number.format(usage.optDouble(unit)) + " " + unit)
+        }
+        if (due.isNotEmpty()) facts.add(stringResource(if (due < data.text("today")) R.string.automatic_past else R.string.automatic_due) + " " + date(due))
+        TextButton({ open(row.text("id")) }, Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+            Column(Modifier.fillMaxWidth()) {
+                Text(row.text("title"), fontWeight = FontWeight.SemiBold)
+                if (facts.isNotEmpty()) Text(facts.joinToString(" · "), color = muted)
+            }
+        }
+    }
+    val offset = data.optInt("offset")
+    val size = data.optInt("page_size")
+    if (size > 0 && counts.optInt(group) > size) Row {
+        TextButton({ load(group, offset - size) }, enabled = offset > 0 && !state.automaticLoading) { Text(stringResource(R.string.automatic_prev)) }
+        TextButton({ load(group, offset + size) }, enabled = offset + size < counts.optInt(group) && !state.automaticLoading) { Text(stringResource(R.string.automatic_next)) }
     }
 }

@@ -88,3 +88,7 @@ These are not substitutes for parity rows: physical-copy hierarchy with one-step
 ### Local intake and visual identity (build 15)
 
 First-pass OCR can replace timestamp titles and use existing, unsuppressed tags for recognized Italian utilities and payment notices. Web users can review older matches and rename in place. The Android and web apps share the document with a wing at the folded corner. README and guide screenshots use synthetic documents.
+
+### Automatic collections (build 16)
+
+Six owner-only groups in the web and Android Overview combine local OCR facts with live filing labels, tasks and pagoPA notices. The optional overview query returns counts, one page of documents and up to twelve bill months. The derived field stores group keys, cents, quantities with units and dates, never an extra copy of OCR text. OCR completion replaces derived facts. Maintenance processes older ready documents in batches of 100 per minute. Manual collections remain independent. No MCP calls or new model dependencies.

@@ -217,7 +217,7 @@ class NativeActivity : ComponentActivity() {
             ::signOut, ::changeServer, ::bindUnassigned, ::retryShared, ::startScan, ::pickFiles, ::pickPhotos,
             NativeOverviewActions(::openOverview, ::loadOverview, ::openOverviewList, ::searchOverview, ::applySavedView,
                 ::openOverviewDocument, ::openSavedViews, { loadSavedViews(previews = false) }, ::saveCurrentView,
-                ::setSavedViewPinned, ::deleteSavedView, ::createCollection), extras, filing, account,
+                ::setSavedViewPinned, ::deleteSavedView, ::createCollection, ::loadAutomatic), extras, filing, account,
             NativeSettingsActions(::openSettings, ::closeSettings, ::setTheme, ::setLanguage, ::setSystemBars), review,
             qrReader, automation, emailDocument, sharing, pages, paper, copyActions, libraryActions, ::exportSelected,
             ::startBrowserSignIn) }
@@ -1228,7 +1228,23 @@ class NativeActivity : ComponentActivity() {
         if (!state.libraryChoicesReady && !state.libraryChoicesLoading) loadLibraryChoices()
     }
 
+    private var automaticGeneration = 0
+
+    private fun loadAutomatic(group: String, offset: Int) {
+        val generation = ++automaticGeneration
+        val account = accountGeneration
+        state.automaticError = false
+        state.automaticLoading = true
+        api.async({ api.request("/api/overview?collection=$group&offset=$offset") }) { result ->
+            if (generation != automaticGeneration || account != accountGeneration) return@async
+            state.automaticLoading = false
+            result.onSuccess { state.automatic = it.takeIf { data -> data.has("counts") } }
+                .onFailure { state.automaticError = true }
+        }
+    }
+
     private fun loadOverview() {
+        loadAutomatic(state.automatic?.text("selected") ?: "bills", state.automatic?.optInt("offset") ?: 0)
         overviewGeneration += 1
         val generation = overviewGeneration
         val account = accountGeneration
@@ -1496,6 +1512,9 @@ class NativeActivity : ComponentActivity() {
         savedViewsGeneration += 1
         previewsGeneration += 1
         state.detailReturn = "list"
+        state.automatic = null
+        state.automaticLoading = false
+        state.automaticError = false
         state.overview = null
         state.overviewLoading = false
         state.overviewError = ""
@@ -1595,6 +1614,9 @@ internal class NativeState {
     var detailTab by mutableStateOf("preview")
     var extras by mutableStateOf(NativeExtrasState())
     var detailReturn by mutableStateOf("list")
+    var automatic by mutableStateOf<org.json.JSONObject?>(null)
+    var automaticLoading by mutableStateOf(false)
+    var automaticError by mutableStateOf(false)
     var overview by mutableStateOf<NativeOverview?>(null)
     var overviewLoading by mutableStateOf(false)
     var overviewError by mutableStateOf("")
@@ -2028,7 +2050,7 @@ private fun NativeApp(
                     "settings" -> AppearanceScreen(state.theme, state.language, settings)
                     "overview" -> {
                         BackHandler { state.screen = "list" }
-                        OverviewScreen(state, onBack = { state.screen = "list" }, onRefresh = overviewActions.reload,
+                        OverviewScreen(state, onAutomatic = overviewActions.automatic, onBack = { state.screen = "list" }, onRefresh = overviewActions.reload,
                             onOpenList = overviewActions.openList, onSearch = overviewActions.search,
                             onOpenCollection = overviewActions.apply, onOpenDocument = overviewActions.openDocument,
                             onManageSaved = overviewActions.openSaved, onCreateCollection = overviewActions.createCollection,
@@ -2368,4 +2390,5 @@ internal class NativeOverviewActions(
     val pin: (NativeSavedView, Boolean) -> Unit,
     val delete: (NativeSavedView) -> Unit,
     val createCollection: () -> Unit,
+    val automatic: (String, Int) -> Unit,
 )

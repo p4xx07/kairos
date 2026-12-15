@@ -64,6 +64,7 @@ class Document(models.Model):
     duplicate_reviewed_at = models.DateTimeField(null=True, blank=True)
     archive_path = models.CharField(max_length=500, blank=True)
     extracted_text = models.TextField(blank=True)
+    collection_facts = models.JSONField(null=True, editable=False)
     status = models.CharField(max_length=20, choices=Status.choices, default=Status.PENDING, db_index=True)
     processing_started_at = models.DateTimeField(null=True, blank=True)
     # When a "pending" document was last handed to the queue server (database clock); empty while it has not been

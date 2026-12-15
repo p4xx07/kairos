@@ -1,3 +1,4 @@
+import AutomaticCollections from "./AutomaticCollections";
 import { useEffect, useState } from "react";
 import { AlertTriangle, CheckCircle2, FileText, Search, X } from "lucide-react";
 import { formatDateTime, request } from "./api";
@@ -105,6 +106,7 @@ export default function OverviewPanel({ onNavigate, onSearch, onOpenUntagged, on
           <p>{m.intro}</p>
         </div>
       </div>
+      <AutomaticCollections open={onOpenDocument} />
       <section className="overview-card archive-finder" aria-label={m.search}>
         <form role="search" onSubmit={(event) => { event.preventDefault(); onSearch(query.trim()); }}>
           <input type="search" aria-label={m.search} placeholder={m.hint} maxLength={200} value={query} onChange={(event) => setQuery(event.target.value)} />

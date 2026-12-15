@@ -18,6 +18,13 @@ def overview(request):
         return JsonResponse({"error": "Sign in required"}, status=401)
     owner = request.user
     documents = Document.objects.filter(owner=owner, trashed_at__isnull=True, is_split_source=False)
+    if "collection" in request.GET:
+        from .collections_local import dashboard
+        try:
+            offset = max(0, int(request.GET.get("offset", "0")))
+        except ValueError:
+            offset = 0
+        return JsonResponse(dashboard(documents, request.GET["collection"], offset))
     totals = documents.aggregate(
         total=Count("id"),
         ready=Count("id", filter=Q(status=Document.Status.READY)),

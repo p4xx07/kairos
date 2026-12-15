@@ -6135,3 +6135,62 @@ button:disabled {
 }
 
 .document-info mark { background: #ffe2a2; color: #23332d; border-radius: 3px; }
+
+.automatic-head, .automatic-tabs button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.automatic-head h2 { margin: 0; }
+.automatic-tabs {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(138px, 100%), 1fr));
+  gap: 8px;
+  margin: 16px 0;
+}
+.automatic-tabs button {
+  border-radius: 12px;
+  border: 1px solid var(--color-border);
+  min-height: 48px;
+  padding: 10px;
+  justify-content: start;
+  background: var(--color-surface-warm);
+  color: inherit;
+  font-size: .9rem;
+}
+.automatic-tabs strong { margin-inline-start: auto; }
+.automatic-tabs button[aria-pressed=true], .automatic-row:hover {
+  border-color: var(--color-accent-strong);
+  background: var(--color-surface-tint);
+}
+.automatic h3 { margin: 18px 0 6px; font-size: 1rem; }
+.automatic small { display: block; color: var(--color-muted); margin: 4px 0; }
+.automatic-row {
+  display: grid;
+  gap: 8px;
+  align-items: center;
+  grid-template-columns: minmax(0, 1fr) minmax(0, auto) 16px;
+  background: transparent;
+  color: inherit;
+  width: 100%;
+  border: 0;
+  border-top: 1px solid var(--color-border);
+  padding: 14px 0;
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+.automatic-row > span:nth-child(2) { text-align: end; }
+.automatic .automatic-past { color: var(--color-danger); font-weight: 600; }
+.automatic-chart { display: flex; overflow-x: auto; gap: 8px; padding: 10px 0; }
+.automatic-chart > div { min-width: max-content; flex: 1 0 78px; max-width: 130px; font-size: .85rem; text-align: center; }
+.automatic-chart > div > div { height: 65px; display: flex; align-items: flex-end; justify-content: center; margin: 6px 0; }
+.automatic-chart i { width: 56%; background: var(--color-accent-strong); border-radius: 6px 6px 0 0; }
+@media (max-width: 600px) {
+  .automatic-tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .automatic-tabs button { padding: 8px; gap: 5px; font-size: .8rem; }
+  .automatic-row { grid-template-columns: 1fr 16px; }
+  .automatic-row > span:nth-child(2) { text-align: start; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .automatic-row > svg { grid-column: 2; grid-row: 1 / span 2; }
+}

@@ -218,3 +218,15 @@ def test_mail_rule_attachments_use_text_then_email_date_and_sender(owner, tmp_pa
     assert with_date.correspondent_id == acme.id and with_date.correspondent_origin == Document.FilingOrigin.SOURCE
     without = imported("scan.pdf", "no date here")
     assert (without.document_date, without.document_date_origin) == (date(2025, 5, 4), Document.DateOrigin.SOURCE)
+
+
+def test_ocr_completion_indexes_dashboard_and_replaces_outdated_facts(owner, tmp_path):
+    doc = _upload(owner, tmp_path, "IMG_20261215.pdf", _pdf_bytes())
+    _process(doc, tmp_path, "Enel Energia Quanto pago? 89,10 € Consumo 225 kWh Quando scade? 20/05/2025")
+    assert doc.collection_facts["cents"] == 8910
+    assert doc.collection_facts["due"] == "2025-05-20"
+    client = Client()
+    client.force_login(owner)
+    assert client.get("/api/overview?collection=bills").json()["items"][0]["usage"] == {"kWh": "225"}
+    _reprocess(client, doc, tmp_path, "Enel Energia - comunicazione")
+    assert doc.collection_facts == {"groups": ["bills"]}

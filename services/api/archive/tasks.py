@@ -311,6 +311,8 @@ def _finish(document, token, text, damaged, page_count, output_file, archive, me
     """Record a finished run: the archive PDF moves into place and the document becomes ready, or neither happens."""
     document.archive_path = str(archive.relative_to(media_root))
     document.extracted_text = text
+    from .collections_local import extract
+    document.collection_facts = extract(text)
     if damaged:
         # Keep the original and the readable pages, and file the document like any other, but flag it so the
         # owner checks it against the paper (Needs attention) instead of offering a retry that cannot help
@@ -326,7 +328,7 @@ def _finish(document, token, text, damaged, page_count, output_file, archive, me
     document.error = ""
     document.processing_failures = document.processing_interruptions = 0
     document.processed_at = timezone.now()
-    return _save_result(document, token, ["archive_path", "extracted_text", "status", "error", "processed_at", "processing_failures",
+    return _save_result(document, token, ["archive_path", "extracted_text", "collection_facts", "status", "error", "processed_at", "processing_failures",
                                           "processing_interruptions", "processing_warning", "processing_warning_reviewed_at"],
                         publish=lambda: os.replace(output_file, archive))
 
@@ -1110,3 +1112,8 @@ def poll_storage_sources():
         except Exception:
             logger.exception("Queue unavailable for storage source %s", source_id)
             return
+
+@shared_task(name="archive.tasks.index_collections")
+def index_collections():
+    from .collections_local import backfill
+    return backfill()

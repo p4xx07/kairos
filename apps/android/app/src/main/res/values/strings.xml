@@ -2017,4 +2017,19 @@
         <item quantity="one">%1$d document ready in the browse copy</item>
         <item quantity="other">%1$d documents ready in the browse copy</item>
     </plurals>
+    <string name="automatic_title">Automatic collections</string>
+    <string name="automatic_bills">Bills</string>
+    <string name="automatic_payments">Payments</string>
+    <string name="automatic_home">Home</string>
+    <string name="automatic_auto">Vehicles</string>
+    <string name="automatic_health">Health</string>
+    <string name="automatic_deadlines">Deadlines</string>
+    <string name="automatic_check">Automatically extracted. Check the original before paying.</string>
+    <string name="automatic_empty">No matches yet</string>
+    <string name="automatic_due">Due</string>
+    <string name="automatic_past">Past due</string>
+    <string name="automatic_prev">Previous</string>
+    <string name="automatic_next">Next</string>
+    <string name="automatic_months">Monthly bill totals · dated documents only, identical files counted once</string>
+    <string name="automatic_indexing">Classifying earlier documents…</string>
 </resources>

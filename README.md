@@ -2,6 +2,8 @@
 
 **A self-hosted document archive for any server: snap or upload a document, let Kairos read it, find it again in seconds, and know where the paper original is.**
 
+**Overview** automatically groups documents into Bills, Payments, Home, Vehicles, Health and Deadlines. It reads local OCR text, titles, tags, senders and document types. Review extracted amounts, usage and dates beside the original. No manual search, MCP, or model is required. Only derived facts are added to the existing document record.
+
 Kairos can name timestamped scans and match existing tags from local OCR text, including Enel Energia notices, utility bills, MAV and pagoPA payment notices. No MCP connection or training is needed for these matches. For older scans, open the document to review suggested changes before saving.
 
 <p align="center">

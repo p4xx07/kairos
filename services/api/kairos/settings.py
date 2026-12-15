@@ -118,6 +118,7 @@ CELERY_TASK_DEFAULT_QUEUE = "celery"
 CELERY_TASK_ROUTES = {
     "archive.tasks.reclassify_owner": {"queue": "maintenance"},
     # Stall detection and the cleanup after a stopped run must not wait behind the text recognition they watch.
+    "archive.tasks.index_collections": {"queue": "maintenance"},
     "archive.tasks.reconcile_pending_documents": {"queue": "maintenance"},
     "archive.tasks.train_filing_model": {"queue": "maintenance"},
     "archive.tasks.train_filing_models": {"queue": "maintenance"},

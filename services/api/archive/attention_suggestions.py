@@ -20,7 +20,7 @@ EVENT_DOCUMENT = re.compile(r"\b(?:concerto|concert|festival|biglietto|ticket|ev
 EVENT_DATE = re.compile(r"\b(?:data evento|data del concerto|concerto il|evento il|event date|concert on|show date)\b\s*[:\-]?\s*", re.I)
 
 
-def _dates_after_labels(text, label_pattern, today):
+def _dates_after_labels(text, label_pattern, today, *, include_past=False):
     latest = today + timedelta(days=HORIZON_DAYS)
     found = set()
     for label in label_pattern.finditer(text):
@@ -35,7 +35,7 @@ def _dates_after_labels(text, label_pattern, today):
                 if not re.fullmatch(r"\s*(?:(?:della\s+)?rata(?:\s+\d+)?\s+)?(?:il\s+)?", window[:match.start()], re.I):
                     continue
                 value = date_detection._candidate(kind, match, date_detection._order(), today, latest)
-                if value is not None and today <= value <= latest:
+                if value is not None and (include_past or today <= value) and value <= latest:
                     candidates.append((match.start(), value))
                     break
         if candidates:

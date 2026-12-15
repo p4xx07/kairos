@@ -467,6 +467,10 @@ The first account is the admin. Under **People**, the admin adds people (each ge
 
 ## Overview
 
+**Automatic collections** work without saved searches. Bills, Payments, Home, Vehicles and Health can overlap. Deadlines includes explicit dates and dated open tasks, with past dates first. A completed task hides its deadline. Open a row to check the original. A supplier letter can appear under Bills without an amount. For corrections, edit the document date or set an explicit task deadline. Older archives catch up gradually, newest first.
+
+Amounts and consumption are estimates from labelled text, with conflicting values omitted. Totals group bills by document month, skip missing dates or amounts, and count identical files once. They describe billed amounts, not bank transactions or proof of payment. Up to twelve months with amounts appear. Verify the source before acting.
+
 **Overview** is reached from the sidebar or **Open your dashboard** on the Library. The **Your dashboard** section lets you create up to six live collections from a name, optional search words, and an optional tag. You can also pin an existing saved search with its full filters. Each card shows the matching count and three recent documents; **Open all in Library** applies the saved search. Each person has their own collections. **Open this dashboard first on this device** is a local browser preference, so opening `/` on that device starts on Overview; an explicit Library or document link still opens where it points.
 
 **Overview** also shows:
