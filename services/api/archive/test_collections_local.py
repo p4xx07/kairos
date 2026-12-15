@@ -87,3 +87,16 @@ def test_two_column_bill_only_uses_an_adjacent_payment_date():
     assert "due" not in extract(row + " Ricevuta di pagamento")
     assert "due" not in extract(row + " Importo entro il 39,00 € 01/02/2025")
     assert "due" not in extract("Importo entro il 68,12 Euro Fattura del 18/11/2025")
+
+
+@pytest.mark.django_db
+def test_final_payment_slip_in_long_bill_is_seen_on_intake_and_backfill():
+    owner = get_user_model().objects.create_user("slip")
+    text = "Enel Energia Scadenza 10/01/2025 Consumo 245 kWh " + ("note " * 9000)
+    text += "IMPORTO ENTRO IL 86,09 Euro 29/11/2025 pagata entro la data di scadenza"
+    facts = extract(text)
+    assert facts["due"] == "2025-11-29" and facts["cents"] == 8609
+    doc = Document.objects.create(owner=owner, title="Scan", original_size=10, extracted_text=text, status="ready")
+    assert backfill() == 1
+    doc.refresh_from_db()
+    assert doc.collection_facts == facts
