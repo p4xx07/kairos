@@ -195,7 +195,7 @@ In the owner's suggested order:
 
 Not possible without the owner's hardware: real iOS/Android device tests, Synology ACL/restore checks, published digest-pinned images, and the R4 parity verification.
 
-## D18 — MCP import and daily document work (2026-12-21) — Implemented, publication verification pending
+## D18 — MCP import and daily document work (2026-12-21) — Published (`ed733d3`, `v0.1.0-native-test.16-server.3`); host rollout unverified
 
 The owner wants Codex to upload project documents and operate Kairos through scoped MCP access without a browser. Add separately grantable original uploads, document-detail reads, metadata/note/custom-field edits, filing-option creation, follow-up/deadline management and failed/stalled processing retries. Existing grants do not gain permissions. Original downloads, page/version editing, paper management, payment-paid changes, sharing/admin operations and OAuth setup remain outside this slice.
 

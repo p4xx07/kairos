@@ -32,4 +32,15 @@ Earlier verification runs exposed missing Italian entries (fixed), a test-only d
 
 ## Publication and rollout
 
-Pending final checks and release publication. The owner states an automatic updater runs on the installation; no deployed image reference, server URL or server control endpoint was supplied, so host rollout is unverified until separately observed.
+Published source commit `ed733d370b8318d079abec177022168f3e26abb9`, tag `v0.1.0-native-test.16-server.3`, on `codex/initial-implementation`; no merge into main.
+
+[Release workflow 50820433554](https://github.com/p4xx07/kairos/actions/runs/50820433554): completed **success**, all six jobs (API, web, Android, local classifier, stack, publish) succeeded.
+
+Anonymous GHCR manifest verification after publication confirmed that `latest` and the version tag resolve to identical digests for both packages:
+
+- `ghcr.io/p4xx07/kairos-api@sha256:5ce27107d99d73795a2f550a35e880d3b32a1bded87e14c8a70e8f0aacd73dba`
+- `ghcr.io/p4xx07/kairos-web@sha256:78b7f1950f25a9657b83ff108e4b5cf6904da239e34915e647214cced491d17f`
+
+The packages were already public, but neither had a `latest` tag before this release. An external updater watching an older version tag/digest will not switch channels automatically. The owner states an automatic updater runs on the installation, but no deployed image reference, server URL or server control endpoint was supplied. Asked for the non-secret deployed image references; host pull/restart remains **unverified**, not claimed as deployed.
+
+The isolated PostgreSQL test container was stopped/removed after verification. Pre-existing owner changes under `design/kairos`, `.codex-attachments` and `inv-before.txt` were left untouched. A reusable prompt for the other project is `docs/AGENT_IMPORT_PROMPT.md`.
