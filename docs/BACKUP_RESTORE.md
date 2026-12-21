@@ -4,7 +4,7 @@ Kairos writes daily snapshots to a mounted backup volume. The default schedule i
 
 ## NAS volume
 
-Set `KAIROS_BACKUP_PATH` to a persistent NAS folder in the stack's environment, for example `/volume1/kairos-backups`. Give container UID 10001 write access to it. The maintenance worker publishes snapshots only after validating the PostgreSQL dump and every copied media checksum:
+Set `KAIROS_BACKUP_PATH` to a persistent NAS folder in the stack's environment, for example `/volume1/kairos-backups`. Give the container user (`KAIROS_UID`, default 10001) write access to it. The maintenance worker publishes snapshots only after validating the PostgreSQL dump and every copied media checksum:
 
 ```text
 /volume1/kairos-backups/

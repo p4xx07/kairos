@@ -136,7 +136,7 @@ services:
       - "${KAIROS_PORT:-8080}:8080"
 ```
 
-This excerpt illustrates storage and exposure; use the linked full stack for deployment. Set an HTTPS `KAIROS_PUBLIC_ORIGIN`, the reverse proxy hostname in `KAIROS_ALLOWED_HOSTS`, and give container UID 10001 write access to the media and backup folders. Point your HTTPS reverse proxy at the web port and your backup tool at the backup folder's `complete/` subfolder. [Deployment details](../deploy/README.md) include image pinning and server permissions; [backup/restore instructions](BACKUP_RESTORE.md) cover recovery. A local clean-stack restore passed with documents, locations, duplicate links, and revoked agent grants, but server-specific permissions and restore still need verification before storing real documents. No release images have been published from this draft PR yet.
+This excerpt illustrates storage and exposure; use the linked full stack for deployment. Set an HTTPS `KAIROS_PUBLIC_ORIGIN`, the reverse proxy hostname in `KAIROS_ALLOWED_HOSTS`, and give the container user (`KAIROS_UID`/`KAIROS_GID`, default 10001) write access to the media and backup folders. Point your HTTPS reverse proxy at the web port and your backup tool at the backup folder's `complete/` subfolder. [Deployment details](../deploy/README.md) include image pinning and server permissions; [backup/restore instructions](BACKUP_RESTORE.md) cover recovery. A local clean-stack restore passed with documents, locations, duplicate links, and revoked agent grants, but server-specific permissions and restore still need verification before storing real documents. No release images have been published from this draft PR yet.
 
 For monitoring, `/healthz` answers 200 while the database and the queue server are reachable and 503 otherwise; `/livez` only says Kairos itself is answering. Details are in [Backup and restore](BACKUP_RESTORE.md#health-checks).
 
@@ -161,11 +161,11 @@ The document originals are stored under the mounted media path. OCR output is de
 
 ### Consume folder
 
-Drop files into the consume folder and Kairos imports them by itself, like Paperless's consume directory. Set `KAIROS_CONSUME_PATH` (set this to a host folder; Kairos runs as UID 10001 and needs read and write access) and redeploy. Kairos then adds a built-in **Consume folder** source for the archive owner: it checks every minute, includes subfolders, and removes each file after it is safely imported. A file must be unchanged for a minute first, so a scan that is still being copied is not taken half-done. Unsupported files, hidden files, and links stay where they are. The source appears on the Sources screen, where you can pause it, add filters or tags, or keep files instead of removing them; it cannot be deleted.
+Drop files into the consume folder and Kairos imports them by itself, like Paperless's consume directory. Set `KAIROS_CONSUME_PATH` (set this to a host folder; Kairos runs as `KAIROS_UID`, default 10001, and needs read and write access) and redeploy. Kairos then adds a built-in **Consume folder** source for the archive owner: it checks every minute, includes subfolders, and removes each file after it is safely imported. A file must be unchanged for a minute first, so a scan that is still being copied is not taken half-done. Unsupported files, hidden files, and links stay where they are. The source appears on the Sources screen, where you can pause it, add filters or tags, or keep files instead of removing them; it cannot be deleted.
 
 ### Mounted folders
 
-Watched folders are sources too (see [Sources](#sources-external-storage) below). Mount one mounted folder into Kairos with `KAIROS_SOURCES_PATH` (set this to a host folder; Kairos runs as UID 10001 and needs read access, plus write access if a source moves or deletes imported files). Then, as the archive owner, add **Mounted folder** sources in the app for any subfolder of it, for example the folder your scanner saves to, each with its own filters and after-import action.
+Watched folders are sources too (see [Sources](#sources-external-storage) below). Mount one mounted folder into Kairos with `KAIROS_SOURCES_PATH` (set this to a host folder; Kairos runs as `KAIROS_UID`, default 10001, and needs read access, plus write access if a source moves or deletes imported files). Then, as the archive owner, add **Mounted folder** sources in the app for any subfolder of it, for example the folder your scanner saves to, each with its own filters and after-import action.
 
 ### Telegram
 

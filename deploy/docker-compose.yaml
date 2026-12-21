@@ -13,6 +13,8 @@ x-api-env: &api-env
   KAIROS_DB_PASSWORD: ${KAIROS_DB_PASSWORD:-${RIPIANO_DB_PASSWORD}}  # legacy name
   KAIROS_BROKER_URL: redis://broker:6379/0
   KAIROS_MEDIA_ROOT: /data
+  # Writable home for any user ID (KAIROS_UID may have no account in the image).
+  HOME: /tmp
   KAIROS_BACKUP_ROOT: /backup
   KAIROS_BACKUP_HOUR: ${KAIROS_BACKUP_HOUR:-${RIPIANO_BACKUP_HOUR:-2}}  # legacy name
   KAIROS_BACKUP_MINUTE: ${KAIROS_BACKUP_MINUTE:-${RIPIANO_BACKUP_MINUTE:-0}}  # legacy name
@@ -39,6 +41,8 @@ x-api-env: &api-env
 
 x-api-base: &api-base
   image: ${KAIROS_API_IMAGE:-${RIPIANO_API_IMAGE:?Set a published ghcr.io/p4xx07/kairos-api image or digest}}  # legacy name
+  # Run as the owner of the host folders (on a NAS, `id <user>` shows both numbers).
+  user: "${KAIROS_UID:-10001}:${KAIROS_GID:-10001}"
   environment: *api-env
   volumes:
     - ${KAIROS_MEDIA_PATH:-${RIPIANO_MEDIA_PATH:-ripiano_media}}:/data  # legacy name
@@ -98,7 +102,7 @@ services:
       - ${KAIROS_SOURCES_PATH:-${RIPIANO_SOURCES_PATH:-ripiano_sources}}:/sources:ro  # legacy name
       # Consume folder: drop files here and they are imported (read-only here, used by Preview).
       - ${KAIROS_CONSUME_PATH:-${RIPIANO_CONSUME_PATH:-ripiano_consume}}:/consume:ro  # legacy name
-    command: ["sh", "-c", ".venv/bin/python manage.py migrate --noinput && exec .venv/bin/gunicorn kairos.wsgi:application --bind 0.0.0.0:8000 --workers 2 --threads 2 --timeout 60"]
+    command: ["sh", "-c", ".venv/bin/python -m archive.storage_check /data && .venv/bin/python manage.py migrate --noinput && exec .venv/bin/gunicorn kairos.wsgi:application --bind 0.0.0.0:8000 --workers 2 --threads 2 --timeout 60"]
     # /healthz answers 503 while the database or the queue server is down (/livez checks only the process).
     # Compose never restarts a container for being unhealthy, and 15 failed checks (2.5 min) are needed first.
     healthcheck:
@@ -112,7 +116,7 @@ services:
       <<: *api-env
       KAIROS_CONVERTER_URL: http://converter:3000
     networks: [default, converter]
-    command: [".venv/bin/celery", "-A", "kairos", "worker", "--loglevel=INFO", "--concurrency=1", "-Q", "celery"]
+    command: ["sh", "-c", ".venv/bin/python -m archive.storage_check /data && exec .venv/bin/celery -A kairos worker --loglevel=INFO --concurrency=1 -Q celery"]
     # Alive while the worker reports (its heartbeat touches the file every 30 s); a shell check, no Python start-up.
     healthcheck:
       test: ["CMD-SHELL", "test -n \"$$(find /tmp/kairos-worker-alive -mmin -2 2>/dev/null)\""]
@@ -134,7 +138,7 @@ services:
       - ${KAIROS_SOURCES_PATH:-${RIPIANO_SOURCES_PATH:-ripiano_sources}}:/sources  # legacy name
       # Consume folder: read-write so imported files can be removed.
       - ${KAIROS_CONSUME_PATH:-${RIPIANO_CONSUME_PATH:-ripiano_consume}}:/consume  # legacy name
-    command: [".venv/bin/celery", "-A", "kairos", "worker", "--loglevel=INFO", "--concurrency=1", "-Q", "maintenance"]
+    command: ["sh", "-c", ".venv/bin/python -m archive.storage_check /data /backup && exec .venv/bin/celery -A kairos worker --loglevel=INFO --concurrency=1 -Q maintenance"]
     # Alive while the worker reports (its heartbeat touches the file every 30 s); a shell check, no Python start-up.
     healthcheck:
       test: ["CMD-SHELL", "test -n \"$$(find /tmp/kairos-worker-alive -mmin -2 2>/dev/null)\""]
@@ -147,7 +151,8 @@ services:
         condition: service_healthy
   scheduler:
     <<: *api-base
-    command: [".venv/bin/celery", "-A", "kairos", "beat", "--loglevel=INFO"]
+    # Schedule file in /tmp: /app belongs to the image user, not necessarily to KAIROS_UID.
+    command: [".venv/bin/celery", "-A", "kairos", "beat", "--loglevel=INFO", "--schedule", "/tmp/celerybeat-schedule"]
     depends_on:
       api:
         condition: service_healthy
