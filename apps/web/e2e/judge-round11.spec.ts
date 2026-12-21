@@ -5,14 +5,14 @@ import { expect, test, type Page, type Route } from "@playwright/test";
 // L2 "offline" only when the device has no connection. Judge 2: M3 (same as judge 3 M2, from the label's QR address),
 // L1 Overview plurals, L2 "No backup yet" for the owner, L3 locations in tree order, L5 one name for mounted folders.
 // Every state is simulated with page.route on made-up records, so nothing is created or left on the shared stack.
-const username = process.env.RIPIANO_E2E_USERNAME;
-const password = process.env.RIPIANO_E2E_PASSWORD;
+const username = process.env.KAIROS_E2E_USERNAME;
+const password = process.env.KAIROS_E2E_PASSWORD;
 
 test.use({ serviceWorkers: "block" });
 
 async function signIn(page: Page, italian = false) {
   await page.goto("/");
-  await page.evaluate((language) => localStorage.setItem("ripiano.language", language), italian ? "it" : "en");
+  await page.evaluate((language) => localStorage.setItem("kairos.language", language), italian ? "it" : "en");
   await page.reload();
   await page.getByLabel(italian ? "Nome utente" : "Username").fill(username!);
   await page.getByLabel("Password").fill(password!);
@@ -56,7 +56,7 @@ async function mockDocumentWithSuggestions(page: Page) {
 }
 
 test("judge 3 M1: on a phone a link near the top jumps to the filing suggestions; on a wide screen it is not needed", async ({ page }, testInfo) => {
-  test.skip(!username || !password, "Set RIPIANO_E2E_USERNAME and RIPIANO_E2E_PASSWORD");
+  test.skip(!username || !password, "Set KAIROS_E2E_USERNAME and KAIROS_E2E_PASSWORD");
   await signIn(page);
   await mockDocumentWithSuggestions(page);
   await page.goto(`/?document=${FAKE_ID}`);
@@ -87,7 +87,7 @@ test("judge 3 M1: on a phone a link near the top jumps to the filing suggestions
 });
 
 test("judge 3 M1 Italian: the jump link is translated", async ({ page }, testInfo) => {
-  test.skip(!username || !password, "Set RIPIANO_E2E_USERNAME and RIPIANO_E2E_PASSWORD");
+  test.skip(!username || !password, "Set KAIROS_E2E_USERNAME and KAIROS_E2E_PASSWORD");
   test.skip(testInfo.project.name !== "mobile", "The link is shown on narrow screens only");
   await signIn(page, true);
   await mockDocumentWithSuggestions(page);
@@ -131,7 +131,7 @@ async function mockPaper(page: Page): Promise<CopyState> {
 }
 
 test("judge 3 M2 / judge 2 M3: the label's QR address opens a result card that moves the paper copy in two taps", async ({ page }, testInfo) => {
-  test.skip(!username || !password, "Set RIPIANO_E2E_USERNAME and RIPIANO_E2E_PASSWORD");
+  test.skip(!username || !password, "Set KAIROS_E2E_USERNAME and KAIROS_E2E_PASSWORD");
   await signIn(page);
   const state = await mockPaper(page);
   // What a phone's camera app opens from the printed label.
@@ -157,7 +157,7 @@ test("judge 3 M2 / judge 2 M3: the label's QR address opens a result card that m
 });
 
 test("judge 3 M2: the sticker result marks the copy missing and found again, and hides Move while it is missing", async ({ page }) => {
-  test.skip(!username || !password, "Set RIPIANO_E2E_USERNAME and RIPIANO_E2E_PASSWORD");
+  test.skip(!username || !password, "Set KAIROS_E2E_USERNAME and KAIROS_E2E_PASSWORD");
   await signIn(page);
   const state = await mockPaper(page);
   await page.goto("/paper");
@@ -176,7 +176,7 @@ test("judge 3 M2: the sticker result marks the copy missing and found again, and
 });
 
 test("judge 3 M2 Italian: the sticker result actions are translated", async ({ page }) => {
-  test.skip(!username || !password, "Set RIPIANO_E2E_USERNAME and RIPIANO_E2E_PASSWORD");
+  test.skip(!username || !password, "Set KAIROS_E2E_USERNAME and KAIROS_E2E_PASSWORD");
   await signIn(page, true);
   await mockPaper(page);
   await page.goto(`/?sticker=${STICKER}`);
@@ -188,7 +188,7 @@ test("judge 3 M2 Italian: the sticker result actions are translated", async ({ p
 });
 
 test("judge 2 L3: locations are listed in tree order, each box right under its shelf", async ({ page }) => {
-  test.skip(!username || !password, "Set RIPIANO_E2E_USERNAME and RIPIANO_E2E_PASSWORD");
+  test.skip(!username || !password, "Set KAIROS_E2E_USERNAME and KAIROS_E2E_PASSWORD");
   await signIn(page);
   await mockPaper(page);
   await page.goto(`/?sticker=${STICKER}`);
@@ -217,7 +217,7 @@ async function mockWorkflows(page: Page) {
 }
 
 test("judge 3 L1 / judge 2 L5: workflow summaries read as sentences and name the NAS folder like the Library", async ({ page }) => {
-  test.skip(!username || !password, "Set RIPIANO_E2E_USERNAME and RIPIANO_E2E_PASSWORD");
+  test.skip(!username || !password, "Set KAIROS_E2E_USERNAME and KAIROS_E2E_PASSWORD");
   await signIn(page);
   await mockWorkflows(page);
   await page.goto("/workflows");
@@ -230,7 +230,7 @@ test("judge 3 L1 / judge 2 L5: workflow summaries read as sentences and name the
 });
 
 test("judge 3 L1 Italian: workflow summaries read as sentences", async ({ page }) => {
-  test.skip(!username || !password, "Set RIPIANO_E2E_USERNAME and RIPIANO_E2E_PASSWORD");
+  test.skip(!username || !password, "Set KAIROS_E2E_USERNAME and KAIROS_E2E_PASSWORD");
   await signIn(page, true);
   await mockWorkflows(page);
   await page.goto("/workflows");
@@ -247,7 +247,7 @@ function overview(backup: { status: string; at: string } | null) {
 }
 
 test("judge 2 L1/L2: Overview says '1 exact copy', and the owner sees 'No backup yet' with a way to Backups", async ({ page }) => {
-  test.skip(!username || !password, "Set RIPIANO_E2E_USERNAME and RIPIANO_E2E_PASSWORD");
+  test.skip(!username || !password, "Set KAIROS_E2E_USERNAME and KAIROS_E2E_PASSWORD");
   await signIn(page);
   let backup: { status: string; at: string } | null = null;
   await page.route(exact("/api/overview"), (route: Route) => route.fulfill({ json: overview(backup) }));
@@ -271,13 +271,13 @@ test("judge 2 L1/L2: Overview says '1 exact copy', and the owner sees 'No backup
   await expect(attention).toContainText("Last backup: in progress");
 });
 
-test("judge 3 L2: with the server down the screen says Ripiano can't be reached, and 'offline' only when the device is", async ({ page }) => {
-  test.skip(!username || !password, "Set RIPIANO_E2E_USERNAME and RIPIANO_E2E_PASSWORD");
+test("judge 3 L2: with the server down the screen says Kairos can't be reached, and 'offline' only when the device is", async ({ page }) => {
+  test.skip(!username || !password, "Set KAIROS_E2E_USERNAME and KAIROS_E2E_PASSWORD");
   await signIn(page);
   await page.route("**/api/**", (route) => route.abort("internetdisconnected"));
   await page.reload().catch(() => undefined);
-  await expect(page.getByRole("heading", { name: "Ripiano can't be reached" })).toBeVisible();
-  await expect(page.getByRole("status").filter({ hasText: "This device is online, but the Ripiano server is not answering" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Kairos can't be reached" })).toBeVisible();
+  await expect(page.getByRole("status").filter({ hasText: "This device is online, but the Kairos server is not answering" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "You're offline" })).toHaveCount(0);
   // The device itself has no connection.
   await page.addInitScript(() => Object.defineProperty(Navigator.prototype, "onLine", { configurable: true, get: () => false }));
@@ -290,7 +290,7 @@ test("judge 3 L2: with the server down the screen says Ripiano can't be reached,
 // ---- Judge 1 (round 11), web findings ----
 
 test("judge 1 M1: Storage paths and the sender/type forms have visible labels, the app's field style, and a template hint", async ({ page }) => {
-  test.skip(!username || !password, "Set RIPIANO_E2E_USERNAME and RIPIANO_E2E_PASSWORD");
+  test.skip(!username || !password, "Set KAIROS_E2E_USERNAME and KAIROS_E2E_PASSWORD");
   await signIn(page);
   await page.route(exact("/api/storage-paths"), (route: Route) => route.request().method() === "GET"
     ? route.fulfill({ json: { storage_paths: [], placeholders: ["correspondent", "year"] } }) : route.fallback());
@@ -312,7 +312,7 @@ test("judge 1 M1: Storage paths and the sender/type forms have visible labels, t
 });
 
 test("judge 1 M1 Italian: the Storage paths labels and hint are translated", async ({ page }) => {
-  test.skip(!username || !password, "Set RIPIANO_E2E_USERNAME and RIPIANO_E2E_PASSWORD");
+  test.skip(!username || !password, "Set KAIROS_E2E_USERNAME and KAIROS_E2E_PASSWORD");
   await signIn(page, true);
   await page.route(exact("/api/storage-paths"), (route: Route) => route.request().method() === "GET"
     ? route.fulfill({ json: { storage_paths: [], placeholders: ["correspondent", "year"] } }) : route.fallback());
@@ -341,7 +341,7 @@ async function mockLibrary(page: Page) {
 }
 
 test("judge 1 L1: Enter on a Tab-focused row opens that row, and closing returns focus to it, not to the J/K row", async ({ page }, testInfo) => {
-  test.skip(!username || !password, "Set RIPIANO_E2E_USERNAME and RIPIANO_E2E_PASSWORD");
+  test.skip(!username || !password, "Set KAIROS_E2E_USERNAME and KAIROS_E2E_PASSWORD");
   test.skip(testInfo.project.name !== "desktop", "Keyboard shortcuts need a hardware keyboard");
   await signIn(page);
   await mockLibrary(page);
@@ -370,7 +370,7 @@ test("judge 1 L1: Enter on a Tab-focused row opens that row, and closing returns
 });
 
 test("judge 1 L4 / judge 3 L4: on a phone the document title stays clear of the close button", async ({ page }, testInfo) => {
-  test.skip(!username || !password, "Set RIPIANO_E2E_USERNAME and RIPIANO_E2E_PASSWORD");
+  test.skip(!username || !password, "Set KAIROS_E2E_USERNAME and KAIROS_E2E_PASSWORD");
   test.skip(testInfo.project.name !== "mobile", "Narrow screens only");
   await signIn(page);
   await mockDocumentWithSuggestions(page);
@@ -390,7 +390,7 @@ test("judge 1 L4 / judge 3 L4: on a phone the document title stays clear of the 
 });
 
 test("judge 1 L5: Overview empty states use the quiet empty-state text, not a 16px paragraph", async ({ page }) => {
-  test.skip(!username || !password, "Set RIPIANO_E2E_USERNAME and RIPIANO_E2E_PASSWORD");
+  test.skip(!username || !password, "Set KAIROS_E2E_USERNAME and KAIROS_E2E_PASSWORD");
   await signIn(page);
   await page.route(exact("/api/overview"), (route: Route) => route.fulfill({ json: {
     documents: { total: 0, ready: 0, waiting: 0, failed: 0, warnings: 0, needs_action: 0, overdue: 0, untagged: 0, duplicates: 0, bytes: 0 },
@@ -409,7 +409,7 @@ test("judge 1 L5: Overview empty states use the quiet empty-state text, not a 16
 });
 
 test("judge 1 L7: People shows the last sign-in date in the app's date format", async ({ page }) => {
-  test.skip(!username || !password, "Set RIPIANO_E2E_USERNAME and RIPIANO_E2E_PASSWORD");
+  test.skip(!username || !password, "Set KAIROS_E2E_USERNAME and KAIROS_E2E_PASSWORD");
   await signIn(page);
   await page.route(exact("/api/people"), (route: Route) => route.request().method() === "GET"
     ? route.fulfill({ json: { admin: true, people: [{ id: 9911, username: "r11-member", name: "", is_active: true, is_admin: false, last_login: "2026-11-20T09:00:00Z", groups: [] }], groups: [] } })
@@ -422,7 +422,7 @@ test("judge 1 L7: People shows the last sign-in date in the app's date format", 
 });
 
 test("judge 1 L7: a waiting upload that is finally sent is announced like a direct upload", async ({ page }, testInfo) => {
-  test.skip(!username || !password, "Set RIPIANO_E2E_USERNAME and RIPIANO_E2E_PASSWORD");
+  test.skip(!username || !password, "Set KAIROS_E2E_USERNAME and KAIROS_E2E_PASSWORD");
   await signIn(page);
   const posts: string[] = [];
   await page.route((url) => url.pathname === "/api/documents", (route: Route) => {
@@ -432,7 +432,7 @@ test("judge 1 L7: a waiting upload that is finally sent is announced like a dire
   });
   // A file kept on this device from an earlier, cut-off upload.
   await page.evaluate(([owner, name]) => new Promise<void>((resolve, reject) => {
-    const open = indexedDB.open("ripiano-uploads", 1);
+    const open = indexedDB.open("kairos-uploads", 1);
     open.onupgradeneeded = () => open.result.createObjectStore("pending", { keyPath: "id" });
     open.onsuccess = () => {
       const tx = open.result.transaction("pending", "readwrite");
@@ -477,7 +477,7 @@ async function mockWorkerStatus(page: Page, problem: null | "worker_not_running"
 }
 
 test("worker status: with text recognition stopped, Overview and Background jobs say so and never promise a retry by itself", async ({ page }, testInfo) => {
-  test.skip(!username || !password, "Set RIPIANO_E2E_USERNAME and RIPIANO_E2E_PASSWORD");
+  test.skip(!username || !password, "Set KAIROS_E2E_USERNAME and KAIROS_E2E_PASSWORD");
   await signIn(page);
   await mockWorkerStatus(page, "worker_not_running", false, false);
   await page.goto("/overview");
@@ -485,7 +485,7 @@ test("worker status: with text recognition stopped, Overview and Background jobs
   await expect(attention.getByRole("heading", { name: "Needs a look" })).toBeVisible();
   await expect(attention).toContainText("Documents have been waiting since");
   await expect(attention).toContainText("text recognition is not running (last seen");
-  await expect(attention).toContainText("Start the Ripiano worker container again");
+  await expect(attention).toContainText("Start the Kairos worker container again");
   // The owner is told that backups and scheduled checks are not running either.
   await expect(attention).toContainText("Backups and scheduled checks are not running");
   // The tile counts what Background jobs lists.
@@ -506,7 +506,7 @@ test("worker status: with text recognition stopped, Overview and Background jobs
 });
 
 test("worker status: with the worker running an interrupted document is still tried again by itself, and nothing is flagged", async ({ page }) => {
-  test.skip(!username || !password, "Set RIPIANO_E2E_USERNAME and RIPIANO_E2E_PASSWORD");
+  test.skip(!username || !password, "Set KAIROS_E2E_USERNAME and KAIROS_E2E_PASSWORD");
   await signIn(page);
   await mockWorkerStatus(page, null, true);
   await page.goto("/overview");
@@ -516,7 +516,7 @@ test("worker status: with the worker running an interrupted document is still tr
 });
 
 test("worker status: when the queue server cannot be reached, Overview says so", async ({ page }) => {
-  test.skip(!username || !password, "Set RIPIANO_E2E_USERNAME and RIPIANO_E2E_PASSWORD");
+  test.skip(!username || !password, "Set KAIROS_E2E_USERNAME and KAIROS_E2E_PASSWORD");
   await signIn(page);
   await mockWorkerStatus(page, "queue_unavailable", true);
   await page.goto("/overview");
@@ -525,7 +525,7 @@ test("worker status: when the queue server cannot be reached, Overview says so",
 });
 
 test("worker status Italian: the problem and the rows are translated", async ({ page }) => {
-  test.skip(!username || !password, "Set RIPIANO_E2E_USERNAME and RIPIANO_E2E_PASSWORD");
+  test.skip(!username || !password, "Set KAIROS_E2E_USERNAME and KAIROS_E2E_PASSWORD");
   await signIn(page, true);
   await mockWorkerStatus(page, "worker_not_running", false, false);
   await page.goto("/overview");
@@ -536,7 +536,7 @@ test("worker status Italian: the problem and the rows are translated", async ({ 
 });
 
 test("judge 3 L7: in the Library a queued document says Waiting, one being processed says Processing", async ({ page }) => {
-  test.skip(!username || !password, "Set RIPIANO_E2E_USERNAME and RIPIANO_E2E_PASSWORD");
+  test.skip(!username || !password, "Set KAIROS_E2E_USERNAME and KAIROS_E2E_PASSWORD");
   await signIn(page);
   const docs = [
     fakeDocument({ id: WAIT_IDS[0], title: "r11-pending-row", status: "pending", archive_available: false }),
@@ -550,7 +550,7 @@ test("judge 3 L7: in the Library a queued document says Waiting, one being proce
 });
 
 test("round 12: the Library and pending document explain when text recognition has stopped", async ({ page }) => {
-  test.skip(!username || !password, "Set RIPIANO_E2E_USERNAME and RIPIANO_E2E_PASSWORD");
+  test.skip(!username || !password, "Set KAIROS_E2E_USERNAME and KAIROS_E2E_PASSWORD");
   await signIn(page);
   await mockWorkerStatus(page, "worker_not_running", false);
   const waiting = fakeDocument({ id: WAIT_IDS[1], title: "r12-waiting-document", status: "pending", archive_available: false });
@@ -564,7 +564,7 @@ test("round 12: the Library and pending document explain when text recognition h
 });
 
 test("round 12: a member sees a translated instruction to ask the owner about stopped processing", async ({ page }) => {
-  test.skip(!username || !password, "Set RIPIANO_E2E_USERNAME and RIPIANO_E2E_PASSWORD");
+  test.skip(!username || !password, "Set KAIROS_E2E_USERNAME and KAIROS_E2E_PASSWORD");
   await signIn(page, true);
   await mockWorkerStatus(page, "worker_not_running", false);
   await page.route(exact("/api/session"), async (route: Route) => {
@@ -584,7 +584,7 @@ test("round 12: a member sees a translated instruction to ask the owner about st
 });
 
 test("round 14: a shared pending document tells the reader when text recognition is stopped", async ({ page }, testInfo) => {
-  test.skip(!username || !password, "Set RIPIANO_E2E_USERNAME and RIPIANO_E2E_PASSWORD");
+  test.skip(!username || !password, "Set KAIROS_E2E_USERNAME and KAIROS_E2E_PASSWORD");
   await signIn(page);
   const shared = fakeDocument({ id: WAIT_IDS[0], title: "Shared waiting letter", access: "view", shared_by: "Alice", shared_by_id: 42,
     status: "pending", archive_available: false });
@@ -606,7 +606,7 @@ test("round 14: a shared pending document tells the reader when text recognition
 });
 
 test("independent review L2: someone who is not the owner is asked to tell the owner, not to start a container", async ({ page }) => {
-  test.skip(!username || !password, "Set RIPIANO_E2E_USERNAME and RIPIANO_E2E_PASSWORD");
+  test.skip(!username || !password, "Set KAIROS_E2E_USERNAME and KAIROS_E2E_PASSWORD");
   await signIn(page);
   await mockWorkerStatus(page, "worker_not_running", false, false);
   await page.route(exact("/api/session"), async (route: Route) => {
@@ -622,7 +622,7 @@ test("independent review L2: someone who is not the owner is asked to tell the o
 });
 
 test("independent review M1: the sticker card compares with where the copy is now, not with what it showed earlier", async ({ page }) => {
-  test.skip(!username || !password, "Set RIPIANO_E2E_USERNAME and RIPIANO_E2E_PASSWORD");
+  test.skip(!username || !password, "Set KAIROS_E2E_USERNAME and KAIROS_E2E_PASSWORD");
   await signIn(page);
   const state = await mockPaper(page);
   await page.goto(`/?sticker=${STICKER}`);
@@ -653,7 +653,7 @@ test("independent review M1: the sticker card compares with where the copy is no
 });
 
 test("independent review L8: locations that differ only by case or accent keep a stable tree order", async ({ page }) => {
-  test.skip(!username || !password, "Set RIPIANO_E2E_USERNAME and RIPIANO_E2E_PASSWORD");
+  test.skip(!username || !password, "Set KAIROS_E2E_USERNAME and KAIROS_E2E_PASSWORD");
   await signIn(page);
   const make = (id: string, path: string[]) => ({ id: `00000000-0000-4000-8000-0000000003${id}`, name: path[path.length - 1], sticker_code: `L-R11X${id}`, parent_id: null, path, description: "" });
   await page.route(exact("/api/locations"), (route: Route) => route.request().method() === "GET"

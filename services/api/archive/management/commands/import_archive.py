@@ -4,15 +4,15 @@ from archive.portable import PortableError, import_archive
 
 
 class Command(BaseCommand):
-    help = "Import a folder made by export_archive into a new, empty Ripiano"
+    help = "Import a folder made by export_archive into a new, empty Kairos"
 
     def add_arguments(self, parser):
         parser.add_argument("source")
-        parser.add_argument("--yes", action="store_true", help="Confirm this is a new, empty Ripiano")
+        parser.add_argument("--yes", action="store_true", help="Confirm this is a new, empty Kairos")
 
     def handle(self, *args, **options):
         if not options["yes"]:
-            raise CommandError("Pass --yes after checking that this Ripiano is new and empty")
+            raise CommandError("Pass --yes after checking that this Kairos is new and empty")
         try:
             counts, files = import_archive(options["source"])
         except PortableError as exc:

@@ -35,11 +35,16 @@ def _value(text):
     return italian[:1].lower() + italian[1:] if italian else text
 
 
+LEGACY_NAME = "Ripiano"  # legacy name: messages stored before the rename to Kairos are still translated
+
+
 def to_italian(message):
     if not isinstance(message, str) or not message:
         return message
     if message in EXACT:
         return EXACT[message]
+    if LEGACY_NAME in message and message.replace(LEGACY_NAME, "Kairos") in EXACT:
+        return EXACT[message.replace(LEGACY_NAME, "Kairos")]
     for pattern, italian, names_field in _TEMPLATES:
         match = pattern.match(message)
         if match:

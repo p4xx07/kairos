@@ -17,13 +17,13 @@ function CollectionCard({ view, onOpen, onOpenDocument, onUnpin }: {
   onUnpin: (view: SavedView) => void;
 }) {
   const m = useMessages(messages);
-  const [result, setResult] = useState<{ total: number; documents: Document[] } | null>(null);
+  const [result, setResult] = useState<{ total: number; documents: Pick<Document, "id" | "title">[] } | null>(null);
   const [error, setError] = useState("");
   useEffect(() => {
     let live = true;
-    const params = new URLSearchParams({ q: view.query, sort: "newest" });
+    const params = new URLSearchParams({ q: view.query, sort: "newest", preview: "collection" });
     for (const [key, value] of Object.entries(filtersFor(view))) if (value) params.set(key, value);
-    request<{ counts: { total: number }; documents: Document[] }>(`/api/documents?${params}`).then((response) => {
+    request<{ counts: { total: number }; documents: Pick<Document, "id" | "title">[] }>(`/api/documents?${params}`).then((response) => {
       if (live) setResult({ total: response.counts.total, documents: response.documents.slice(0, 3) });
     }).catch((cause) => { if (live) setError(cause instanceof Error ? cause.message : m.loadError); });
     return () => { live = false; };
@@ -54,7 +54,7 @@ export default function DashboardCollections({ onOpen, onOpenDocument }: {
   const [selected, setSelected] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [home, setHome] = useState(() => { try { return localStorage.getItem("ripiano.dashboardHome") === "1"; } catch { return false; } });
+  const [home, setHome] = useState(() => { try { return localStorage.getItem("kairos.dashboardHome") === "1"; } catch { return false; } });
   const load = async () => {
     const [saved, labels] = await Promise.all([
       request<{ views: SavedView[] }>("/api/saved-views"), request<{ tags: Tag[] }>("/api/tags"),
@@ -85,7 +85,7 @@ export default function DashboardCollections({ onOpen, onOpenDocument }: {
   }
   function setAsHome(value: boolean) {
     setHome(value);
-    try { if (value) localStorage.setItem("ripiano.dashboardHome", "1"); else localStorage.removeItem("ripiano.dashboardHome"); } catch { /* Device storage may be disabled. */ }
+    try { if (value) localStorage.setItem("kairos.dashboardHome", "1"); else localStorage.removeItem("kairos.dashboardHome"); } catch { /* Device storage may be disabled. */ }
   }
   return <section className="overview-card dashboard-collections" aria-labelledby="dashboard-collections-heading">
     <div className="dashboard-collections-heading">

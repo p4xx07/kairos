@@ -1,6 +1,6 @@
 # Clean-stack restore drill — round 7 candidate
 
-Candidate: 2e97ca193004cae30da90c067357f89478e135f9 (`2e97ca1`), the commit the round-7 judges review. Local Docker Desktop on macOS; two separate Compose projects with their own empty named volumes (`ripiano-drill-src`, `ripiano-drill-dst`) built from this commit, and a shared bind-mounted backup folder. Script: `qa-artifacts/20261118-restore-drill/drill_client.py` (commands `setup` and `verify`).
+Candidate: 2e97ca193004cae30da90c067357f89478e135f9 (`2e97ca1`), the commit the round-7 judges review. Local Docker Desktop on macOS; two separate Compose projects with their own empty named volumes (`kairos-drill-src`, `kairos-drill-dst`) built from this commit, and a shared bind-mounted backup folder. Script: `qa-artifacts/20261118-restore-drill/drill_client.py` (commands `setup` and `verify`).
 
 1. **Fresh install (source):** empty volumes; owner created through `POST /api/setup` with the setup key.
 2. **Upload / OCR / search:** `three-pages.pdf`, `judge.png`, `office-letter.docx`, `email-notice.eml` uploaded through the API; all four reached `ready`. One document retitled "Drill lease" and tagged "Drill tag".

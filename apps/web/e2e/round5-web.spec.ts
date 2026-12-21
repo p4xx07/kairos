@@ -6,8 +6,8 @@ import path from "node:path";
 // laptop heights with a scroll affordance (J1 M2), quick retry of waiting uploads while online with
 // "Send now" (J1 M3), compact phone Library rows (J2 M1), Italian search help, results as a list, and
 // the "Advanced search" focus ring.
-const username = process.env.RIPIANO_E2E_USERNAME;
-const password = process.env.RIPIANO_E2E_PASSWORD;
+const username = process.env.KAIROS_E2E_USERNAME;
+const password = process.env.KAIROS_E2E_PASSWORD;
 const image = readFileSync(path.resolve(process.cwd(), "e2e/fixtures/judge.png"));
 
 test.use({ serviceWorkers: "block" });
@@ -41,7 +41,7 @@ async function expectUncovered(control: Locator) {
 }
 
 test("Escape in the Library search moves to the first result so j / k / Enter work", async ({ page }, testInfo) => {
-  test.skip(!username || !password, "Set RIPIANO_E2E_USERNAME and RIPIANO_E2E_PASSWORD");
+  test.skip(!username || !password, "Set KAIROS_E2E_USERNAME and KAIROS_E2E_PASSWORD");
   test.skip(testInfo.project.name !== "desktop", "Keyboard flow on desktop");
   await signIn(page);
   const rows = page.locator(".library-list .document-row");
@@ -83,7 +83,7 @@ test("Escape in the Library search moves to the first result so j / k / Enter wo
 
 for (const size of [{ width: 1440, height: 900 }, { width: 1366, height: 768 }, { width: 1280, height: 720 }]) {
   test(`the sidebar keeps Appearance, Language and Sign out visible at ${size.width}x${size.height}`, async ({ page }, testInfo) => {
-    test.skip(!username || !password, "Set RIPIANO_E2E_USERNAME and RIPIANO_E2E_PASSWORD");
+    test.skip(!username || !password, "Set KAIROS_E2E_USERNAME and KAIROS_E2E_PASSWORD");
     test.skip(testInfo.project.name !== "desktop", "Desktop sidebar");
     await page.setViewportSize(size);
     await signIn(page);
@@ -103,7 +103,7 @@ for (const size of [{ width: 1440, height: 900 }, { width: 1366, height: 768 }, 
 }
 
 test("a sidebar that scrolls shows a fade at the edge with more entries", async ({ page }, testInfo) => {
-  test.skip(!username || !password, "Set RIPIANO_E2E_USERNAME and RIPIANO_E2E_PASSWORD");
+  test.skip(!username || !password, "Set KAIROS_E2E_USERNAME and KAIROS_E2E_PASSWORD");
   test.skip(testInfo.project.name !== "desktop", "Desktop sidebar");
   await page.setViewportSize({ width: 1280, height: 520 });
   await signIn(page);
@@ -119,20 +119,20 @@ test("a sidebar that scrolls shows a fade at the edge with more entries", async 
 });
 
 test("a waiting upload is retried within seconds while online, and Send now is offered", async ({ page }, testInfo) => {
-  test.skip(!username || !password, "Set RIPIANO_E2E_USERNAME and RIPIANO_E2E_PASSWORD");
+  test.skip(!username || !password, "Set KAIROS_E2E_USERNAME and KAIROS_E2E_PASSWORD");
   await signIn(page);
   const ids: string[] = [];
   let fail = true;
   await page.route("**/api/documents", async (route) => {
     if (route.request().method() !== "POST") return route.fallback();
-    ids.push((await route.request().headerValue("x-ripiano-scan-id")) ?? "");
+    ids.push((await route.request().headerValue("x-kairos-scan-id")) ?? "");
     if (fail) { fail = false; return route.abort("connectionreset"); }
     return route.fallback();
   });
   const name = `r5-retry-${Date.now()}-${testInfo.project.name}`;
   await uploadImage(page, name);
   const banner = page.locator(".upload-progress").filter({ hasText: "1 file is waiting to upload" });
-  await expect(banner).toContainText("Ripiano couldn't be reached; trying again…");
+  await expect(banner).toContainText("Kairos couldn't be reached; trying again…");
   await expect(banner).not.toContainText("when the connection is back");
   await expect(banner.getByRole("button", { name: "Send now" })).toBeVisible();
   // No click: the first automatic retry comes after about 3 seconds, not after a minute.
@@ -143,19 +143,19 @@ test("a waiting upload is retried within seconds while online, and Send now is o
 });
 
 test("while offline the waiting banner still says it waits for the connection", async ({ page, context }) => {
-  test.skip(!username || !password, "Set RIPIANO_E2E_USERNAME and RIPIANO_E2E_PASSWORD");
+  test.skip(!username || !password, "Set KAIROS_E2E_USERNAME and KAIROS_E2E_PASSWORD");
   await signIn(page);
   await context.setOffline(true);
   await uploadImage(page, `r5-offline-${Date.now()}`);
   const banner = page.locator(".upload-progress").filter({ hasText: "1 file is waiting to upload" });
-  await expect(banner).toContainText("Ripiano sends it when the connection is back.");
+  await expect(banner).toContainText("Kairos sends it when the connection is back.");
   await context.setOffline(false);
   await expect(banner).toHaveCount(0, { timeout: 30000 });
 });
 
 for (const size of [{ width: 390, height: 844 }, { width: 320, height: 640 }]) {
   test(`phone Library rows at ${size.width}x${size.height}: two-line titles, compact metadata, 44px targets`, async ({ page }, testInfo) => {
-    test.skip(!username || !password, "Set RIPIANO_E2E_USERNAME and RIPIANO_E2E_PASSWORD");
+    test.skip(!username || !password, "Set KAIROS_E2E_USERNAME and KAIROS_E2E_PASSWORD");
     test.skip(testInfo.project.name !== "mobile", "Phone layout");
     await page.setViewportSize(size);
     await signIn(page);
@@ -193,7 +193,7 @@ for (const size of [{ width: 390, height: 844 }, { width: 320, height: 640 }]) {
 }
 
 test("Library results are a list of items; rows keep their classes", async ({ page }) => {
-  test.skip(!username || !password, "Set RIPIANO_E2E_USERNAME and RIPIANO_E2E_PASSWORD");
+  test.skip(!username || !password, "Set KAIROS_E2E_USERNAME and KAIROS_E2E_PASSWORD");
   await signIn(page);
   const list = page.getByRole("list", { name: "Documents" });
   await expect(list).toBeVisible({ timeout: 30000 });
@@ -204,7 +204,7 @@ test("Library results are a list of items; rows keep their classes", async ({ pa
 });
 
 test("Advanced search has the same 3px focus ring as other controls", async ({ page }, testInfo) => {
-  test.skip(!username || !password, "Set RIPIANO_E2E_USERNAME and RIPIANO_E2E_PASSWORD");
+  test.skip(!username || !password, "Set KAIROS_E2E_USERNAME and KAIROS_E2E_PASSWORD");
   test.skip(testInfo.project.name !== "desktop", "Keyboard focus on desktop");
   await signIn(page);
   const search = page.getByRole("textbox", { name: /Search documents/ });
@@ -221,7 +221,7 @@ test.describe("Italian interface", () => {
   test.use({ locale: "it-IT" });
 
   test("advanced-search help teaches the Italian field names", async ({ page }, testInfo) => {
-    test.skip(!username || !password, "Set RIPIANO_E2E_USERNAME and RIPIANO_E2E_PASSWORD");
+    test.skip(!username || !password, "Set KAIROS_E2E_USERNAME and KAIROS_E2E_PASSWORD");
     test.skip(testInfo.project.name !== "desktop", "Help is behind Filters on phones");
     await page.goto("/");
     await page.getByLabel("Nome utente").fill(username!);

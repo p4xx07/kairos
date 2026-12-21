@@ -9,9 +9,9 @@ This is an interim watched-folder review. It is not a release score: native Andr
 | scenario id | criterion | surface | exact invocation | verdict | artifactRefs |
 | --- | --- | --- | --- | --- | --- |
 | WF-001 | R1 safe intake / health | running Docker stack | `curl -i --max-time 10 http://localhost:18080/healthz` | PASS | `A1`, `A2` |
-| WF-002 | R1 external input / watched folder | running Docker stack + API | `docker logs --since 10m ripiano-watched_folder-1`; authenticated `GET /api/documents?q=from-nas` | PASS | `A3`, `A4` |
+| WF-002 | R1 external input / watched folder | running Docker stack + API | `docker logs --since 10m kairos-watched_folder-1`; authenticated `GET /api/documents?q=from-nas` | PASS | `A3`, `A4` |
 | WF-003 | R1 recovery / idempotency | watched-folder service restart + archive query | restart was performed on the synthetic watcher; query found one exact `from-nas.png` record with `source=folder`, `status=ready` | PASS | `A3`, `A4` |
-| WF-004 | test evidence | API test suite | `RIPIANO_DEBUG=1 uv run pytest -q archive/test_watch_folder.py` | PASS | `A5` |
+| WF-004 | test evidence | API test suite | `KAIROS_DEBUG=1 uv run pytest -q archive/test_watch_folder.py` | PASS | `A5` |
 
 ### adversarialCases
 
@@ -37,4 +37,4 @@ This is an interim watched-folder review. It is not a release score: native Andr
 
 ## Findings
 
-No watched-folder correctness defect was observed in this pass. The service uses a read-only mount in Compose, waits for a stable `(size, mtime_ns)` pair, rejects symlinks and paths escaping the root, and keys imports by owner/source/path/content. The test was synthetic and did not validate Synology ACL behavior or a physical NAS mount. The `RIPIANO_WATCH_PATH` directory must exist and be readable before enabling the profile.
+No watched-folder correctness defect was observed in this pass. The service uses a read-only mount in Compose, waits for a stable `(size, mtime_ns)` pair, rejects symlinks and paths escaping the root, and keys imports by owner/source/path/content. The test was synthetic and did not validate Synology ACL behavior or a physical NAS mount. The `KAIROS_WATCH_PATH` directory must exist and be readable before enabling the profile.

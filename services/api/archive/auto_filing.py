@@ -108,6 +108,8 @@ def _apply_once(document_id, *, require_opt_in, expected_owner_id):
         if "tags" in trusted and confident.get("tags"):
             existing = {str(pk) for pk in DocumentTag.objects.filter(document=locked).values_list("tag_id", flat=True)}
             suppressed = {str(pk) for pk in TagOverride.objects.filter(document=locked).values_list("tag_id", flat=True)}
+            from .workflows import guarded_document_tags
+            suppressed |= {str(pk) for pk in guarded_document_tags(locked)}
             wanted = [label for label in confident["tags"] if label not in existing | suppressed]
             available = {str(pk): pk for pk in Tag.objects.filter(owner_id=owner_id, pk__in=wanted).values_list("pk", flat=True)}
             capacity = min(MAX_AUTO_TAGS, max(0, 100 - len(existing)))

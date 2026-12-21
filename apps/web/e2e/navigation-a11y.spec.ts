@@ -2,9 +2,9 @@ import { Browser, expect, Page, test } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 
-const username = process.env.RIPIANO_E2E_USERNAME;
-const password = process.env.RIPIANO_E2E_PASSWORD;
-const origin = process.env.RIPIANO_E2E_ORIGIN ?? "http://localhost:8080";
+const username = process.env.KAIROS_E2E_USERNAME;
+const password = process.env.KAIROS_E2E_PASSWORD;
+const origin = process.env.KAIROS_E2E_ORIGIN ?? "http://localhost:8080";
 const fixture = path.resolve(process.cwd(), "e2e/fixtures/judge.png");
 
 async function signIn(page: Page) {
@@ -44,7 +44,7 @@ async function withContext(browser: Browser, size: (typeof sizes)[number], run: 
 }
 
 test("sign-out and the language picker are reachable on every screen size", async ({ browser }, testInfo) => {
-  test.skip(!username || !password, "Set RIPIANO_E2E_USERNAME and RIPIANO_E2E_PASSWORD");
+  test.skip(!username || !password, "Set KAIROS_E2E_USERNAME and KAIROS_E2E_PASSWORD");
   test.skip(testInfo.project.name !== "desktop", "Covers its own desktop and phone sizes");
   for (const size of sizes) {
     await withContext(browser, size, async (page) => {
@@ -71,9 +71,9 @@ test("sign-out and the language picker are reachable on every screen size", asyn
 });
 
 test("navigation is a landmark, marks the current screen, names the tab, and moves focus", async ({ page }) => {
-  test.skip(!username || !password, "Set RIPIANO_E2E_USERNAME and RIPIANO_E2E_PASSWORD");
+  test.skip(!username || !password, "Set KAIROS_E2E_USERNAME and KAIROS_E2E_PASSWORD");
   await signIn(page);
-  await expect(page).toHaveTitle("All documents · Ripiano");
+  await expect(page).toHaveTitle("All documents · Kairos");
   // The account name is not a button; sign-out has its own clear name.
   const menuButton = page.getByRole("button", { name: "Toggle menu" });
   if (await menuButton.isVisible()) {
@@ -91,7 +91,7 @@ test("navigation is a landmark, marks the current screen, names the tab, and mov
   await expect(nav.getByRole("button", { name: "All documents" })).toHaveAttribute("aria-current", "page");
   await nav.getByRole("button", { name: "Tags & filing" }).click();
   await expect(page.getByRole("heading", { level: 1, name: /Tags that do the work/ })).toBeFocused();
-  await expect(page).toHaveTitle("Tags & filing · Ripiano");
+  await expect(page).toHaveTitle("Tags & filing · Kairos");
   await openMenuIfNeeded(page);
   await expect(nav.getByRole("button", { name: "Tags & filing" })).toHaveAttribute("aria-current", "page");
   await expect(nav.getByRole("button", { name: "All documents" })).not.toHaveAttribute("aria-current", "page");
@@ -100,12 +100,12 @@ test("navigation is a landmark, marks the current screen, names the tab, and mov
 
   await openMenuIfNeeded(page);
   await page.getByRole("radiogroup", { name: "Language" }).getByRole("radio", { name: "Italiano", exact: true }).check();
-  await expect(page).toHaveTitle("Tutti i documenti · Ripiano");
+  await expect(page).toHaveTitle("Tutti i documenti · Kairos");
   await page.getByRole("radiogroup", { name: "Lingua" }).getByRole("radio", { name: "English", exact: true }).check();
 });
 
 test("the Add dialog hides its file inputs from assistive technology", async ({ page }) => {
-  test.skip(!username || !password, "Set RIPIANO_E2E_USERNAME and RIPIANO_E2E_PASSWORD");
+  test.skip(!username || !password, "Set KAIROS_E2E_USERNAME and KAIROS_E2E_PASSWORD");
   await signIn(page);
   const add = page.getByRole("button", { name: "Add document", exact: true });
   if (await add.isVisible()) await add.click();
@@ -123,7 +123,7 @@ test("the Add dialog hides its file inputs from assistive technology", async ({ 
 });
 
 test("the document dialog is named by its document and keeps focus when adding a sender or type", async ({ page, isMobile }, testInfo) => {
-  test.skip(!username || !password, "Set RIPIANO_E2E_USERNAME and RIPIANO_E2E_PASSWORD");
+  test.skip(!username || !password, "Set KAIROS_E2E_USERNAME and KAIROS_E2E_PASSWORD");
   await signIn(page);
   const name = `a11y-${Date.now()}-${testInfo.project.name}`;
   const add = page.getByRole("button", { name: "Add document", exact: true });
@@ -163,7 +163,7 @@ test("the document dialog is named by its document and keeps focus when adding a
 });
 
 test("closing a document opened with j and Enter returns focus to its row", async ({ page, isMobile }) => {
-  test.skip(!username || !password, "Set RIPIANO_E2E_USERNAME and RIPIANO_E2E_PASSWORD");
+  test.skip(!username || !password, "Set KAIROS_E2E_USERNAME and KAIROS_E2E_PASSWORD");
   test.skip(isMobile, "Keyboard shortcuts are a desktop feature");
   await signIn(page);
   const rows = page.locator(".document-row");
@@ -180,7 +180,7 @@ test("closing a document opened with j and Enter returns focus to its row", asyn
 });
 
 test("on a phone, a search puts the first result near the top", async ({ page, isMobile }) => {
-  test.skip(!username || !password, "Set RIPIANO_E2E_USERNAME and RIPIANO_E2E_PASSWORD");
+  test.skip(!username || !password, "Set KAIROS_E2E_USERNAME and KAIROS_E2E_PASSWORD");
   test.skip(!isMobile, "Phone layout");
   await signIn(page);
   const rows = page.locator(".document-row");

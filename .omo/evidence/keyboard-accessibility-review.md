@@ -6,4 +6,4 @@ Evidence: web type check and production build passed. Read the shortcut guard: i
 
 No high/medium code finding from the inspected path. The browser test was not rerun in this review; the existing check is a basic DOM audit, not a complete assistive-technology or axe scan. Those remain R4 validation limits and do not justify adding an unapproved dependency.
 
-Final full API verification after the review fixes: `243 passed, 9 skipped` (`RIPIANO_DEBUG=1 .venv/bin/pytest -q`).
+Final full API verification after the review fixes: `243 passed, 9 skipped` (`KAIROS_DEBUG=1 .venv/bin/pytest -q`).

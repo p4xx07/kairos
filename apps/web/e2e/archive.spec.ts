@@ -2,8 +2,8 @@ import { expect, test, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 
-const username = process.env.RIPIANO_E2E_USERNAME;
-const password = process.env.RIPIANO_E2E_PASSWORD;
+const username = process.env.KAIROS_E2E_USERNAME;
+const password = process.env.KAIROS_E2E_PASSWORD;
 const fixture = path.resolve(process.cwd(), "e2e/fixtures/judge.png");
 
 async function navigate(page: Page, name: string) {
@@ -17,7 +17,7 @@ test("capture, find, tag, and locate a paper copy", async ({
 }, testInfo) => {
   test.skip(
     !username || !password,
-    "Set RIPIANO_E2E_USERNAME and RIPIANO_E2E_PASSWORD",
+    "Set KAIROS_E2E_USERNAME and KAIROS_E2E_PASSWORD",
   );
   await page.goto("/");
   await page.getByLabel("Username").fill(username!);

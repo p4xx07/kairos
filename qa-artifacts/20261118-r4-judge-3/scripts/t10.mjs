@@ -1,6 +1,6 @@
 import fs from 'node:fs';import crypto from 'node:crypto';import {Client,PW,BASE} from './lib.mjs';
 const c=new Client();await c.login('judge3',PW.JUDGE3_PASSWORD);const o={};
-const F='/Users/debotta/dbrepos/ripiano/apps/web/e2e/fixtures/three-pages.pdf';const buf=fs.readFileSync(F);
+const F='apps/web/e2e/fixtures/three-pages.pdf';const buf=fs.readFileSync(F);
 const sha=b=>crypto.createHash('sha256').update(b).digest('hex');
 const fd=new FormData();fd.append('document',new Blob([buf]),'j3r4-cancel.pdf');const u=await c.req('POST','/api/documents',fd);const id=u.body.id;
 const cx=await c.req('POST','/api/documents/'+id+'/cancel-processing');o.cancel=[cx.status,JSON.stringify(cx.body).slice(0,150)];

@@ -2,7 +2,7 @@
 
 The archive owner registers one OAuth app per provider (client ID and secret, stored in the app; the
 existing Gmail/Outlook environment values are a fallback). A person connects a source with "Connect
-account"; Ripiano keeps only the encrypted refresh token. Folders are addressed by path from the drive's
+account"; Kairos keeps only the encrypted refresh token. Folders are addressed by path from the drive's
 root, like S3 prefixes, so the shared engine in storage_sources.py works unchanged.
 
 "Delete" moves files to the provider's trash or recycle bin; nothing is erased permanently.
@@ -48,7 +48,7 @@ PROVIDERS = {
         "console": "https://www.dropbox.com/developers/apps",
     },
 }
-STATE_SALT = "ripiano.sources.oauth"
+STATE_SALT = "kairos.sources.oauth"
 STATE_MAX_AGE = 15 * 60
 GOOGLE_EXPORTS = {
     "application/vnd.google-apps.document": "application/pdf",
@@ -74,8 +74,8 @@ def client_for(provider):
         except MailError:
             return None, None
     fallback = PROVIDERS[provider]["fallback"]
-    if fallback and settings.RIPIANO_MAIL_OAUTH.get(fallback):
-        return settings.RIPIANO_MAIL_OAUTH[fallback]
+    if fallback and settings.KAIROS_MAIL_OAUTH.get(fallback):
+        return settings.KAIROS_MAIL_OAUTH[fallback]
     return None, None
 
 

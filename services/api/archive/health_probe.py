@@ -1,13 +1,14 @@
 """Probe a local service using the configured public Host header."""
 
-import os
 import sys
 from urllib.parse import urlparse
 from urllib.request import Request, urlopen
 
+from archive.env import env
+
 
 def probe(url: str) -> None:
-    host = urlparse(os.environ["RIPIANO_PUBLIC_ORIGIN"]).hostname
+    host = urlparse(env("PUBLIC_ORIGIN", "")).hostname
     if not host:
         raise ValueError
     request = Request(url, headers={"Host": host})

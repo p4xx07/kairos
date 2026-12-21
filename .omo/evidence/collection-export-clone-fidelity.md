@@ -45,7 +45,7 @@ Colors, spacing, radii, and type flow through the existing CSS custom-property
 tokens (`--color-*`, `--space-*`, `--radius-*`, and `--type-*`) used by the
 shared button and bulk-filing styles. The only new CSS declaration removes the
 native underline for all `.button` links and does not introduce a one-off color,
-dimension, or layout value. The visual language matches the rest of Ripiano in
+dimension, or layout value. The visual language matches the rest of Kairos in
 both reviewed viewports. `apps/web/src/App.tsx:1152` correctly uses an anchor
 styled by the shared button classes for a download instead of misrepresenting
 the navigation as a button.

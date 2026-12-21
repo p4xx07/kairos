@@ -2,7 +2,7 @@
 
 Scope: the uncommitted changes on `codex/initial-implementation`. That is the `git diff` plus the untracked files `migrations/0061_…`, `test_round8_fixes.py`, `StickerCamera.tsx`, `locales/StickerCamera.ts` and `e2e/judge-round8.spec.ts`. I checked them against the judge round 8 reports and DECISIONS D11. I only read the code and ran checks; I did not edit it. I ran:
 
-- `RIPIANO_DEBUG=1 .venv/bin/pytest -q archive/test_round8_fixes.py archive/test_round7_fixes.py`: 18 passed, 1 skipped.
+- `KAIROS_DEBUG=1 .venv/bin/pytest -q archive/test_round8_fixes.py archive/test_round7_fixes.py`: 18 passed, 1 skipped.
 - `npx tsc --noEmit`: clean.
 - A script that compares every server `{"error": "…"}` string, in English and Italian, with exact `toHaveText` / `toHaveAccessibleDescription` assertions in `apps/web/e2e`. It looks for messages that the new final period would break. The only hit is `judge-round7.spec.ts:99` "Sticker not found", which is a client-side message (`m.stickerNotFound`), so it is not affected.
 
@@ -48,7 +48,7 @@ Fix: store only the dirty fields (compare against the last saved document when t
 ## Low
 
 ### L1. A kept draft stays readable on a shared device until someone else signs in, and an editor's draft is dropped without notice
-- `App.tsx:1420-1428`, `1461`: when a session ends, the draft is written to `sessionStorage["ripiano.keptDraft"]`. It holds the title, the unsaved note text and the action note. Nothing clears it unless someone signs in in that tab (`reopenKeptDraft` clears it first, then checks the username, which is correct) or the tab is closed. A shared kiosk or family PC left on the sign-in screen keeps the text readable in devtools.
+- `App.tsx:1420-1428`, `1461`: when a session ends, the draft is written to `sessionStorage["kairos.keptDraft"]`. It holds the title, the unsaved note text and the action note. Nothing clears it unless someone signs in in that tab (`reopenKeptDraft` clears it first, then checks the username, which is correct) or the tab is closed. A shared kiosk or family PC left on the sign-in screen keeps the text readable in devtools.
 - The sign-in screen also shows the document's title to whoever is at the device (`m.sessionEndedDraft(open.title)`, `App.tsx:1466`). The session may have ended because of a password change (D11) or an account being turned off, so the next person at the device may not be the owner.
 - Explicit sign-out does not create a draft (it does not go through `onSessionEnded`), which is correct.
 

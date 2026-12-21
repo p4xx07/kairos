@@ -3,6 +3,7 @@ import { KeyRound, ShieldCheck, X } from "lucide-react";
 import { ApiError, isPasswordRefusal, request } from "./api";
 import { Button, Field, useFieldError } from "./ui";
 import TokensPanel from "./TokensPanel";
+import DevicesPanel from "./DevicesPanel";
 import PasswordPanel from "./PasswordPanel";
 import { useMessages } from "./i18n";
 import messages from "./locales/SecurityPanel";
@@ -105,6 +106,7 @@ export default function SecurityPanel() {
                 : m.offDetail}</span>
             </div>
           </article>
+          <DevicesPanel />
           <TokensPanel />
           <PasswordPanel />
           {recovery.length > 0 && (

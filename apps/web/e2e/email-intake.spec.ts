@@ -4,23 +4,23 @@ import net from "node:net";
 import path from "node:path";
 
 // Needs the local test mail server: docker compose -f deploy/compose.mailtest.yaml up -d
-const username = process.env.RIPIANO_E2E_USERNAME;
-const password = process.env.RIPIANO_E2E_PASSWORD;
-const smtpPort = Number(process.env.RIPIANO_E2E_SMTP_PORT ?? 3025);
-const imapHost = process.env.RIPIANO_E2E_IMAP_HOST ?? "mailtest";
+const username = process.env.KAIROS_E2E_USERNAME;
+const password = process.env.KAIROS_E2E_PASSWORD;
+const smtpPort = Number(process.env.KAIROS_E2E_SMTP_PORT ?? 3025);
+const imapHost = process.env.KAIROS_E2E_IMAP_HOST ?? "mailtest";
 const fixture = readFileSync(path.resolve(process.cwd(), "e2e/fixtures/judge.png"));
 
 function sendMail(to: string, from: string, subject: string, filename: string) {
   const boundary = `b${Date.now()}`;
   const attachment = fixture.toString("base64").replace(/.{76}/g, "$&\r\n");
   const body = [
-    `From: ${from}`, `To: ${to}`, `Subject: ${subject}`, `Message-ID: <${boundary}@ripiano.test>`,
+    `From: ${from}`, `To: ${to}`, `Subject: ${subject}`, `Message-ID: <${boundary}@kairos.test>`,
     `Date: ${new Date().toUTCString()}`, "MIME-Version: 1.0", `Content-Type: multipart/mixed; boundary="${boundary}"`, "",
     `--${boundary}`, "Content-Type: text/plain; charset=utf-8", "", "Receipt attached.", "",
     `--${boundary}`, `Content-Type: image/png; name="${filename}"`, `Content-Disposition: attachment; filename="${filename}"`,
     "Content-Transfer-Encoding: base64", "", attachment, `--${boundary}--`, "",
   ].join("\r\n");
-  const commands = ["EHLO ripiano.test", `MAIL FROM:<${from.replace(/.*<|>.*/g, "")}>`, `RCPT TO:<${to}>`, "DATA", `${body}\r\n.`, "QUIT"];
+  const commands = ["EHLO kairos.test", `MAIL FROM:<${from.replace(/.*<|>.*/g, "")}>`, `RCPT TO:<${to}>`, "DATA", `${body}\r\n.`, "QUIT"];
   return new Promise<void>((resolve, reject) => {
     const socket = net.connect(smtpPort, "127.0.0.1");
     let buffer = "";
@@ -39,7 +39,7 @@ function sendMail(to: string, from: string, subject: string, filename: string) {
 }
 
 test("a mail rule imports matching attachments and leaves other mail alone", async ({ page }, testInfo) => {
-  test.skip(!username || !password, "Set RIPIANO_E2E_USERNAME and RIPIANO_E2E_PASSWORD");
+  test.skip(!username || !password, "Set KAIROS_E2E_USERNAME and KAIROS_E2E_PASSWORD");
   await page.goto("/");
   await page.getByLabel("Username").fill(username!);
   await page.getByLabel("Password").fill(password!);
@@ -47,7 +47,7 @@ test("a mail rule imports matching attachments and leaves other mail alone", asy
   await expect(page.getByRole("heading", { name: /Everything in its place/ })).toBeVisible();
 
   const suffix = `${Date.now()}-${testInfo.project.name}`;
-  const mailbox = `inbox-${suffix}@ripiano.test`;
+  const mailbox = `inbox-${suffix}@kairos.test`;
   const subject = `Receipt ${suffix}`;
   const menu = page.getByRole("button", { name: "Toggle menu" });
   if (await menu.isVisible()) await menu.click();

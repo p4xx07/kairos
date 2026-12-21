@@ -6,7 +6,7 @@ Status: proposed implementation baseline, 2026-11-04. Exact component versions a
 
 ```mermaid
 flowchart LR
-  PWA[React PWA: iOS, Android, desktop] --> API[Same-origin Ripiano API]
+  PWA[React PWA: iOS, Android, desktop] --> API[Same-origin Kairos API]
   AND[Android client: shared UI + native scanner] --> API
   API --> INGEST[Shared ingestion service]
   TG[Optional Telegram poller] --> INGEST
@@ -28,11 +28,11 @@ flowchart LR
 
 The web/PWA and API are served on one HTTPS origin through the Synology reverse proxy, as in Condivisa. The Compose stack contains an API/web service, OCR worker, maintenance worker, scheduler, PostgreSQL, Valkey, and a private Office converter. The public entry point is the reverse proxy; database, broker, converter, and MCP internals are not separately exposed to the internet. The Android client can use the same origin over LAN or Tailscale.
 
-External inputs use a shared ingestion service. Each adapter supplies an owner, original bytes, filename, source, and stable source reference. The service validates and durably stores the original, creates the document record, then queues the common OCR/classification pipeline. Source references prevent repeats after adapter restarts. The first adapter is an optional Telegram long poller with a persisted update cursor. It accepts files only from configured private chat IDs, so no inbound webhook port is needed. Standard Telegram Bot API downloads are limited to 20 MB and updates expire after 24 hours. Telegram handles the document before Ripiano receives it, so this input is explicitly less private than direct upload. Future S3, Google Drive, and watched-folder adapters should use the same contract and their own least-privilege credentials and cursors.
+External inputs use a shared ingestion service. Each adapter supplies an owner, original bytes, filename, source, and stable source reference. The service validates and durably stores the original, creates the document record, then queues the common OCR/classification pipeline. Source references prevent repeats after adapter restarts. The first adapter is an optional Telegram long poller with a persisted update cursor. It accepts files only from configured private chat IDs, so no inbound webhook port is needed. Standard Telegram Bot API downloads are limited to 20 MB and updates expire after 24 hours. Telegram handles the document before Kairos receives it, so this input is explicitly less private than direct upload. Future S3, Google Drive, and watched-folder adapters should use the same contract and their own least-privilege credentials and cursors.
 
 ### Initial technology choices
 
-- React + TypeScript + Vite + PWA service worker, following Condivisa's source and release shape. Static assets and fonts are bundled locally. The visual tokens and components are Ripiano-specific.
+- React + TypeScript + Vite + PWA service worker, following Condivisa's source and release shape. Static assets and fonts are bundled locally. The visual tokens and components are Kairos-specific.
 - Python backend with Django and Django REST Framework for migrations, authentication, permissions, and API. Domain services handle document operations; views and models do not absorb the whole workflow. This is a fresh implementation, not a Paperless fork.
 - PostgreSQL for canonical metadata, versioned extracted text, and initial full-text search (GIN indexes, structured filters, and trigram support where useful). Search indexing is rebuildable from database content. A dedicated search engine is introduced only if the real corpus shows a relevance or latency problem that PostgreSQL cannot meet. An application query parser preserves advanced search behavior independently of the index implementation.
 - Celery with Valkey for asynchronous work, with job state and idempotency keys also recorded in PostgreSQL. Configure broker persistence and reconcile unfinished jobs from the database after restart. One worker processes OCR and retries; another handles rule rechecks and backups. This keeps long maintenance scans from delaying new uploads. Tune concurrency to the NAS after measurement. A single scheduler owns periodic jobs. No document is considered accepted until the original and its database record are durable.
@@ -66,7 +66,7 @@ Automatically apply only fields whose measured precision clears the release thre
 
 Human accounts use server-side sessions, password recovery, two-factor authentication, and optional OIDC. Document, tag, location, and collection visibility are checked by the API. Share links are opt-in, expiring, and revocable; public sharing is disabled by default.
 
-Every agent is a separate principal/grant linked to a human owner. The user signs into Ripiano to approve the connection; neither the agent nor model provider receives the user's password. OAuth-style authorization with PKCE and resource-bound tokens is preferred for MCP clients that support it; a short-lived, revocable manual token can be a compatibility path for local clients. On every request, effective access is the intersection of the owner's current rights and the agent's own scopes and resource filters. A token cannot elevate itself.
+Every agent is a separate principal/grant linked to a human owner. The user signs into Kairos to approve the connection; neither the agent nor model provider receives the user's password. OAuth-style authorization with PKCE and resource-bound tokens is preferred for MCP clients that support it; a short-lived, revocable manual token can be a compatibility path for local clients. On every request, effective access is the intersection of the owner's current rights and the agent's own scopes and resource filters. A token cannot elevate itself.
 
 | Scope family | Examples | Default |
 | --- | --- | --- |
@@ -85,7 +85,7 @@ The local model worker is conceptually separate from agent identity. An internal
 
 ## Scheduling and connectivity
 
-Ripiano's NAS worker performs ingestion, OCR, indexing, rule evaluation, notifications, and backups continuously or on its configured schedule. An optional Mac worker may run at 10:00 Europe/Rome using `launchd` and a local model. It should also check for missed work at login/startup; a powered-off Mac must not cause lost documents. The Mac only needs access to Ripiano's HTTPS/MCP endpoint over Tailscale. Tailnet policy restricts that device to the required destination and port; Ripiano permissions remain a separate layer.
+Kairos's NAS worker performs ingestion, OCR, indexing, rule evaluation, notifications, and backups continuously or on its configured schedule. An optional Mac worker may run at 10:00 Europe/Rome using `launchd` and a local model. It should also check for missed work at login/startup; a powered-off Mac must not cause lost documents. The Mac only needs access to Kairos's HTTPS/MCP endpoint over Tailscale. Tailnet policy restricts that device to the required destination and port; Kairos permissions remain a separate layer.
 
 A work-managed Mac is an optional convenience, not the private-by-design default. Local inference means the model provider need not receive content, but the device owner/administrator may have access to files, logs, or the running process. Use personally controlled hardware for a strict no-employer-access boundary.
 
@@ -93,7 +93,7 @@ A work-managed Mac is an optional convenience, not the private-by-design default
 
 Schedule a backup job to a mounted path configured in the stack's environment (default daily at 02:00 Europe/Rome, user-configurable). PostgreSQL creates a consistent MVCC dump, then the worker copies immutable media. Confirmed permanent deletion, or a per-owner opted-in daily Trash retention task, creates a durable cleanup job and removes live media under the same lock used by snapshots; an active backup delays cleanup, and completed snapshots retain their own copies until retention removes them. Include application settings and physical location data in the database dump and a versioned manifest/checksum list with each snapshot. Stage under `/backup/staging`; publish only validated snapshots under `/backup/complete`, which is the folder the user selects in Synology Hyper Backup. Reuse unchanged media between snapshots where the backup filesystem supports it. Retention is configurable and never deletes the last known-good snapshot. Report failure in the UI. Restore into an empty stack with a documented command and perform a clean-stack drill before release. API tokens and secrets are rotated or re-issued as part of restore; grant permissions and revocation state remain correct.
 
-Synology Hyper Backup reads the output folder and sends it to Backblaze B2 under the user's configuration. Ripiano does not require or store Backblaze credentials. Backup and restore include application version and schema version so incompatible restores are rejected with an explanation. Pinned container versions and pre-upgrade backups are mandatory.
+Synology Hyper Backup reads the output folder and sends it to Backblaze B2 under the user's configuration. Kairos does not require or store Backblaze credentials. Backup and restore include application version and schema version so incompatible restores are rejected with an explanation. Pinned container versions and pre-upgrade backups are mandatory.
 
 ## Release and privacy defaults
 

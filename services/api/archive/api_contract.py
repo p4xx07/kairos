@@ -5,7 +5,7 @@
 field is never removed or changed to another type, and a recorded route never disappears, without a new
 API version. Regenerate after an intended, compatible change with:
 
-    RIPIANO_WRITE_CONTRACT=1 RIPIANO_DEBUG=1 .venv/bin/pytest -q archive/test_api_contract.py
+    KAIROS_WRITE_CONTRACT=1 KAIROS_DEBUG=1 .venv/bin/pytest -q archive/test_api_contract.py
 """
 
 import json

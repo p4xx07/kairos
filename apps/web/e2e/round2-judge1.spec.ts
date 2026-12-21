@@ -2,8 +2,8 @@ import { expect, Page, test } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 
-const username = process.env.RIPIANO_E2E_USERNAME;
-const password = process.env.RIPIANO_E2E_PASSWORD;
+const username = process.env.KAIROS_E2E_USERNAME;
+const password = process.env.KAIROS_E2E_PASSWORD;
 const fixture = path.resolve(process.cwd(), "e2e/fixtures/judge.png");
 
 async function signIn(page: Page) {
@@ -31,7 +31,7 @@ async function uploadReady(page: Page, name: string) {
 }
 
 test("tapping outside the open phone menu closes it", async ({ page, isMobile }) => {
-  test.skip(!username || !password, "Set RIPIANO_E2E_USERNAME and RIPIANO_E2E_PASSWORD");
+  test.skip(!username || !password, "Set KAIROS_E2E_USERNAME and KAIROS_E2E_PASSWORD");
   test.skip(!isMobile, "The drawer exists only on narrow screens");
   await signIn(page);
   const menu = page.getByRole("button", { name: "Toggle menu" });
@@ -49,7 +49,7 @@ test("tapping outside the open phone menu closes it", async ({ page, isMobile })
 });
 
 test("on a phone the first documents and Add are on the first screen", async ({ page, isMobile }, testInfo) => {
-  test.skip(!username || !password, "Set RIPIANO_E2E_USERNAME and RIPIANO_E2E_PASSWORD");
+  test.skip(!username || !password, "Set KAIROS_E2E_USERNAME and KAIROS_E2E_PASSWORD");
   test.skip(!isMobile, "Phone layout");
   await signIn(page);
   if (!(await page.locator(".document-row").count())) await uploadReady(page, `first-screen-${Date.now()}-${testInfo.project.name}`);
@@ -79,7 +79,7 @@ test("on a phone the first documents and Add are on the first screen", async ({ 
 });
 
 test("the document dialog shows the first page, and a calm placeholder when there is none", async ({ page, isMobile }, testInfo) => {
-  test.skip(!username || !password, "Set RIPIANO_E2E_USERNAME and RIPIANO_E2E_PASSWORD");
+  test.skip(!username || !password, "Set KAIROS_E2E_USERNAME and KAIROS_E2E_PASSWORD");
   await signIn(page);
   const name = `preview-${Date.now()}-${testInfo.project.name}`;
   const id = await uploadReady(page, name);
@@ -139,7 +139,7 @@ test("the document dialog shows the first page, and a calm placeholder when ther
 });
 
 test("offline, the Library keeps the last loaded documents and says so", async ({ page, context }, testInfo) => {
-  test.skip(!username || !password, "Set RIPIANO_E2E_USERNAME and RIPIANO_E2E_PASSWORD");
+  test.skip(!username || !password, "Set KAIROS_E2E_USERNAME and KAIROS_E2E_PASSWORD");
   await signIn(page);
   if (!(await page.locator(".document-row").count())) await uploadReady(page, `offline-list-${Date.now()}-${testInfo.project.name}`);
   const rows = page.locator(".document-row");
@@ -148,7 +148,7 @@ test("offline, the Library keeps the last loaded documents and says so", async (
   await context.setOffline(true);
   await page.getByRole("button", { name: "Refresh", exact: true }).click();
   const notice = page.locator(".stale-notice");
-  await expect(notice).toContainText("You're offline or Ripiano can't be reached.");
+  await expect(notice).toContainText("You're offline or Kairos can't be reached.");
   await expect(rows).toHaveCount(before);
   await expect(page.getByRole("heading", { name: /A fresh shelf/ })).toHaveCount(0);
   await expect(page.locator(".summary-card strong").first()).not.toHaveText("0");
@@ -161,7 +161,7 @@ test("offline, the Library keeps the last loaded documents and says so", async (
 });
 
 test("a tag can be created from the document dialog and a wrong suggestion dismissed", async ({ page }, testInfo) => {
-  test.skip(!username || !password, "Set RIPIANO_E2E_USERNAME and RIPIANO_E2E_PASSWORD");
+  test.skip(!username || !password, "Set KAIROS_E2E_USERNAME and KAIROS_E2E_PASSWORD");
   await signIn(page);
   const name = `tag-inline-${Date.now()}-${testInfo.project.name}`;
   const id = await uploadReady(page, name);

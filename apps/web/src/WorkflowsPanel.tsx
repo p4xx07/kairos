@@ -37,7 +37,7 @@ const TITLE_PLACEHOLDERS = ["{correspondent}", "{document_type}", "{date}", "{ye
   "{added_month}", "{added_day}", "{original_filename}", "{title}", "{asn}", "{tag}", "{source}"];
 type M = typeof messages.en;
 const sourcesFor = (m: M): Record<string, string> => ({ web: m.sourceWeb, android: m.sourceAndroid, telegram: m.sourceTelegram, folder: m.sourceFolder, email: m.sourceEmail, s3: m.sourceS3,
-  webdav: m.sourceWebdav, gdrive: "Google Drive", onedrive: "OneDrive", dropbox: "Dropbox" });
+  agent: m.sourceAgent, webdav: m.sourceWebdav, gdrive: "Google Drive", onedrive: "OneDrive", dropbox: "Dropbox" });
 const triggersFor = (m: M): Record<Trigger, string> => ({ added: m.triggerAdded, updated: m.triggerUpdated, scheduled: m.triggerScheduled });
 const dateFieldsFor = (m: M): Record<DateField, string> => ({ created: m.dateCreated, document_date: m.dateDocument, action_due_date: m.dateActionDue });
 const recipesFor = (m: M): { label: string; icon: typeof TagIcon; draft: Partial<Draft> }[] => [

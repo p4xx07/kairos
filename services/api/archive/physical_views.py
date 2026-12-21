@@ -394,7 +394,7 @@ def location_label(request, location_id):
     output = io.BytesIO()
     qr.save(output, kind="svg", scale=3, border=2, dark="#183e32")
     svg = output.getvalue().decode("utf-8")
-    html = _label_html(display(request, "Ripiano location {0}", location.sticker_code), "ripiano · " + display(request, "location"), svg, location.name,
+    html = _label_html(display(request, "Kairos location {0}", location.sticker_code), "kairos · " + display(request, "location"), svg, location.name,
                        location.sticker_code, location_path(location), lang="it" if wants_italian(request) else "en")
     response = HttpResponse(html, content_type="text/html; charset=utf-8")
     response["Content-Security-Policy"] = "default-src 'none'; style-src 'unsafe-inline'"
@@ -587,7 +587,7 @@ def copy_history(request, copy_id):
         "kind": move.kind,
         "from": location_path(move.from_location),
         "to": location_path(move.to_location),
-        # Notes Ripiano wrote itself (the movement kind's label) are shown in the request's language.
+        # Notes Kairos wrote itself (the movement kind's label) are shown in the request's language.
         "note": display(request, move.note) if move.note in DEFAULT_NOTES else move.note,
         "at": move.created_at.isoformat(),
         "by": move.moved_by.get_username(),
@@ -628,8 +628,8 @@ def printable_label(request, copy_id):
     output = io.BytesIO()
     qr.save(output, kind="svg", scale=3, border=2, dark="#183e32")
     svg = output.getvalue().decode("utf-8")
-    brand = "ripiano" + (f" · {copy.paper_category.name}" if copy.paper_category_id else "")
-    html = _label_html(display(request, "Ripiano sticker {0}", copy.sticker_code), brand, svg, copy.document.title, copy.sticker_code,
+    brand = "kairos" + (f" · {copy.paper_category.name}" if copy.paper_category_id else "")
+    html = _label_html(display(request, "Kairos sticker {0}", copy.sticker_code), brand, svg, copy.document.title, copy.sticker_code,
                        [], lang="it" if wants_italian(request) else "en")
     response = HttpResponse(html, content_type="text/html; charset=utf-8")
     response["Content-Security-Policy"] = "default-src 'none'; style-src 'unsafe-inline'"

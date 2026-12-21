@@ -2,8 +2,8 @@ import { expect, Page, test } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 
-const username = process.env.RIPIANO_E2E_USERNAME;
-const password = process.env.RIPIANO_E2E_PASSWORD;
+const username = process.env.KAIROS_E2E_USERNAME;
+const password = process.env.KAIROS_E2E_PASSWORD;
 const fixture = path.resolve(process.cwd(), "e2e/fixtures/judge.png");
 
 async function signIn(page: Page) {
@@ -26,7 +26,7 @@ async function isOwner(page: Page) {
 }
 
 test("Back and Forward move between screens and close the document dialog", async ({ page }) => {
-  test.skip(!username || !password, "Set RIPIANO_E2E_USERNAME and RIPIANO_E2E_PASSWORD");
+  test.skip(!username || !password, "Set KAIROS_E2E_USERNAME and KAIROS_E2E_PASSWORD");
   await signIn(page);
   await expect(page).toHaveURL(/\/$/);
   await navigate(page, "Tags & filing");
@@ -94,7 +94,7 @@ test("Back and Forward move between screens and close the document dialog", asyn
 });
 
 test("the closed phone menu is hidden from focus and screen readers, and Esc closes the open one", async ({ page, isMobile }) => {
-  test.skip(!username || !password, "Set RIPIANO_E2E_USERNAME and RIPIANO_E2E_PASSWORD");
+  test.skip(!username || !password, "Set KAIROS_E2E_USERNAME and KAIROS_E2E_PASSWORD");
   test.skip(!isMobile, "The drawer exists only on narrow screens");
   await signIn(page);
   const sidebar = page.locator("#app-sidebar");
@@ -127,7 +127,7 @@ test("the closed phone menu is hidden from focus and screen readers, and Esc clo
 });
 
 test("creating and revoking an agent token keeps focus and announces the result", async ({ page }, testInfo) => {
-  test.skip(!username || !password, "Set RIPIANO_E2E_USERNAME and RIPIANO_E2E_PASSWORD");
+  test.skip(!username || !password, "Set KAIROS_E2E_USERNAME and KAIROS_E2E_PASSWORD");
   await signIn(page);
   // Every signed-in person can connect agents to their own archive.
   await navigate(page, "Agents");
@@ -154,7 +154,7 @@ test("creating and revoking an agent token keeps focus and announces the result"
 });
 
 test("a finished upload is announced and the new document is easy to reach", async ({ page, isMobile }, testInfo) => {
-  test.skip(!username || !password, "Set RIPIANO_E2E_USERNAME and RIPIANO_E2E_PASSWORD");
+  test.skip(!username || !password, "Set KAIROS_E2E_USERNAME and KAIROS_E2E_PASSWORD");
   await signIn(page);
   const name = `announce-${Date.now()}-${testInfo.project.name}`;
   const add = page.getByRole("button", { name: "Add document", exact: true });
@@ -178,7 +178,7 @@ test("a finished upload is announced and the new document is easy to reach", asy
 });
 
 test("shortcut help uses the menu's screen names, in English and Italian", async ({ page, isMobile }) => {
-  test.skip(!username || !password, "Set RIPIANO_E2E_USERNAME and RIPIANO_E2E_PASSWORD");
+  test.skip(!username || !password, "Set KAIROS_E2E_USERNAME and KAIROS_E2E_PASSWORD");
   test.skip(isMobile, "Keyboard shortcuts are a desktop feature");
   await signIn(page);
   await page.keyboard.press("?");
@@ -201,7 +201,7 @@ test("shortcut help uses the menu's screen names, in English and Italian", async
 });
 
 test("backup runs show readable triggers and errors", async ({ page }) => {
-  test.skip(!username || !password, "Set RIPIANO_E2E_USERNAME and RIPIANO_E2E_PASSWORD");
+  test.skip(!username || !password, "Set KAIROS_E2E_USERNAME and KAIROS_E2E_PASSWORD");
   await page.route("**/api/backups", (route) => route.request().method() !== "GET" ? route.continue() : route.fulfill({
     contentType: "application/json",
     body: JSON.stringify({
@@ -223,7 +223,7 @@ test("backup runs show readable triggers and errors", async ({ page }) => {
 });
 
 test("small controls get 44px touch targets on phones", async ({ page, isMobile }) => {
-  test.skip(!username || !password, "Set RIPIANO_E2E_USERNAME and RIPIANO_E2E_PASSWORD");
+  test.skip(!username || !password, "Set KAIROS_E2E_USERNAME and KAIROS_E2E_PASSWORD");
   test.skip(!isMobile, "Touch layout");
   await signIn(page);
   // No "/" key hint on a touch screen.
@@ -243,7 +243,7 @@ test("small controls get 44px touch targets on phones", async ({ page, isMobile 
 });
 
 test("a session that ends elsewhere returns to sign-in with a notice", async ({ page }) => {
-  test.skip(!username || !password, "Set RIPIANO_E2E_USERNAME and RIPIANO_E2E_PASSWORD");
+  test.skip(!username || !password, "Set KAIROS_E2E_USERNAME and KAIROS_E2E_PASSWORD");
   await signIn(page);
   // Simulate the session ending on the server (signed out elsewhere, or the account disabled).
   const signedOut = { authenticated: false, username: null, setup_required: false, owner: false };
@@ -267,13 +267,13 @@ test("a session that ends elsewhere returns to sign-in with a notice", async ({ 
 });
 
 test("a retried upload keeps the scan ID of its first attempt", async ({ page }, testInfo) => {
-  test.skip(!username || !password, "Set RIPIANO_E2E_USERNAME and RIPIANO_E2E_PASSWORD");
+  test.skip(!username || !password, "Set KAIROS_E2E_USERNAME and KAIROS_E2E_PASSWORD");
   await signIn(page);
   const ids: string[] = [];
   let fail = true;
   await page.route("**/api/documents", async (route) => {
     if (route.request().method() !== "POST") return route.fallback();
-    ids.push((await route.request().headerValue("x-ripiano-scan-id")) ?? "");
+    ids.push((await route.request().headerValue("x-kairos-scan-id")) ?? "");
     // The first answer is lost (connection dropped): the file waits on the device.
     if (fail) { fail = false; return route.abort("connectionreset"); }
     return route.fallback();
@@ -296,7 +296,7 @@ test("a retried upload keeps the scan ID of its first attempt", async ({ page },
 // Review finding: signing out from the Library left a flag set, so the first navigation after the next sign-in
 // replaced the history entry and Back left the app.
 test("after signing out and in again from the Library, Back still stays in the app", async ({ page }) => {
-  test.skip(!username || !password, "Set RIPIANO_E2E_USERNAME and RIPIANO_E2E_PASSWORD");
+  test.skip(!username || !password, "Set KAIROS_E2E_USERNAME and KAIROS_E2E_PASSWORD");
   await signIn(page);
   const menu = page.getByRole("button", { name: "Toggle menu" });
   if (await menu.isVisible()) await menu.click();

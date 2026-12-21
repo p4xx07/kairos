@@ -6,4 +6,4 @@ Evidence: full API baseline: `242 passed, 9 skipped`; inspected `semantic.py`, `
 
 No high/medium finding in this scoped pass. Current nearest-passage retrieval takes a bounded candidate set before the agent's filter, so a very narrow grant may return fewer relevant results; this is a recall limit, not a disclosure. Main-Library hybrid ranking is open work. NAS performance remains unmeasured on the DS923+.
 
-Final full API verification after the review fixes: `243 passed, 9 skipped` (`RIPIANO_DEBUG=1 .venv/bin/pytest -q`).
+Final full API verification after the review fixes: `243 passed, 9 skipped` (`KAIROS_DEBUG=1 .venv/bin/pytest -q`).

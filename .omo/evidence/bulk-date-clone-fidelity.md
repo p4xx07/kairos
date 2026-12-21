@@ -38,4 +38,4 @@ None.
 
 ## Recommendation
 
-APPROVE. The batch-date controls are live, reusable, token-driven, responsive, and visually consistent with Ripiano's existing bulk-edit hierarchy. No blocker remains in this scoped design review. This approval is limited to this feature and is not a 9.5 release score.
+APPROVE. The batch-date controls are live, reusable, token-driven, responsive, and visually consistent with Kairos's existing bulk-edit hierarchy. No blocker remains in this scoped design review. This approval is limited to this feature and is not a 9.5 release score.

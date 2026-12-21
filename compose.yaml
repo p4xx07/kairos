@@ -1,46 +1,46 @@
-name: ripiano
+name: ripiano  # legacy name: project name keeps the existing volumes
 
 x-api-env: &api-env
-  RIPIANO_DEBUG: ${RIPIANO_DEBUG:-0}
-  RIPIANO_SECRET_KEY: ${RIPIANO_SECRET_KEY:?Set RIPIANO_SECRET_KEY}
-  RIPIANO_SETUP_KEY: ${RIPIANO_SETUP_KEY:?Set RIPIANO_SETUP_KEY}
-  RIPIANO_PUBLIC_ORIGIN: ${RIPIANO_PUBLIC_ORIGIN:?Set RIPIANO_PUBLIC_ORIGIN}
-  RIPIANO_ALLOWED_HOSTS: ${RIPIANO_ALLOWED_HOSTS:?Set RIPIANO_ALLOWED_HOSTS}
-  RIPIANO_DB_HOST: db
-  RIPIANO_DB_NAME: ripiano
-  RIPIANO_DB_USER: ripiano
-  RIPIANO_DB_PASSWORD: ${RIPIANO_DB_PASSWORD:?Set RIPIANO_DB_PASSWORD}
-  RIPIANO_BROKER_URL: redis://broker:6379/0
-  RIPIANO_MEDIA_ROOT: /data
-  RIPIANO_BACKUP_ROOT: /backup
-  RIPIANO_BACKUP_HOUR: ${RIPIANO_BACKUP_HOUR:-2}
-  RIPIANO_BACKUP_MINUTE: ${RIPIANO_BACKUP_MINUTE:-0}
-  RIPIANO_BACKUP_RETENTION: ${RIPIANO_BACKUP_RETENTION:-7}
-  RIPIANO_BROWSE_RETENTION: ${RIPIANO_BROWSE_RETENTION:-2}
-  RIPIANO_BARCODES: ${RIPIANO_BARCODES:-1}
-  RIPIANO_BARCODE_SEPARATOR: ${RIPIANO_BARCODE_SEPARATOR:-PATCHT}
-  RIPIANO_BARCODE_ASN_PREFIX: ${RIPIANO_BARCODE_ASN_PREFIX:-ASN}
-  RIPIANO_BARCODE_TAG_PREFIX: ${RIPIANO_BARCODE_TAG_PREFIX:-TAG:}
-  RIPIANO_WEBHOOK_ALLOW_PRIVATE: ${RIPIANO_WEBHOOK_ALLOW_PRIVATE:-0}
-  RIPIANO_DOCUMENT_EMAIL: ${RIPIANO_DOCUMENT_EMAIL:-0}
-  RIPIANO_SMTP_HOST: ${RIPIANO_SMTP_HOST:-}
-  RIPIANO_SMTP_PORT: ${RIPIANO_SMTP_PORT:-587}
-  RIPIANO_SMTP_USER: ${RIPIANO_SMTP_USER:-}
-  RIPIANO_SMTP_PASSWORD: ${RIPIANO_SMTP_PASSWORD:-}
-  RIPIANO_SMTP_SECURITY: ${RIPIANO_SMTP_SECURITY:-starttls}
-  RIPIANO_SMTP_FROM: ${RIPIANO_SMTP_FROM:-}
-  RIPIANO_MAIL_KEY: ${RIPIANO_MAIL_KEY:-}
-  RIPIANO_MAIL_POLL_MINUTES: ${RIPIANO_MAIL_POLL_MINUTES:-5}
-  RIPIANO_GMAIL_OAUTH_CLIENT_ID: ${RIPIANO_GMAIL_OAUTH_CLIENT_ID:-}
-  RIPIANO_GMAIL_OAUTH_CLIENT_SECRET: ${RIPIANO_GMAIL_OAUTH_CLIENT_SECRET:-}
-  RIPIANO_OUTLOOK_OAUTH_CLIENT_ID: ${RIPIANO_OUTLOOK_OAUTH_CLIENT_ID:-}
-  RIPIANO_OUTLOOK_OAUTH_CLIENT_SECRET: ${RIPIANO_OUTLOOK_OAUTH_CLIENT_SECRET:-}
+  KAIROS_DEBUG: ${KAIROS_DEBUG:-${RIPIANO_DEBUG:-0}}  # legacy name
+  KAIROS_SECRET_KEY: ${KAIROS_SECRET_KEY:-${RIPIANO_SECRET_KEY:?Set KAIROS_SECRET_KEY}}  # legacy name
+  KAIROS_SETUP_KEY: ${KAIROS_SETUP_KEY:-${RIPIANO_SETUP_KEY:?Set KAIROS_SETUP_KEY}}  # legacy name
+  KAIROS_PUBLIC_ORIGIN: ${KAIROS_PUBLIC_ORIGIN:-${RIPIANO_PUBLIC_ORIGIN:?Set KAIROS_PUBLIC_ORIGIN}}  # legacy name
+  KAIROS_ALLOWED_HOSTS: ${KAIROS_ALLOWED_HOSTS:-${RIPIANO_ALLOWED_HOSTS:?Set KAIROS_ALLOWED_HOSTS}}  # legacy name
+  KAIROS_DB_HOST: db
+  KAIROS_DB_NAME: ripiano  # legacy name
+  KAIROS_DB_USER: ripiano  # legacy name
+  KAIROS_DB_PASSWORD: ${KAIROS_DB_PASSWORD:-${RIPIANO_DB_PASSWORD:?Set KAIROS_DB_PASSWORD}}  # legacy name
+  KAIROS_BROKER_URL: redis://broker:6379/0
+  KAIROS_MEDIA_ROOT: /data
+  KAIROS_BACKUP_ROOT: /backup
+  KAIROS_BACKUP_HOUR: ${KAIROS_BACKUP_HOUR:-${RIPIANO_BACKUP_HOUR:-2}}  # legacy name
+  KAIROS_BACKUP_MINUTE: ${KAIROS_BACKUP_MINUTE:-${RIPIANO_BACKUP_MINUTE:-0}}  # legacy name
+  KAIROS_BACKUP_RETENTION: ${KAIROS_BACKUP_RETENTION:-${RIPIANO_BACKUP_RETENTION:-7}}  # legacy name
+  KAIROS_BROWSE_RETENTION: ${KAIROS_BROWSE_RETENTION:-${RIPIANO_BROWSE_RETENTION:-2}}  # legacy name
+  KAIROS_BARCODES: ${KAIROS_BARCODES:-${RIPIANO_BARCODES:-1}}  # legacy name
+  KAIROS_BARCODE_SEPARATOR: ${KAIROS_BARCODE_SEPARATOR:-${RIPIANO_BARCODE_SEPARATOR:-PATCHT}}  # legacy name
+  KAIROS_BARCODE_ASN_PREFIX: ${KAIROS_BARCODE_ASN_PREFIX:-${RIPIANO_BARCODE_ASN_PREFIX:-ASN}}  # legacy name
+  KAIROS_BARCODE_TAG_PREFIX: ${KAIROS_BARCODE_TAG_PREFIX:-${RIPIANO_BARCODE_TAG_PREFIX:-TAG:}}  # legacy name
+  KAIROS_WEBHOOK_ALLOW_PRIVATE: ${KAIROS_WEBHOOK_ALLOW_PRIVATE:-${RIPIANO_WEBHOOK_ALLOW_PRIVATE:-0}}  # legacy name
+  KAIROS_DOCUMENT_EMAIL: ${KAIROS_DOCUMENT_EMAIL:-${RIPIANO_DOCUMENT_EMAIL:-0}}  # legacy name
+  KAIROS_SMTP_HOST: ${KAIROS_SMTP_HOST:-${RIPIANO_SMTP_HOST:-}}  # legacy name
+  KAIROS_SMTP_PORT: ${KAIROS_SMTP_PORT:-${RIPIANO_SMTP_PORT:-587}}  # legacy name
+  KAIROS_SMTP_USER: ${KAIROS_SMTP_USER:-${RIPIANO_SMTP_USER:-}}  # legacy name
+  KAIROS_SMTP_PASSWORD: ${KAIROS_SMTP_PASSWORD:-${RIPIANO_SMTP_PASSWORD:-}}  # legacy name
+  KAIROS_SMTP_SECURITY: ${KAIROS_SMTP_SECURITY:-${RIPIANO_SMTP_SECURITY:-starttls}}  # legacy name
+  KAIROS_SMTP_FROM: ${KAIROS_SMTP_FROM:-${RIPIANO_SMTP_FROM:-}}  # legacy name
+  KAIROS_MAIL_KEY: ${KAIROS_MAIL_KEY:-${RIPIANO_MAIL_KEY:-}}  # legacy name
+  KAIROS_MAIL_POLL_MINUTES: ${KAIROS_MAIL_POLL_MINUTES:-${RIPIANO_MAIL_POLL_MINUTES:-5}}  # legacy name
+  KAIROS_GMAIL_OAUTH_CLIENT_ID: ${KAIROS_GMAIL_OAUTH_CLIENT_ID:-${RIPIANO_GMAIL_OAUTH_CLIENT_ID:-}}  # legacy name
+  KAIROS_GMAIL_OAUTH_CLIENT_SECRET: ${KAIROS_GMAIL_OAUTH_CLIENT_SECRET:-${RIPIANO_GMAIL_OAUTH_CLIENT_SECRET:-}}  # legacy name
+  KAIROS_OUTLOOK_OAUTH_CLIENT_ID: ${KAIROS_OUTLOOK_OAUTH_CLIENT_ID:-${RIPIANO_OUTLOOK_OAUTH_CLIENT_ID:-}}  # legacy name
+  KAIROS_OUTLOOK_OAUTH_CLIENT_SECRET: ${KAIROS_OUTLOOK_OAUTH_CLIENT_SECRET:-${RIPIANO_OUTLOOK_OAUTH_CLIENT_SECRET:-}}  # legacy name
 
 x-api-base: &api-base
   build: ./services/api
   environment: *api-env
   volumes:
-    - ${RIPIANO_MEDIA_PATH:-ripiano_media}:/data
+    - ${KAIROS_MEDIA_PATH:-${RIPIANO_MEDIA_PATH:-ripiano_media}}:/data  # legacy name
   depends_on:
     db:
       condition: service_healthy
@@ -52,13 +52,13 @@ services:
   db:
     image: postgres:17.6-bookworm
     environment:
-      POSTGRES_DB: ripiano
-      POSTGRES_USER: ripiano
-      POSTGRES_PASSWORD: ${RIPIANO_DB_PASSWORD:?Set RIPIANO_DB_PASSWORD}
+      POSTGRES_DB: ripiano  # legacy name
+      POSTGRES_USER: ripiano  # legacy name
+      POSTGRES_PASSWORD: ${KAIROS_DB_PASSWORD:-${RIPIANO_DB_PASSWORD:?Set KAIROS_DB_PASSWORD}}  # legacy name
     volumes:
-      - ${RIPIANO_DB_PATH:-ripiano_postgres}:/var/lib/postgresql/data
+      - ${KAIROS_DB_PATH:-${RIPIANO_DB_PATH:-ripiano_postgres}}:/var/lib/postgresql/data  # legacy name
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ripiano -d ripiano"]
+      test: ["CMD-SHELL", "pg_isready -U ripiano -d ripiano"]  # legacy name
       interval: 5s
       timeout: 3s
       retries: 20
@@ -90,12 +90,12 @@ services:
   api:
     <<: *api-base
     volumes:
-      - ${RIPIANO_MEDIA_PATH:-ripiano_media}:/data
-      - ${RIPIANO_BACKUP_PATH:-ripiano_backup}:/backup:ro
+      - ${KAIROS_MEDIA_PATH:-${RIPIANO_MEDIA_PATH:-ripiano_media}}:/data  # legacy name
+      - ${KAIROS_BACKUP_PATH:-${RIPIANO_BACKUP_PATH:-ripiano_backup}}:/backup:ro  # legacy name
       # Folder sources and the consume folder, read-only here (used by Preview).
-      - ${RIPIANO_SOURCES_PATH:-ripiano_sources}:/sources:ro
-      - ${RIPIANO_CONSUME_PATH:-ripiano_consume}:/consume:ro
-    command: ["sh", "-c", ".venv/bin/python manage.py migrate --noinput && exec .venv/bin/gunicorn ripiano.wsgi:application --bind 0.0.0.0:8000 --workers 2 --threads 2 --timeout 60"]
+      - ${KAIROS_SOURCES_PATH:-${RIPIANO_SOURCES_PATH:-ripiano_sources}}:/sources:ro  # legacy name
+      - ${KAIROS_CONSUME_PATH:-${RIPIANO_CONSUME_PATH:-ripiano_consume}}:/consume:ro  # legacy name
+    command: ["sh", "-c", ".venv/bin/python manage.py migrate --noinput && exec .venv/bin/gunicorn kairos.wsgi:application --bind 0.0.0.0:8000 --workers 2 --threads 2 --timeout 60"]
     # /healthz answers 503 while the database or the queue server is down (/livez checks only the process).
     # Compose never restarts a container for being unhealthy, and 15 failed checks (2.5 min) are needed first.
     healthcheck:
@@ -107,12 +107,12 @@ services:
     <<: *api-base
     environment:
       <<: *api-env
-      RIPIANO_CONVERTER_URL: http://converter:3000
+      KAIROS_CONVERTER_URL: http://converter:3000
     networks: [default, converter]
-    command: [".venv/bin/celery", "-A", "ripiano", "worker", "--loglevel=INFO", "--concurrency=1", "-Q", "celery"]
+    command: [".venv/bin/celery", "-A", "kairos", "worker", "--loglevel=INFO", "--concurrency=1", "-Q", "celery"]
     # Alive while the worker reports (its heartbeat touches the file every 30 s); a shell check, no Python start-up.
     healthcheck:
-      test: ["CMD-SHELL", "test -n \"$$(find /tmp/ripiano-worker-alive -mmin -2 2>/dev/null)\""]
+      test: ["CMD-SHELL", "test -n \"$$(find /tmp/kairos-worker-alive -mmin -2 2>/dev/null)\""]
       interval: 60s
       timeout: 5s
       retries: 3
@@ -125,15 +125,15 @@ services:
   maintenance_worker:
     <<: *api-base
     volumes:
-      - ${RIPIANO_MEDIA_PATH:-ripiano_media}:/data
-      - ${RIPIANO_BACKUP_PATH:-ripiano_backup}:/backup
+      - ${KAIROS_MEDIA_PATH:-${RIPIANO_MEDIA_PATH:-ripiano_media}}:/data  # legacy name
+      - ${KAIROS_BACKUP_PATH:-${RIPIANO_BACKUP_PATH:-ripiano_backup}}:/backup  # legacy name
       # Read-write: Sources move or delete imported files; files dropped in the consume folder are imported.
-      - ${RIPIANO_SOURCES_PATH:-ripiano_sources}:/sources
-      - ${RIPIANO_CONSUME_PATH:-ripiano_consume}:/consume
-    command: [".venv/bin/celery", "-A", "ripiano", "worker", "--loglevel=INFO", "--concurrency=1", "-Q", "maintenance"]
+      - ${KAIROS_SOURCES_PATH:-${RIPIANO_SOURCES_PATH:-ripiano_sources}}:/sources  # legacy name
+      - ${KAIROS_CONSUME_PATH:-${RIPIANO_CONSUME_PATH:-ripiano_consume}}:/consume  # legacy name
+    command: [".venv/bin/celery", "-A", "kairos", "worker", "--loglevel=INFO", "--concurrency=1", "-Q", "maintenance"]
     # Alive while the worker reports (its heartbeat touches the file every 30 s); a shell check, no Python start-up.
     healthcheck:
-      test: ["CMD-SHELL", "test -n \"$$(find /tmp/ripiano-worker-alive -mmin -2 2>/dev/null)\""]
+      test: ["CMD-SHELL", "test -n \"$$(find /tmp/kairos-worker-alive -mmin -2 2>/dev/null)\""]
       interval: 60s
       timeout: 5s
       retries: 3
@@ -143,14 +143,14 @@ services:
         condition: service_healthy
   scheduler:
     <<: *api-base
-    command: [".venv/bin/celery", "-A", "ripiano", "beat", "--loglevel=INFO"]
+    command: [".venv/bin/celery", "-A", "kairos", "beat", "--loglevel=INFO"]
     depends_on:
       api:
         condition: service_healthy
   mcp:
     <<: *api-base
     volumes:
-      - ${RIPIANO_MEDIA_PATH:-ripiano_media}:/data:ro
+      - ${KAIROS_MEDIA_PATH:-${RIPIANO_MEDIA_PATH:-ripiano_media}}:/data:ro  # legacy name
     command: [".venv/bin/uvicorn", "mcp_asgi:app", "--host", "0.0.0.0", "--port", "8001"]
     # One database query on its own connection, with a time limit (not reachable from outside).
     healthcheck:
@@ -167,9 +167,9 @@ services:
     environment:
       # Reverse proxies allowed to report the client address (e.g. the Raspberry Pi gateway's LAN IP). Docker networks
       # and localhost are always trusted. Needed so failed sign-ins are throttled per person, not for the whole proxy.
-      RIPIANO_TRUSTED_PROXIES: ${RIPIANO_TRUSTED_PROXIES:-}
+      KAIROS_TRUSTED_PROXIES: ${KAIROS_TRUSTED_PROXIES:-${RIPIANO_TRUSTED_PROXIES:-}}  # legacy name
     ports:
-      - "${RIPIANO_PORT:-8080}:8080"
+      - "${KAIROS_PORT:-${RIPIANO_PORT:-8080}}:8080"  # legacy name
     depends_on:
       api:
         condition: service_healthy
@@ -179,11 +179,11 @@ services:
 
 volumes:
   broker_data:
-  ripiano_media:
-  ripiano_postgres:
-  ripiano_backup:
-  ripiano_sources:
-  ripiano_consume:
+  ripiano_media:  # legacy name
+  ripiano_postgres:  # legacy name
+  ripiano_backup:  # legacy name
+  ripiano_sources:  # legacy name
+  ripiano_consume:  # legacy name
 
 networks:
   converter:

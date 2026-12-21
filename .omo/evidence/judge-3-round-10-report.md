@@ -2,7 +2,7 @@
 
 - **Candidate:** `5bc8c7de72619aac6ebea44b3cad7c69a610b31a` (branch `codex/initial-implementation`; HEAD `255f81d` adds only the two evidence files).
 - **Date:** 2026-11-20 (stack clock 2026-11-19 23:29–23:52 UTC).
-- **Stack:** my own Compose project `ripiano-j3`, `http://localhost:18103`, started empty. All 206 Python files under `/app` in the running `api` container have the same SHA-256 as `git show 5bc8c7d:services/api/...` (checked file by file), so the running API is the candidate.
+- **Stack:** my own Compose project `kairos-j3`, `http://localhost:18103`, started empty. All 206 Python files under `/app` in the running `api` container have the same SHA-256 as `git show 5bc8c7d:services/api/...` (checked file by file), so the running API is the candidate.
 - **Browser:** Playwright 1.64.1, Google Chrome 157.0.8103.79 (channel `chrome`), macOS 26.6. Desktop 1440x900; phone emulation 390x844 (`isMobile`, `hasTouch`); English and Italian.
 - **Screenshots:** `qa-artifacts/20261119-r10-judge-3/` (23 files, no token values).
 - **Weighted mean: 8.73.** Two dimensions are below 9.0.
@@ -23,7 +23,7 @@
 | `12-digest.mjs`, `13-backup.mjs` | Backup; digest of every original/archive SHA-256, tags, locations, grants, people, shares before and after restore |
 | `14`–`17` | Desktop and phone screens (Agents, People, Security, search, document, Backups, Shared with me), keyboard sign-in, tidy-up |
 
-Compose commands (from the repository root, `dc` = `docker compose -p ripiano-j3 --env-file …/jstacks/j3/stack.env`): `dc stop db` / `dc start db`; `dc stop broker` / `dc start broker`; `dc kill worker` / `dc start worker`; `dc down -v`; `dc up -d --no-build db broker api`; `dc stop web worker maintenance_worker scheduler mcp api`; `dc run --rm --no-deps api .venv/bin/python manage.py restore_snapshot 20261119T234554756135Z-6c1bb29a --yes`; `dc up -d --no-build`. Gate 5: `cd services/api && RIPIANO_DEBUG=1 .venv/bin/pytest -q` and `manage.py makemigrations --check --dry-run`.
+Compose commands (from the repository root, `dc` = `docker compose -p kairos-j3 --env-file …/jstacks/j3/stack.env`): `dc stop db` / `dc start db`; `dc stop broker` / `dc start broker`; `dc kill worker` / `dc start worker`; `dc down -v`; `dc up -d --no-build db broker api`; `dc stop web worker maintenance_worker scheduler mcp api`; `dc run --rm --no-deps api .venv/bin/python manage.py restore_snapshot 20261119T234554756135Z-6c1bb29a --yes`; `dc up -d --no-build`. Gate 5: `cd services/api && KAIROS_DEBUG=1 .venv/bin/pytest -q` and `manage.py makemigrations --check --dry-run`.
 
 **Fixtures used:** `three-pages.pdf`, `office-letter.docx`, `judge.png` (also with trailing bytes appended to make distinct files), `email-notice.eml`, `office-open.odt`, `office-slides.pptx`, `office-sheet.xlsx`, `barcode-batch-desktop.pdf`, `barcode-batch-mobile.pdf`, `asn-batch-desktop.pdf`, `tag-barcode-desktop.pdf`.
 
@@ -44,7 +44,7 @@ Weighted mean: 0.25×9.0 + 0.20×9.0 + 0.20×8.8 + 0.20×8.0 + 0.15×8.8 = **8.7
 | Gate | Demonstrated? | Notes |
 | --- | --- | --- |
 | 1. Parity | Not assessed by me | Outside my emphasis; I did not walk FEATURE_PARITY.md row by row. |
-| 2. Install, upload/OCR/search, backup, clean-stack restore | Yes, with a caveat | Fresh setup, upload, OCR and search passed. Restore passed: all 24 originals and archive PDFs byte-identical, tags, location and paper copy, shares, people, workflow, audit entries kept; revoked agents, the revoked share link and the revoked API token stayed dead; a second restore was refused ("Restore requires an empty Ripiano database"). Caveat: three of my five backup attempts failed (H1). |
+| 2. Install, upload/OCR/search, backup, clean-stack restore | Yes, with a caveat | Fresh setup, upload, OCR and search passed. Restore passed: all 24 originals and archive PDFs byte-identical, tags, location and paper copy, shares, people, workflow, audit entries kept; revoked agents, the revoked share link and the revoked API token stayed dead; a second restore was refused ("Restore requires an empty Kairos database"). Caveat: three of my five backup attempts failed (H1). |
 | 3. Real devices | Out of scope by owner decision | Installed iOS/Android PWA, native Android capture, real Telegram/Google/Microsoft/Dropbox accounts, and checks on the Synology DS923+. |
 | 4. Security review | Yes, with findings | Account and agent isolation, token revocation, CSRF, upload validation and public-link boundaries all held. Findings M1, L1–L4. No document content left the server by default. |
 | 5. Tests and builds | Credible | I re-ran the API suite: `400 passed, 17 skipped in 66.99s`, and `No changes detected` for migrations — both match `round10-verification.md`. Its two live claims also match what I measured (agents answer right after a database restart; a killed worker's document is requeued after about 3 minutes with one copy). I did not re-run the web build or e2e suite. Gap: no test or drill covers a backup that overlaps document processing, which is why H1 passed all 400 tests and the recorded restore drill. |
@@ -91,7 +91,7 @@ Impact: an agent holding only "Add or remove tags" can cause any document inside
 - **L1. Weak passwords are accepted.** Changing the owner password to `judge3judge3` (the username twice), `aaaaaaaaaaaa` or `qwertyuiopas` returned 200; only the all-digits one was refused. First-time setup checks length only (`views.py:399`).
 - **L2. A view-only share exposes the owner's notes and full change history.** anna saw the note "wf ran" and every history entry on the shared document, including the owner's agent names ("Tagger C (Private only)") and tags added and removed.
 - **L3. Anyone who can reach the sign-in page can lock a person out.** The 11th wrong password for one username returned 429 for 15 minutes (`throttle.py`, 10 per username). From the code the block is checked before the password, so the right password is refused too; I confirmed the 429 on an unknown username only, not on a real account.
-- **L4. Debug error pages on my stack.** My stack runs with `RIPIANO_DEBUG=1` (`settings.py` refuses a non-HTTPS origin otherwise), and during the database outage anonymous requests such as `GET /api/session` received Django's HTML error page. I could not read `.env.example` (blocked in my sandbox), so I do not know whether the README's `http://localhost:8080` install ships with debug on; worth checking.
+- **L4. Debug error pages on my stack.** My stack runs with `KAIROS_DEBUG=1` (`settings.py` refuses a non-HTTPS origin otherwise), and during the database outage anonymous requests such as `GET /api/session` received Django's HTML error page. I could not read `.env.example` (blocked in my sandbox), so I do not know whether the README's `http://localhost:8080` install ships with debug on; worth checking.
 - **L5. Database outage message.** The app shows only "The server sent an unexpected reply. Try again." (`outage-db1-desktop.png`), although `/livez` and `/healthz` could tell it the database is down.
 - **L6. No sign of a dead worker for two minutes.** Until the stalled check fires, a document stuck in "processing" offers neither Cancel nor Retry, and the Inbox does not mention the waiting documents.
 
@@ -101,4 +101,4 @@ Impact: an agent holding only "Add or remove tags" can cause any document inside
 
 ## State left behind
 
-Stack `ripiano-j3` is running and healthy (restored from snapshot `20261119T234554756135Z-6c1bb29a`, plus one later upload and one later snapshot). Every agent grant and API token I created is revoked, for both accounts; the test workflow is disabled. Passwords, tokens, ids and scripts are only in my scratch folder.
+Stack `kairos-j3` is running and healthy (restored from snapshot `20261119T234554756135Z-6c1bb29a`, plus one later upload and one later snapshot). Every agent grant and API token I created is revoked, for both accounts; the test workflow is disabled. Passwords, tokens, ids and scripts are only in my scratch folder.

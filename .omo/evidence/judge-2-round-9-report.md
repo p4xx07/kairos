@@ -2,7 +2,7 @@
 
 - **Candidate:** `1a365f35c12509f79da9cd9c459b426dca1f4ec4` (running images; repository HEAD `c2156fc` adds evidence only). File:line references checked with `git show HEAD:<path>`.
 - **Date:** 2026-11-19
-- **Stack:** my own Compose project `ripiano-j2`, http://localhost:18102, started empty. First-time setup done by me in Italian on emulated mobile.
+- **Stack:** my own Compose project `kairos-j2`, http://localhost:18102, started empty. First-time setup done by me in Italian on emulated mobile.
 - **Browser:** Playwright 1.64.1 (`npx playwright --version`), Chrome channel (stable Google Chrome). The Chrome binary's `--version` call was refused by the sandbox, so the exact Chrome build is not recorded. Desktop 1440x900; mobile 390x844 with `isMobile`, `hasTouch` and DPR 2. Locale `it-IT` throughout, so the interface followed the device language (Italian).
 - **Screen reader stand-in:** no screen reader is installed. I used Playwright `locator.ariaSnapshot()` and Chrome's own accessibility tree (CDP `Accessibility.getFullAXTree`). I logged the focused element after every action and read live regions (`role=status|alert`, `aria-live`).
 - **Emphasis (as assigned):** mobile, keyboard-only use, assistive technology, the Italian interface, session expiry during an edit, the unsaved-changes dialog, Inbox retries, offline and interrupted uploads, and recovery after service restarts.
@@ -37,7 +37,7 @@ All scripts are in `/private/tmp/claude-501/-Users-debotta-dbrepos-ripiano/23569
 
 I also ran:
 
-- `cd services/api && RIPIANO_DEBUG=1 .venv/bin/pytest -q` → `372 passed, 15 skipped in 58.38s`
+- `cd services/api && KAIROS_DEBUG=1 .venv/bin/pytest -q` → `372 passed, 15 skipped in 58.38s`
 - Compose commands on my own project only: `exec api …manage.py shell`, `kill worker`, `start worker`, `stop/start api`, `stop/start db`, `stop/start broker`, `restart mcp`, `logs mcp`.
 
 ## Fixture IDs used
@@ -81,7 +81,7 @@ None.
 
 - **Reproduce:**
   1. Create an agent and confirm `POST /mcp tools/list` with its token returns 200 (or 401 once revoked).
-  2. Run `docker compose -p ripiano-j2 … stop db`, then `start db`.
+  2. Run `docker compose -p kairos-j2 … stop db`, then `start db`.
   3. Send any MCP request: it returns 500. `logs mcp` shows `django.db.utils.OperationalError: the connection is closed`.
   4. Run `restart mcp`: requests answer correctly again (401 for the revoked tokens).
 - **Contrast:** after the same database restart, the `api`, `worker` and `maintenance_worker` recovered without help. Nothing in the UI shows that agents have stopped working.

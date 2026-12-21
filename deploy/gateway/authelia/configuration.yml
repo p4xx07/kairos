@@ -32,10 +32,10 @@ access_control:
 
 session:
   cookies:
-    # One cookie for all subdomains: sign in once for Ripiano, Jellyfin, and future services.
+    # One cookie for all subdomains: sign in once for Kairos, Jellyfin, and future services.
     - domain: '{{ env "DOMAIN" }}'
       authelia_url: 'https://auth.{{ env "DOMAIN" }}'
-      default_redirection_url: 'https://ripiano.{{ env "DOMAIN" }}'
+      default_redirection_url: 'https://{{ env "KAIROS_SUBDOMAIN" }}.{{ env "DOMAIN" }}'
       # Without "Remember me", a session ends after 12 hours, or after 2 hours unused.
       expiration: 12h
       inactivity: 2h

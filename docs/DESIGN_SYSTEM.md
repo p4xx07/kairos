@@ -1,6 +1,6 @@
-# Ripiano interface system
+# Kairos interface system
 
-Ripiano follows Condivisa's interaction principles: a small number of clear actions, readable hierarchy, forgiving empty states, and one screen for correcting a document. Its palette is its own: warm paper surfaces, a dark olive sidebar, and green actions. The implementation is live React DOM and CSS.
+Kairos follows Condivisa's interaction principles: a small number of clear actions, readable hierarchy, forgiving empty states, and one screen for correcting a document. Its palette is its own: warm paper surfaces, a dark olive sidebar, and green actions. The implementation is live React DOM and CSS.
 
 ## Source of truth
 

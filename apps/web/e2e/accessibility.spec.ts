@@ -1,7 +1,7 @@
 import { expect, Page, test } from "@playwright/test";
 
-const username = process.env.RIPIANO_E2E_USERNAME;
-const password = process.env.RIPIANO_E2E_PASSWORD;
+const username = process.env.KAIROS_E2E_USERNAME;
+const password = process.env.KAIROS_E2E_PASSWORD;
 
 /**
  * Basic accessibility checks that need no extra dependency: every visible control has an accessible
@@ -46,7 +46,7 @@ test("sign-in and main screens pass basic accessibility checks", async ({ page }
   await page.goto("/");
   await expect(page.getByRole("button", { name: "Sign in" })).toBeVisible();
   expect(await audit(page), "sign-in").toEqual([]);
-  test.skip(!username || !password, "Set RIPIANO_E2E_USERNAME and RIPIANO_E2E_PASSWORD");
+  test.skip(!username || !password, "Set KAIROS_E2E_USERNAME and KAIROS_E2E_PASSWORD");
   await page.getByLabel("Username").fill(username!);
   await page.getByLabel("Password").fill(password!);
   await page.getByRole("button", { name: "Sign in" }).click();
@@ -62,7 +62,7 @@ test("sign-in and main screens pass basic accessibility checks", async ({ page }
 });
 
 test("keyboard: ? lists shortcuts, j/k/Enter open a Library document, and the skip link reaches the content", async ({ page }) => {
-  test.skip(!username || !password, "Set RIPIANO_E2E_USERNAME and RIPIANO_E2E_PASSWORD");
+  test.skip(!username || !password, "Set KAIROS_E2E_USERNAME and KAIROS_E2E_PASSWORD");
   await page.goto("/");
   await page.getByLabel("Username").fill(username!);
   await page.getByLabel("Password").fill(password!);

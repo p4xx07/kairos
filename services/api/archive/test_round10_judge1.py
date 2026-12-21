@@ -101,10 +101,10 @@ def test_file_name_words_are_ignored_in_a_title_wherever_the_name_came_from():
     assert shared == {"meadow", "account", "statement"}
 
 
-@override_settings(RIPIANO_BARCODE_SEPARATOR="PATCHT", RIPIANO_BARCODE_ASN_PREFIX="ASN")
+@override_settings(KAIROS_BARCODE_SEPARATOR="PATCHT", KAIROS_BARCODE_ASN_PREFIX="ASN")
 def test_codes_printed_under_control_barcodes_are_not_content_words():
     assert _terms("PATCHT ASN00042 asn 900011 Invoice wombat harbour") == {"invoice", "wombat", "harbour"}
-    with override_settings(RIPIANO_BARCODE_SEPARATOR="NEXT-DOCUMENT", RIPIANO_BARCODE_ASN_PREFIX="ARCH-"):
+    with override_settings(KAIROS_BARCODE_SEPARATOR="NEXT-DOCUMENT", KAIROS_BARCODE_ASN_PREFIX="ARCH-"):
         assert _terms("next document ARCH0042 patcht invoice") == {"patcht", "invoice"}
 
 

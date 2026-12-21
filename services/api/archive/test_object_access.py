@@ -158,3 +158,41 @@ def test_shared_editor_cannot_clear_private_sender_or_type(people):
     document.refresh_from_db()
     assert document.correspondent_id == private_sender.pk
     assert document.document_type_id == private_type.pk
+
+
+@pytest.mark.django_db
+def test_shared_search_applies_field_rules_to_all_boolean_terms(people):
+    owner, _, viewer = people
+    DocumentAccess.objects.create(document=doc(owner, "Lease"), user=viewer)
+    client = client_for(viewer)
+    for term in ("asn:23", "sticker:box", "is:tagged", "field:Cost=10"):
+        for query in (term, "-" + term, "Lease OR " + term, "Lease OR -" + term):
+            response = client.get("/api/documents", {"view": "shared", "q": query})
+            assert response.status_code == 400, query
+    for query in ("title:Lease OR title:Car", "2026-01-02 OR title:Lease", "-title:Car"):
+        response = client.get("/api/documents", {"view": "shared", "q": query})
+        assert [item["title"] for item in response.json()["documents"]] == ["Lease"]
+
+
+@pytest.mark.django_db
+def test_shared_results_and_details_keep_paper_and_custom_values_private(people):
+    from archive.models import CustomField, CustomFieldValue, PhysicalCopy
+
+    owner, editor, viewer = people
+    item = doc(owner, "Lease", asn=42)
+    PhysicalCopy.objects.create(document=item, sticker_code="R-LEASE123")
+    field = CustomField.objects.create(owner=owner, name="Reference", kind="text")
+    CustomFieldValue.objects.create(document=item, field=field, value="Lease-private")
+    for user, level in ((viewer, "view"), (editor, "edit")):
+        DocumentAccess.objects.create(document=item, user=user, level=level)
+        client = client_for(user)
+        listing = client.get("/api/documents", {"view": "shared", "q": "Lease"}).json()["documents"]
+        assert len(listing) == 1
+        detail = client.get(f"/api/documents/{item.pk}").json()
+        for result in (listing[0], detail):
+            assert result["access"] == level
+            assert result["physical_copies"] == [] and result["asn"] is None
+            assert result["snippet"] == "" and result["snippet_source"] is None
+            assert "Lease-private" not in str(result) and "R-LEASE123" not in str(result)
+    own = client_for(owner).get("/api/documents", {"q": "Lease"}).json()["documents"][0]
+    assert own["physical_copies"] and own["asn"] == 42 and own["snippet_source"] == "field"

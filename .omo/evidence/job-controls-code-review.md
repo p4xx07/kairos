@@ -6,7 +6,7 @@
 
 ## Evidence inspected
 
-- Scoped API tests run independently: `RIPIANO_DEBUG=1 .venv/bin/pytest -q archive/test_job_controls.py archive/test_backup.py archive/test_browse_export.py` → **9 passed**.
+- Scoped API tests run independently: `KAIROS_DEBUG=1 .venv/bin/pytest -q archive/test_job_controls.py archive/test_backup.py archive/test_browse_export.py` → **9 passed**.
 - Parent evidence for the full API suite reports **166 passed, 6 skipped**; it is consistent with the scoped run but was not used as the sole basis for this review.
 - `manage.py check` reported no issues.
 - Migration `0035_backuprun_retry_of_browseexportrun_retry_of_and_more` has the expected dependency and operations.

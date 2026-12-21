@@ -6,11 +6,11 @@
 
 ## Original intent
 
-Allow the optional scheduled local Mac agent to classify Ripiano documents beyond tags by filling sender and document type through MCP, while keeping document content local by default and preserving separate per-agent permissions and explicit write consent.
+Allow the optional scheduled local Mac agent to classify Kairos documents beyond tags by filling sender and document type through MCP, while keeping document content local by default and preserving separate per-agent permissions and explicit write consent.
 
 ## Desired outcome
 
-- A locally hosted Ollama model can choose only existing Ripiano tags, senders, and document types.
+- A locally hosted Ollama model can choose only existing Kairos tags, senders, and document types.
 - Search, OCR-text, tag-changing, and sender/type-filing remain separately granted MCP capabilities.
 - Tag writes and sender/type writes remain independently disabled until explicitly enabled.
 - Existing sender/type choices are not overwritten, including when another agent or the learned model fills a field after the worker reads it.
@@ -19,7 +19,7 @@ Allow the optional scheduled local Mac agent to classify Ripiano documents beyon
 
 ## User outcome review
 
-The scoped outcome is satisfied. The worker discovers its effective capabilities from the granted MCP tool list, requires search plus OCR text, and can operate with tag filing, sender/type filing, or both. `auto_apply` and `auto_apply_filing` default independently to false. A non-loopback model endpoint is rejected unless `RIPIANO_ALLOW_REMOTE_MODEL=1` is explicitly configured, so the default path does not send OCR text to a hosted provider.
+The scoped outcome is satisfied. The worker discovers its effective capabilities from the granted MCP tool list, requires search plus OCR text, and can operate with tag filing, sender/type filing, or both. `auto_apply` and `auto_apply_filing` default independently to false. A non-loopback model endpoint is rejected unless `KAIROS_ALLOW_REMOTE_MODEL=1` is explicitly configured, so the default path does not send OCR text to a hosted provider.
 
 Sender/type model output is constrained by an Ollama JSON schema to IDs from the account's existing choices, then revalidated for ID membership, numeric confidence, and an exact OCR-text evidence substring. Only decisions at or above 0.9 self-reported confidence are eligible. Already-filled fields are excluded from the prompt. Every worker write sends `only_if_empty=true`; the MCP server checks the field after locking the document row, preventing stale proposals from replacing intervening MODEL, LEARNED, MANUAL, or SOURCE values.
 
@@ -29,8 +29,8 @@ The documented 200-sender/type limit and 20,000-character MCP fetch / 12,000-cha
 
 ## Independent evidence
 
-- `RIPIANO_DEBUG=1 ./.venv/bin/pytest -q` in `services/api` — **197 passed, 9 skipped**.
-- `RIPIANO_DEBUG=1 ./.venv/bin/pytest archive/test_agents.py -q` — **5 passed**.
+- `KAIROS_DEBUG=1 ./.venv/bin/pytest -q` in `services/api` — **197 passed, 9 skipped**.
+- `KAIROS_DEBUG=1 ./.venv/bin/pytest archive/test_agents.py -q` — **5 passed**.
 - `uv run python -m unittest -q test_classify.py` after the concurrent-agent continuation follow-up — **8 passed**.
 - `git diff --check` — passed.
 - `python3 -m py_compile agents/local_classifier/classify.py agents/local_classifier/test_classify.py` — passed.

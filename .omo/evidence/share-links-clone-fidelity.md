@@ -51,7 +51,7 @@ bearer token appearing in committed artifacts.
 
 ## Design-system conclusion
 
-The share-link surface follows Ripiano's existing panel hierarchy: section
+The share-link surface follows Kairos's existing panel hierarchy: section
 divider, compact heading with Lucide icon, muted operational explanation,
 progressive disclosure, shared form controls, and a restrained danger action.
 It adapts without a special mobile fork because the shared grid and width

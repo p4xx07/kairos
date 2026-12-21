@@ -21,7 +21,7 @@ backoff, Escape in search, sidebar/phone-row CSS, results list, AgentPanel focus
 
 | Command | Result |
 | --- | --- |
-| `cd services/api && RIPIANO_DEBUG=1 .venv/bin/pytest -q` | 338 passed, 14 skipped (56 s) |
+| `cd services/api && KAIROS_DEBUG=1 .venv/bin/pytest -q` | 338 passed, 14 skipped (56 s) |
 | `cd apps/web && npx tsc --noEmit -p . && npm run build` | pass; PWA precache 8 entries (795 KiB) |
 | `git diff --stat -- services/api/archive/api_contract_v1.json` | unchanged; `test_api_contract.py` green (additive only: new route, `forget` query param, `by` field) |
 | Throw-away pytest probe (copied into `archive/`, run, deleted) | editor-recipient: dismiss 404, `/trash` 404, `bulk-trash` 404; signed-in `/api/documents/<id>` → `Cache-Control: private, no-store`; non-`/api/` path → no header; MCP names on SQLite: `città`/` Città ` resolve to tag "Città", `CITTÀ` and NFD `Città` → "Tag not found"; a tag whose name is a UUID string → "Tag not found" |

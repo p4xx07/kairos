@@ -1,4 +1,4 @@
-"""Fill a fresh Ripiano stack with the synthetic showcase documents through the public API."""
+"""Fill a fresh Kairos stack with the synthetic showcase documents through the public API."""
 import sys, time
 from pathlib import Path
 import httpx

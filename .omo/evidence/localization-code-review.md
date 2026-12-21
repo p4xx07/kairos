@@ -10,7 +10,7 @@ Uncommitted localization groundwork plus the sign-in flow, app shell/navigation,
 - Client/API contract and security-sensitive middleware behavior: `Accept-Language`, `Vary`, `Content-Language`, JSON-only mutation, streaming-response exclusion, and Django translation override.
 - Tests: `services/api/archive/test_api_language.py` and `apps/web/e2e/language.spec.ts`.
 - Review-run verification:
-  - `RIPIANO_DEBUG=1 ./.venv/bin/pytest archive/test_api_language.py -q` — **3 passed**.
+  - `KAIROS_DEBUG=1 ./.venv/bin/pytest archive/test_api_language.py -q` — **3 passed**.
   - `npm run build` in `apps/web` — **passed** (`tsc -b` and Vite/PWA build). Vite reports the existing/aggregate 530.56 kB minified main-chunk warning.
 - Executor evidence additionally reported a clean full API suite (188 passed, 7 skipped), Django checks, and desktop/mobile E2E. Those results are consistent with the inspected tests, but are not substituted for the independent commands above.
 

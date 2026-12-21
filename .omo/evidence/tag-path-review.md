@@ -13,7 +13,7 @@ Reviewed the API and web changes for creating a nested tag path in one operation
 
 ## Verification
 
-- API: `RIPIANO_DEBUG=1 .venv/bin/pytest -q` — 493 passed, 17 skipped.
+- API: `KAIROS_DEBUG=1 .venv/bin/pytest -q` — 493 passed, 17 skipped.
 - Focused API and contract tests — 29 passed.
 - Web: `npx tsc --noEmit -p . && npm run build` — passed; the existing large-chunk warning remains.
 - Browser: `e2e/tag-path.spec.ts` — passed on desktop and mobile using a disposable account against the local stack. It checks path creation, reuse, the advanced picker, and the compact form. The disposable account was deleted after the test.

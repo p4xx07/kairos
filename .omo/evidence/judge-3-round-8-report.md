@@ -49,7 +49,7 @@ Run as `cd apps/web && node <scratch>/bN.mjs` (the Playwright module was importe
 | 1. Parity rows have a working scenario or an accepted deviation | Partly. The rows I exercised (upload channels, OCR/damaged PDF, workflows, users/agents/tokens, share links and bundles with D9, localization, keyboard) match the running build. One wording mismatch is in L3. Rows not exercised this round: email, Sources, barcodes, versions, PDF editing. Not demonstrated in full. |
 | 2. Fresh install, upload/OCR/search, backup, clean-stack restore | Accepted from `restore-drill-round8.md` (same commit, credible checks, including revoked grants and locations). Upload/OCR/search re-confirmed live. |
 | 3. Installed iOS/Android PWA and native Android on real devices | Out of scope by owner decision (D7). |
-| 4. Security review (isolation, revocation, CSRF, upload validation, input boundaries, no default content transfer) | Demonstrated for everything listed above, with the open finding M1. No document content left the stack (no provider configured; Ripiano only serves MCP). |
+| 4. Security review (isolation, revocation, CSRF, upload validation, input boundaries, no default content transfer) | Demonstrated for everything listed above, with the open finding M1. No document content left the stack (no provider configured; Kairos only serves MCP). |
 | 5. Tests, builds, journeys, migrations, deploy checks on the candidate | Not run by me (I may not rebuild or restart). The restore drill ran migrations through 0060 on an empty database. |
 | DS923+ performance, ACLs, NAS restore; real Telegram and cloud accounts | Out of scope by owner decision (D7). |
 

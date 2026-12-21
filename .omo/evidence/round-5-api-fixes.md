@@ -31,14 +31,14 @@ None noticeable: one small table, one middleware doing a header check, no new de
 
 ## Verification (local, SQLite test settings)
 
-- `cd services/api && RIPIANO_DEBUG=1 .venv/bin/pytest -q` → 338 passed, 14 skipped (zbar / PostgreSQL-only, as before); new file `archive/test_round5_fixes.py` has 9 tests.
-- `RIPIANO_DEBUG=1 .venv/bin/python manage.py makemigrations --check --dry-run` → No changes detected.
+- `cd services/api && KAIROS_DEBUG=1 .venv/bin/pytest -q` → 338 passed, 14 skipped (zbar / PostgreSQL-only, as before); new file `archive/test_round5_fixes.py` has 9 tests.
+- `KAIROS_DEBUG=1 .venv/bin/python manage.py makemigrations --check --dry-run` → No changes detected.
 - `cd apps/web && npx tsc --noEmit -p . && npm run build` → OK.
 - Playwright: new `apps/web/e2e/judge-round5-api.spec.ts` (5 tests × desktop/mobile) written and listed with `npx playwright test --list`; **not run** (shared stack in use). Updated `round2-judge1.spec.ts` (dismiss is now "Reject suggestion …" and persisted server-side) and `round2-navigation.spec.ts` (focus after revoke goes to the "Revoked or expired" summary).
 
 ## Files
 
-- API: `archive/models.py`, `archive/migrations/0059_suggestion_dismissal.py`, `archive/views.py`, `archive/classification.py`, `archive/auto_filing.py`, `archive/history.py`, `archive/agent_views.py`, `archive/physical_views.py`, `archive/mcp_server.py`, `archive/people_views.py`, `archive/cache_headers.py` (new), `archive/messages_it.py`, `ripiano/urls.py`, `ripiano/settings.py`, `archive/test_round5_fixes.py` (new).
+- API: `archive/models.py`, `archive/migrations/0059_suggestion_dismissal.py`, `archive/views.py`, `archive/classification.py`, `archive/auto_filing.py`, `archive/history.py`, `archive/agent_views.py`, `archive/physical_views.py`, `archive/mcp_server.py`, `archive/people_views.py`, `archive/cache_headers.py` (new), `archive/messages_it.py`, `kairos/urls.py`, `kairos/settings.py`, `archive/test_round5_fixes.py` (new).
 - Web: `DocumentPanel.tsx`, `AgentPanel.tsx`, `InboxPanel.tsx`, `DocumentHistory.tsx`, `PasswordPanel.tsx`, `PeoplePanel.tsx` and their locale files; `style.css` (one appended commented block at the end).
 - E2E: `judge-round5-api.spec.ts` (new), `round2-judge1.spec.ts`, `round2-navigation.spec.ts`.
 - Docs: `docs/USER_GUIDE.md`, `docs/AGENT_ACCESS.md`.

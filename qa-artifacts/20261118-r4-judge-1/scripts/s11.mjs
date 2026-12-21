@@ -7,7 +7,7 @@ const d = page.getByRole("dialog").first();
 const ps = d.getByText("Print sticker").first();
 console.log("print el:", await ps.evaluate(e => { const a=e.closest("a,button"); return a ? a.outerHTML.slice(0,300) : e.outerHTML.slice(0,300); }));
 const href = await ps.evaluate(e => e.closest("a")?.href);
-if (href) { const p2 = await ctx.newPage(); await p2.goto(href); await p2.waitForTimeout(1500); await p2.screenshot({path:"/Users/debotta/dbrepos/ripiano/qa-artifacts/20261118-r4-judge-1/18-print-label.png"}); console.log("LABEL:", (await p2.locator("body").innerText()).slice(0,300).replace(/\n+/g," | ")); await p2.close(); }
+if (href) { const p2 = await ctx.newPage(); await p2.goto(href); await p2.waitForTimeout(1500); await p2.screenshot({path:"qa-artifacts/20261118-r4-judge-1/18-print-label.png"}); console.log("LABEL:", (await p2.locator("body").innerText()).slice(0,300).replace(/\n+/g," | ")); await p2.close(); }
 const mv = d.locator("select").filter({ has: page.locator("option[value='']", {hasText:/^No location$/}) }).first();
 console.log("move selects:", await d.locator("select").count());
 const sels = d.locator("select"); const n = await sels.count(); let target;

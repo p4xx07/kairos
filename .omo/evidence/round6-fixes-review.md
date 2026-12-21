@@ -17,8 +17,8 @@ The findings are one medium gateway regression, two medium client problems with 
 
 ### M1 — Italian PWA manifests are behind Authelia on the Pi gateway
 - **Where:** `deploy/gateway/traefik/dynamic/routes.yml:40` (not changed), together with `apps/web/src/i18n.ts:43-49` and `apps/web/src/theme.ts:24-26`.
-- **Problem:** The `ripiano-direct-public` router lets only `/manifest.webmanifest`, `/manifest-dark.webmanifest` and `/manifest-amoled.webmanifest` bypass forward-auth. The comment there says browsers fetch manifests without cookies. The new `/manifest-it.webmanifest`, `/manifest-dark-it.webmanifest` and `/manifest-amoled-it.webmanifest` go through the `ripiano` router with the `authelia` middleware.
-- **Failure scenario:** An Italian user opens Ripiano through the gateway. `<link rel="manifest">` now points at `-it.webmanifest`. The browser's credential-less fetch is redirected to the Authelia login page (HTML). The manifest fails to parse, so "Install app" or "Add to Home screen" stops working, or installs without a name or icons. English users are unaffected. This is the same problem the route comment was written to prevent.
+- **Problem:** The `kairos-direct-public` router lets only `/manifest.webmanifest`, `/manifest-dark.webmanifest` and `/manifest-amoled.webmanifest` bypass forward-auth. The comment there says browsers fetch manifests without cookies. The new `/manifest-it.webmanifest`, `/manifest-dark-it.webmanifest` and `/manifest-amoled-it.webmanifest` go through the `kairos` router with the `authelia` middleware.
+- **Failure scenario:** An Italian user opens Kairos through the gateway. `<link rel="manifest">` now points at `-it.webmanifest`. The browser's credential-less fetch is redirected to the Authelia login page (HTML). The manifest fails to parse, so "Install app" or "Add to Home screen" stops working, or installs without a name or icons. English users are unaffected. This is the same problem the route comment was written to prevent.
 - **Fix:** Add the three `-it` paths to the router. A simpler option is a single `PathRegexp(`^/manifest(-[a-z]+)*\.webmanifest$`)`.
 
 ### M2 — Accepting a suggestion can trigger workflows, and the panel then nags falsely and Save reverts the workflow's changes
@@ -73,8 +73,8 @@ The findings are one medium gateway regression, two medium client problems with 
 - **Fix:** Send only fields that differ from `current`, the way `save` already does for sender, type, storage path and ASN. Or poll once more after READY.
 
 ### L6 — CSRF failure view also answers non-API pages in JSON
-- **Where:** `services/api/ripiano/settings.py:97-98`, `services/api/archive/security_views.py:17-19`.
-- **Problem:** `CSRF_FAILURE_VIEW` is global. `/admin/` is mounted (`ripiano/urls.py:145`), so an admin form post with an expired token now gets a raw `{"error": …}` JSON body instead of Django's page. This is cosmetic.
+- **Where:** `services/api/kairos/settings.py:97-98`, `services/api/archive/security_views.py:17-19`.
+- **Problem:** `CSRF_FAILURE_VIEW` is global. `/admin/` is mounted (`kairos/urls.py:145`), so an admin form post with an expired token now gets a raw `{"error": …}` JSON body instead of Django's page. This is cosmetic.
 - **Fix:** If the path does not start with `/api/`, fall back to `django.views.csrf.csrf_failure`.
 
 ## Checked and fine

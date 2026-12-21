@@ -12,10 +12,10 @@ Scope: the first checkpoint from the owner's hands-on testing. The personal dash
 
 ## Verification
 
-- API full suite: `RIPIANO_DEBUG=1 .venv/bin/pytest -q` — 460 passed, 17 skipped (zbar-dependent cases skipped locally).
+- API full suite: `KAIROS_DEBUG=1 .venv/bin/pytest -q` — 460 passed, 17 skipped (zbar-dependent cases skipped locally).
 - Focused API/contract/language suite: 40 passed.
 - `makemigrations --check --dry-run` — no changes.
 - Web typecheck and production build — passed; Vite reported its existing large chunk warning.
-- Isolated Chrome desktop/mobile (`ripiano-r14-j2`, synthetic data): dashboard/create/unpin/repin/start-page, People form CSS, document original and ZIP downloads, and document email to GreenMail — 8 passed, 0 failed.
+- Isolated Chrome desktop/mobile (`kairos-r14-j2`, synthetic data): dashboard/create/unpin/repin/start-page, People form CSS, document original and ZIP downloads, and document email to GreenMail — 8 passed, 0 failed.
 
 Remaining design work: the owner requested additional widget types, ordering and hiding, a simpler document screen, workflow layout, paper code unification and detected future dates. None of these are claimed by this checkpoint. No new judge score was assigned, per the owner's decision.

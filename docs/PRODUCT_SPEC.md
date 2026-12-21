@@ -1,4 +1,4 @@
-# Ripiano product specification
+# Kairos product specification
 
 Status: implementation baseline, 2026-11-04. Reference: Paperless-ngx v3.4.2.
 
@@ -16,14 +16,14 @@ A document should normally be filed as soon as it is captured or imported. The I
 
 ## Navigation and interaction
 
-Primary destinations: **Inbox**, **Library**, **Places**, and **Settings**. **Add document** is always prominent. Desktop navigation may expose additional administration shortcuts; mobile keeps the daily actions in a bottom bar. Use Condivisa's clear primary action, readable cards, responsive layouts, and light/dark support, with Ripiano's own deep-green, warm-paper, graphite, and amber visual identity.
+Primary destinations: **Inbox**, **Library**, **Places**, and **Settings**. **Add document** is always prominent. Desktop navigation may expose additional administration shortcuts; mobile keeps the daily actions in a bottom bar. Use Condivisa's clear primary action, readable cards, responsive layouts, and light/dark support, with Kairos's own deep-green, warm-paper, graphite, and amber visual identity.
 
 Common operations must have direct, understandable controls. Advanced search, workflow editing, permissions, versions, and PDF tools remain reachable in context. The app must not require users to create special Inbox/TODO tags or saved views to make the basic workflow function.
 
 ### Capture and filing
 
 1. User taps Add and chooses camera, Photos/Gallery, Files, share sheet, drag-and-drop, email, scanner folder, or API; an optional Telegram bot accepts forwarded files in a private chat.
-2. Ripiano immediately saves an immutable original and creates a durable processing job. The UI shows upload and processing state, errors, and retry options. No metadata is required before saving.
+2. Kairos immediately saves an immutable original and creates a durable processing job. The UI shows upload and processing state, errors, and retry options. No metadata is required before saving.
 3. Text is extracted or OCR'd; an archive PDF/A and preview are generated where supported. Rules and local classification propose a title, issued date, correspondent, type, tags, and storage path. Each proposal records its source and evidence.
 4. High-confidence, calibrated decisions are applied automatically. Uncertain, conflicting, duplicate, or failed items appear in Inbox with one-screen correction. Users can defer a decision without losing the document.
 5. If the user keeps paper, they choose **Keep physical copy** during capture or later, assign a location and sticker, and confirm placement. Digital-only items do not require a physical step.
@@ -54,13 +54,13 @@ The Android client must support multi-page capture, crop, rotation, page order, 
 
 ## Agent experience
 
-**Connect agent** creates a separate named grant for each client, such as `Local filing worker`, `Codex on desktop`, or another MCP-capable agent. The user authenticates to Ripiano and approves the grant; the agent does not receive the user's password. A single user may have multiple agents with different permissions, document scopes, expiry, and revocation. Activity displays the agent identity and action.
+**Connect agent** creates a separate named grant for each client, such as `Local filing worker`, `Codex on desktop`, or another MCP-capable agent. The user authenticates to Kairos and approves the grant; the agent does not receive the user's password. A single user may have multiple agents with different permissions, document scopes, expiry, and revocation. Activity displays the agent identity and action.
 
 Agent access is optional and cannot be required for daily capture, search, or routine filing. A scheduled personal-computer worker may classify pending documents through MCP; the archive queue remains durable while it is offline. A work-managed computer cannot be assumed private from its employer even if the model and network connection are local.
 
 ## Backup and recovery
 
-Ripiano schedules complete, restorable backups to a Portainer-mounted backup volume: database, original and derived documents, physical locations, grants/configuration needed for restore, and a versioned manifest with checksums. Write to staging, verify, then mark a snapshot complete. Show last success/failure, retention, space use, and restore instructions. Test restoring to a clean stack. The user configures Synology Hyper Backup and Backblaze B2 outside Ripiano.
+Kairos schedules complete, restorable backups to a Portainer-mounted backup volume: database, original and derived documents, physical locations, grants/configuration needed for restore, and a versioned manifest with checksums. Write to staging, verify, then mark a snapshot complete. Show last success/failure, retention, space use, and restore instructions. Test restoring to a clean stack. The user configures Synology Hyper Backup and Backblaze B2 outside Kairos.
 
 ## Release acceptance
 

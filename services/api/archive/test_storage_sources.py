@@ -95,13 +95,13 @@ def test_filters_and_preview_change_nothing(owner):
     bucket = FakeBucket({"inbox/fattura-01.pdf": PDF, "inbox/fattura-02.jpg": b"\xff\xd8", "inbox/receipt.pdf": PDF,
                          "inbox/drafts/fattura-03.pdf": PDF, "inbox/huge-fattura.pdf": PDF * 400})
     source = make_source(owner, include_patterns="fattura*, huge*", exclude_patterns="drafts/*", file_types=["pdf"], max_size_mb=1)
-    with override_settings(RIPIANO_MAX_UPLOAD_BYTES=50_000):
+    with override_settings(KAIROS_MAX_UPLOAD_BYTES=50_000):
         result = preview(source, backend(source, bucket))
     assert [item["path"] for item in result["matching"]] == ["fattura-01.pdf"]
     assert result["skipped"] == {"file type not selected": 1, "name does not match": 1, "excluded by a pattern": 1, "too large": 1}
     assert len(bucket.objects) == 5 and Document.objects.count() == 0
     source.modified_after = date.today() + timedelta(days=1)
-    with override_settings(RIPIANO_MAX_UPLOAD_BYTES=50_000):
+    with override_settings(KAIROS_MAX_UPLOAD_BYTES=50_000):
         assert preview(source, backend(source, bucket))["skipped"].get("older than the date filter") == 1
 
 

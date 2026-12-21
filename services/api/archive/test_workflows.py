@@ -83,7 +83,7 @@ def test_processing_runs_added_workflows_only_the_first_time(owner, tmp_path):
         from pathlib import Path
         Path(args[-1]).write_bytes(Path(args[-2]).read_bytes())
 
-    with override_settings(MEDIA_ROOT=tmp_path, RIPIANO_BARCODES=False), patch("archive.ingestion.process_document.delay"), patch("archive.tasks.subprocess.run", side_effect=fake_ocr), patch("archive.auto_filing.apply_learned_filing") as learned:
+    with override_settings(MEDIA_ROOT=tmp_path, KAIROS_BARCODES=False), patch("archive.ingestion.process_document.delay"), patch("archive.tasks.subprocess.run", side_effect=fake_ocr), patch("archive.auto_filing.apply_learned_filing") as learned:
         created = ingest_document(owner, SimpleUploadedFile("a.pdf", data.getvalue()))
         process_document(str(created.id))
         learned.assert_called_once_with(created.id)
@@ -121,7 +121,7 @@ def test_updated_workflows_run_after_an_edit_and_scheduled_ones_once_after_the_d
 
 
 @pytest.mark.django_db
-@override_settings(EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend", EMAIL_HOST="smtp.example.test", PUBLIC_ORIGIN="https://ripiano.test")
+@override_settings(EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend", EMAIL_HOST="smtp.example.test", PUBLIC_ORIGIN="https://kairos.test")
 def test_webhooks_and_emails_carry_metadata_only_and_record_failures(owner, django_capture_on_commit_callbacks):
     flow = Workflow.objects.create(owner=owner, name="Notify", trigger=Workflow.Trigger.ADDED, webhook_url="https://hooks.example.test/in",
                                    email_to="me@example.test, partner@example.test")
@@ -144,7 +144,7 @@ def test_webhooks_and_emails_carry_metadata_only_and_record_failures(owner, djan
         send_notifications(run)
     run.refresh_from_db()
     assert run.status == "applied" and "webhook delivered" in run.detail and "email sent to 2 recipients" in run.detail
-    assert sent[0]["document"]["url"] == f"https://ripiano.test/?document={target.id}" and sent[0]["event"] == "document.added"
+    assert sent[0]["document"]["url"] == f"https://kairos.test/?document={target.id}" and sent[0]["event"] == "document.added"
     assert "SECRET" not in str(sent) and "SECRET" not in outbox.outbox[0].body
 
     with patch("archive.workflows.check_webhook_host"), patch("httpx.Client", side_effect=UnicodeEncodeError("idna", "x", 0, 1, "label too long")), override_settings(EMAIL_HOST=""):
@@ -186,7 +186,7 @@ def test_webhooks_to_private_addresses_are_refused_unless_allowed():
     with patch("socket.getaddrinfo", return_value=[(2, 1, 6, "", ("10.0.0.5", 0))]):
         with pytest.raises(WebhookError, match="private network"):
             check_webhook_host("https://homeassistant.local/hook")
-        with override_settings(RIPIANO_WEBHOOK_ALLOW_PRIVATE=True):
+        with override_settings(KAIROS_WEBHOOK_ALLOW_PRIVATE=True):
             check_webhook_host("https://homeassistant.local/hook")
     for address in ("127.0.0.1", "169.254.169.254", "::1", "::ffff:10.0.0.1", "64:ff9b::7f00:1"):
         with patch("socket.getaddrinfo", return_value=[(2, 1, 6, "", (address, 0))]), pytest.raises(WebhookError):
@@ -248,7 +248,7 @@ def test_locked_pdf_is_unlocked_by_a_matching_workflow_and_the_original_is_kept(
     flow.save()
     assert "s3cret" not in flow.pdf_passwords  # stored encrypted
     data, seen = _locked_pdf("s3cret"), []
-    with override_settings(MEDIA_ROOT=tmp_path, RIPIANO_BARCODES=False), patch("archive.ingestion.process_document.delay"), \
+    with override_settings(MEDIA_ROOT=tmp_path, KAIROS_BARCODES=False), patch("archive.ingestion.process_document.delay"), \
             patch("archive.tasks.subprocess.run", side_effect=_fake_ocr(seen)), patch("archive.auto_filing.apply_learned_filing"):
         created = ingest_document(owner, SimpleUploadedFile("payslip.pdf", data))
         process_document(str(created.id))
@@ -273,7 +273,7 @@ def test_locked_pdf_without_a_password_fails_with_a_clear_retryable_message(owne
     set_pdf_passwords(theirs, ["s3cret"])
     theirs.save()
     seen = []
-    with override_settings(MEDIA_ROOT=tmp_path, RIPIANO_BARCODES=False), patch("archive.ingestion.process_document.delay"), \
+    with override_settings(MEDIA_ROOT=tmp_path, KAIROS_BARCODES=False), patch("archive.ingestion.process_document.delay"), \
             patch("archive.tasks.subprocess.run", side_effect=_fake_ocr(seen)):
         created = ingest_document(owner, SimpleUploadedFile("locked.pdf", _locked_pdf("s3cret")))
         process_document(str(created.id))
@@ -331,7 +331,7 @@ def test_sender_and_type_conditions_select_documents(owner, django_capture_on_co
 
 @pytest.mark.django_db
 @override_settings(EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend", EMAIL_HOST="smtp.example.test",
-                   PUBLIC_ORIGIN="https://ripiano.test", RIPIANO_EMAIL_ATTACH_MAX_BYTES=1024)
+                   PUBLIC_ORIGIN="https://kairos.test", KAIROS_EMAIL_ATTACH_MAX_BYTES=1024)
 def test_email_action_attaches_the_original_only_when_asked_and_small_enough(owner, tmp_path, django_capture_on_commit_callbacks):
     path = tmp_path / "originals" / "aa"
     path.mkdir(parents=True)

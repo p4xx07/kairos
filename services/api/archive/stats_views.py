@@ -18,6 +18,13 @@ def overview(request):
         return JsonResponse({"error": "Sign in required"}, status=401)
     owner = request.user
     documents = Document.objects.filter(owner=owner, trashed_at__isnull=True, is_split_source=False)
+    if "collection" in request.GET:
+        from .collections_local import dashboard
+        try:
+            offset = max(0, int(request.GET.get("offset", "0")))
+        except ValueError:
+            offset = 0
+        return JsonResponse(dashboard(documents, request.GET["collection"], offset))
     totals = documents.aggregate(
         total=Count("id"),
         ready=Count("id", filter=Q(status=Document.Status.READY)),
@@ -25,7 +32,7 @@ def overview(request):
         failed=Count("id", filter=Q(status=Document.Status.FAILED)),
         needs_action=Count("id", filter=Q(action_status=Document.ActionStatus.OPEN)),
         overdue=Count("id", filter=Q(action_status=Document.ActionStatus.OPEN, action_due_date__lt=timezone.localdate())),
-        duplicates=Count("id", filter=Q(duplicate_of__isnull=False, duplicate_reviewed_at__isnull=True)),
+        duplicates=Count("id", filter=Q(duplicate_of__isnull=False, duplicate_of__trashed_at__isnull=True, duplicate_reviewed_at__isnull=True)),
         # Processed with a caveat to check, such as a damaged PDF whose readable pages were kept.
         warnings=Count("id", filter=Q(status=Document.Status.READY) & ~Q(processing_warning="") & Q(processing_warning_reviewed_at__isnull=True)),
         bytes=Sum("original_size"),
@@ -67,6 +74,7 @@ def overview(request):
     totals["pending"], totals["processing"] = processing["pending"], processing["processing"]
     return JsonResponse({
         "documents": {key: value or 0 for key, value in totals.items()},
+        "recent": list(documents.order_by("-created_at", "-id").values("id", "title", "created_at")[:5]),
         "monthly": monthly, "by_type": by_type, "by_source": by_source, "top_tags": top_tags,
         "health": {
             "backup": {"status": last_backup.status, "at": (last_backup.completed_at or last_backup.created_at).isoformat()} if last_backup else None,

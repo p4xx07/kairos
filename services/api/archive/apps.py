@@ -11,7 +11,7 @@ class ArchiveConfig(AppConfig):
 
         from .api_tokens import revoke_tokens_on_password_change
 
-        pre_save.connect(revoke_tokens_on_password_change, sender=get_user_model(), dispatch_uid="ripiano-revoke-tokens")
+        pre_save.connect(revoke_tokens_on_password_change, sender=get_user_model(), dispatch_uid="kairos-revoke-tokens")
 
         from django.db.models.signals import post_delete
 
@@ -21,4 +21,4 @@ class ArchiveConfig(AppConfig):
             forget(KIND_OF[sender], instance.pk)
 
         for model in KIND_OF:
-            post_delete.connect(remove_grants, sender=model, dispatch_uid=f"ripiano-object-access-{model.__name__}")
+            post_delete.connect(remove_grants, sender=model, dispatch_uid=f"kairos-object-access-{model.__name__}")

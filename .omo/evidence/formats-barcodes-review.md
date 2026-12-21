@@ -10,7 +10,7 @@ An independent read-only reviewer covered code, security, and UX, and returned *
 | MEDIUM | A concurrent ASN change returned 500. | The ASN is written in its own savepoint, and `IntegrityError` maps to 409. |
 | MEDIUM | A split failure could fail processing and leave orphan originals. | Splitting is all-or-nothing under a row lock. On failure, written part files are removed and a note is added, and the scan continues unsplit. Tested by failing on the third part. |
 | LOW | No page-size limit before rasterizing. | Pages above about 40 Mpx at the scan DPI skip barcode scanning. Ghostscript keeps `-dSAFER`. |
-| LOW | Separators after the page cap were ignored, yet the scan was still split. | Scans longer than `RIPIANO_BARCODE_MAX_PAGES` are never split; a note explains why. |
+| LOW | Separators after the page cap were ignored, yet the scan was still split. | Scans longer than `KAIROS_BARCODE_MAX_PAGES` are never split; a note explains why. |
 | LOW | HTML mail without `</head>` lost its text. | `head` is no longer skipped (`title`, `style`, and `script` still are). Tested. |
 | LOW | ODF script and encryption checks were weak. | `Scripts/` and manifest `encryption-data` are refused, and the wording says "password-protected". Legacy OLE VBA is not inspected; LibreOffice runs without macro execution on an internal network. Accepted. |
 | LOW | An invalid ASN input cleared the ASN, and the split link looked like a duplicate warning. | Text input with client validation and an error message. The split link has its own icon and style. |

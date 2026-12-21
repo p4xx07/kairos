@@ -33,7 +33,7 @@ def new_secret():
     return base64.b32encode(secrets.token_bytes(20)).decode().rstrip("=")
 
 
-def provisioning_uri(secret, username, issuer="Ripiano"):
+def provisioning_uri(secret, username, issuer="Kairos"):
     return f"otpauth://totp/{quote(issuer)}:{quote(username)}?secret={secret}&issuer={quote(issuer)}&digits={DIGITS}&period={STEP_SECONDS}"
 
 
@@ -49,11 +49,11 @@ def matching_step(secret, code, now=None, last_step=0):
     return None
 
 
-SESSION_FLAG = "ripiano_signed_in"
+SESSION_FLAG = "ripiano_signed_in"  # legacy name: keeps current admin sessions signed in
 
 
 def admin_has_permission(request):
-    """Admin access only for active staff whose session came through Ripiano's own sign-in."""
+    """Admin access only for active staff whose session came through Kairos's own sign-in."""
     user = request.user
     return bool(user.is_active and user.is_staff and request.session.get(SESSION_FLAG))
 

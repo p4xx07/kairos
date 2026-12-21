@@ -1,6 +1,6 @@
-"""File the fictional demo documents into an empty Ripiano account through the public API.
+"""File the fictional demo documents into an empty Kairos account through the public API.
 
-Usage: uv run --with httpx python fill.py ORIGIN USERNAME DOCS_FOLDER   (password in RIPIANO_DEMO_PASSWORD)
+Usage: uv run --with httpx python fill.py ORIGIN USERNAME DOCS_FOLDER   (password in KAIROS_DEMO_PASSWORD)
 """
 import os
 import sys
@@ -13,7 +13,7 @@ origin, username, folder = sys.argv[1:4]
 client = httpx.Client(base_url=origin, timeout=60)
 client.get("/api/session")
 h = lambda: {"X-CSRFToken": client.cookies.get("csrftoken", ""), "Referer": origin + "/"}
-response = client.post("/api/session", json={"username": username, "password": os.environ["RIPIANO_DEMO_PASSWORD"]}, headers=h())
+response = client.post("/api/session", json={"username": username, "password": os.environ["KAIROS_DEMO_PASSWORD"]}, headers=h())
 assert response.status_code == 200, response.text
 
 

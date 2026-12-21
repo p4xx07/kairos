@@ -2,13 +2,13 @@ import { expect, test } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 
-const username = process.env.RIPIANO_E2E_USERNAME;
-const password = process.env.RIPIANO_E2E_PASSWORD;
+const username = process.env.KAIROS_E2E_USERNAME;
+const password = process.env.KAIROS_E2E_PASSWORD;
 const fixture = readFileSync(path.resolve(process.cwd(), "e2e/fixtures/three-pages.pdf"));
 const replacement = readFileSync(path.resolve(process.cwd(), "e2e/fixtures/judge.png"));
 
 test("an archived document can become another document's new version", async ({ page }, testInfo) => {
-  test.skip(!username || !password, "Set RIPIANO_E2E_USERNAME and RIPIANO_E2E_PASSWORD");
+  test.skip(!username || !password, "Set KAIROS_E2E_USERNAME and KAIROS_E2E_PASSWORD");
   test.setTimeout(240000);
   await page.goto("/");
   await page.getByLabel("Username").fill(username!);
@@ -71,7 +71,7 @@ test("an archived document can become another document's new version", async ({ 
 });
 
 test("page edits become a new version and the previous file stays available", async ({ page }, testInfo) => {
-  test.skip(!username || !password, "Set RIPIANO_E2E_USERNAME and RIPIANO_E2E_PASSWORD");
+  test.skip(!username || !password, "Set KAIROS_E2E_USERNAME and KAIROS_E2E_PASSWORD");
   test.setTimeout(240000);
   await page.goto("/");
   await page.getByLabel("Username").fill(username!);

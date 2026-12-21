@@ -6,8 +6,8 @@ import { deflateSync } from "node:zlib";
 // async actions (J2 M1, J1 L4, J2 L4), distinct control names (J2 M2), sticker creation is announced
 // (J2 L1), the `g p` shortcut (J1 L4) and Italian install metadata and search help (J2 L2/L3).
 // Every test works on its own new document and location; nothing shared is changed.
-const username = process.env.RIPIANO_E2E_USERNAME;
-const password = process.env.RIPIANO_E2E_PASSWORD;
+const username = process.env.KAIROS_E2E_USERNAME;
+const password = process.env.KAIROS_E2E_PASSWORD;
 
 test.use({ serviceWorkers: "block" });
 
@@ -81,7 +81,7 @@ async function openDocument(page: Page, id: string) {
 const activeTag = (page: Page) => page.evaluate(() => document.activeElement?.tagName ?? "");
 
 test("Move without changing the list keeps the copy's location, and a real move keeps focus", async ({ page }, testInfo) => {
-  test.skip(!username || !password, "Set RIPIANO_E2E_USERNAME and RIPIANO_E2E_PASSWORD");
+  test.skip(!username || !password, "Set KAIROS_E2E_USERNAME and KAIROS_E2E_PASSWORD");
   await signIn(page);
   const name = `r6-move-${Date.now()}-${testInfo.project.name}`;
   const id = await uploadReady(page, name);
@@ -117,7 +117,7 @@ test("Move without changing the list keeps the copy's location, and a real move 
 });
 
 test("creating a sticker is announced", async ({ page }, testInfo) => {
-  test.skip(!username || !password, "Set RIPIANO_E2E_USERNAME and RIPIANO_E2E_PASSWORD");
+  test.skip(!username || !password, "Set KAIROS_E2E_USERNAME and KAIROS_E2E_PASSWORD");
   await signIn(page);
   const name = `r6-sticker-${Date.now()}-${testInfo.project.name}`;
   const id = await uploadReady(page, name);
@@ -131,7 +131,7 @@ test("creating a sticker is announced", async ({ page }, testInfo) => {
 });
 
 test("closing with unsaved edits asks first; Save is confirmed on screen", async ({ page }, testInfo) => {
-  test.skip(!username || !password, "Set RIPIANO_E2E_USERNAME and RIPIANO_E2E_PASSWORD");
+  test.skip(!username || !password, "Set KAIROS_E2E_USERNAME and KAIROS_E2E_PASSWORD");
   await signIn(page);
   const name = `r6-unsaved-${Date.now()}-${testInfo.project.name}`;
   const id = await uploadReady(page, name);
@@ -174,7 +174,7 @@ test("closing with unsaved edits asks first; Save is confirmed on screen", async
 });
 
 test("document dialog controls are at least 44px tall on touch screens", async ({ page }, testInfo) => {
-  test.skip(!username || !password, "Set RIPIANO_E2E_USERNAME and RIPIANO_E2E_PASSWORD");
+  test.skip(!username || !password, "Set KAIROS_E2E_USERNAME and KAIROS_E2E_PASSWORD");
   test.skip(testInfo.project.name !== "mobile", "Touch-target sizes apply to coarse pointers");
   await signIn(page);
   const name = `r6-touch-${Date.now()}-${testInfo.project.name}`;
@@ -194,7 +194,7 @@ test("document dialog controls are at least 44px tall on touch screens", async (
 });
 
 test("focus stays put after OCR, notes, clear search and a failed sign-in", async ({ page }, testInfo) => {
-  test.skip(!username || !password, "Set RIPIANO_E2E_USERNAME and RIPIANO_E2E_PASSWORD");
+  test.skip(!username || !password, "Set KAIROS_E2E_USERNAME and KAIROS_E2E_PASSWORD");
   // A failed sign-in (an account that does not exist, so no real account is rate-limited) keeps focus on the
   // button and marks both fields invalid (J2 L4).
   await page.goto("/");
@@ -237,7 +237,7 @@ test("focus stays put after OCR, notes, clear search and a failed sign-in", asyn
 });
 
 test("paper archive controls name their location, and g then p opens it", async ({ page }, testInfo) => {
-  test.skip(!username || !password, "Set RIPIANO_E2E_USERNAME and RIPIANO_E2E_PASSWORD");
+  test.skip(!username || !password, "Set KAIROS_E2E_USERNAME and KAIROS_E2E_PASSWORD");
   await signIn(page);
   const name = `r6-labels-${Date.now()}-${testInfo.project.name}`;
   await createLocation(page, `${name}-shelf`);
@@ -257,9 +257,9 @@ test("paper archive controls name their location, and g then p opens it", async 
 });
 
 test("Italian: install metadata and search help are in Italian", async ({ page }, testInfo) => {
-  test.skip(!username || !password, "Set RIPIANO_E2E_USERNAME and RIPIANO_E2E_PASSWORD");
+  test.skip(!username || !password, "Set KAIROS_E2E_USERNAME and KAIROS_E2E_PASSWORD");
   await signIn(page);
-  await page.evaluate(() => localStorage.setItem("ripiano.language", "it"));
+  await page.evaluate(() => localStorage.setItem("kairos.language", "it"));
   try {
     await page.reload();
     await expect(page.locator("html")).toHaveAttribute("lang", "it");
@@ -274,16 +274,16 @@ test("Italian: install metadata and search help are in Italian", async ({ page }
     await expect(help).toContainText("is:untagged (senza etichette)");
     await expect(help).toContainText("is:tagged (con almeno un'etichetta)");
     // Switching back to English swaps the manifest too.
-    await page.evaluate(() => localStorage.setItem("ripiano.language", "en"));
+    await page.evaluate(() => localStorage.setItem("kairos.language", "en"));
     await page.reload();
     await expect(page.locator('link[rel="manifest"]')).toHaveAttribute("href", /(?<!-it)\.webmanifest$/);
   } finally {
-    await page.evaluate(() => localStorage.removeItem("ripiano.language"));
+    await page.evaluate(() => localStorage.removeItem("kairos.language"));
   }
 });
 
 test("agent activity names the document and labels refusals", async ({ page }) => {
-  test.skip(!username || !password, "Set RIPIANO_E2E_USERNAME and RIPIANO_E2E_PASSWORD");
+  test.skip(!username || !password, "Set KAIROS_E2E_USERNAME and KAIROS_E2E_PASSWORD");
   await signIn(page);
   // The rows are answered here, so the check does not depend on this account's real agent history.
   await page.route("**/api/agents/events", (route) => route.fulfill({ json: { events: [
@@ -299,7 +299,7 @@ test("agent activity names the document and labels refusals", async ({ page }) =
 });
 
 test("Back with unsaved edits returns to the document and asks first", async ({ page }, testInfo) => {
-  test.skip(!username || !password, "Set RIPIANO_E2E_USERNAME and RIPIANO_E2E_PASSWORD");
+  test.skip(!username || !password, "Set KAIROS_E2E_USERNAME and KAIROS_E2E_PASSWORD");
   await signIn(page);
   const name = `r6-back-${Date.now()}-${testInfo.project.name}`;
   const id = await uploadReady(page, name);

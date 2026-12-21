@@ -33,7 +33,7 @@ Also used: `git show HEAD:<path>` for code references; a scripted coverage check
 
 `judge.png`, `three-pages.pdf`, `office-letter.docx`, `email-notice.eml`, `outlook-notice.msg`, `office-sheet.xlsx`, `office-open.odt` (offline queue), plus a synthetic invalid `*-bad.pdf` (24 bytes of text) for the mixed-validity check. My documents use the prefixes `j2r4-1795019936022-` and `j2off-mwmcr1l3`; I created the location `Cassetto R4J2`, sticker `R-MN7UXQ54`, and agents `R4J2 cloud mwmcq7xf` (active) and `R4J2 locale mwmcq7xf` (revoked).
 
-Artifacts: `/Users/debotta/dbrepos/ripiano/qa-artifacts/20261118-r4-judge-2/` (30 PNGs; the agent-token field is masked).
+Artifacts: `qa-artifacts/20261118-r4-judge-2/` (30 PNGs; the agent-token field is masked).
 
 ## Scores
 
@@ -83,7 +83,7 @@ Repro: upload a file named `x.pdf` that is not a valid PDF (mixed with a valid O
 Evidence: s12 output.
 
 **M4 — Reloading while offline loses the useful offline view.**
-Repro: with uploads queued and the connection off, reload the PWA. Instead of the cached Library and the "2 file in attesa" banner seen before the reload, the screen shows only "Impossibile raggiungere Ripiano. Controlla la connessione e riprova." + **Riprova**. The queued files did survive and were sent after reconnecting, so no data was lost; the user just cannot see that they are pending.
+Repro: with uploads queued and the connection off, reload the PWA. Instead of the cached Library and the "2 file in attesa" banner seen before the reload, the screen shows only "Impossibile raggiungere Kairos. Controlla la connessione e riprova." + **Riprova**. The queued files did survive and were sent after reconnecting, so no data was lost; the user just cannot see that they are pending.
 Evidence: `21-mobile-it-offline-queue.png`, `22-mobile-it-after-reconnect.png`, s12.
 
 ### Low

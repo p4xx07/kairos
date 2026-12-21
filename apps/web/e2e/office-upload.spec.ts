@@ -2,12 +2,12 @@ import { expect, test } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 
-const username = process.env.RIPIANO_E2E_USERNAME;
-const password = process.env.RIPIANO_E2E_PASSWORD;
+const username = process.env.KAIROS_E2E_USERNAME;
+const password = process.env.KAIROS_E2E_PASSWORD;
 const fixture = path.resolve(process.cwd(), "e2e/fixtures/office-letter.docx");
 
 test("a Word document becomes searchable while its original stays intact", async ({ page }, testInfo) => {
-  test.skip(!username || !password, "Set RIPIANO_E2E_USERNAME and RIPIANO_E2E_PASSWORD");
+  test.skip(!username || !password, "Set KAIROS_E2E_USERNAME and KAIROS_E2E_PASSWORD");
   await page.goto("/");
   await page.getByLabel("Username").fill(username!);
   await page.getByLabel("Password").fill(password!);
@@ -38,7 +38,7 @@ test("a Word document becomes searchable while its original stays intact", async
     (await response.json()).documents.some((document: { id: string }) => document.id === id),
     { timeout: 15000 },
   );
-  await page.getByRole("textbox", { name: "Search documents" }).fill("text:Ripiano");
+  await page.getByRole("textbox", { name: "Search documents" }).fill("text:Kairos");
   await searchable;
   await expect(page.getByRole("button", { name, exact: true })).toBeVisible();
   await page.screenshot({ path: testInfo.outputPath("office-search.png"), animations: "disabled", fullPage: true });
@@ -51,7 +51,7 @@ test("a Word document becomes searchable while its original stays intact", async
 });
 
 test("Excel and PowerPoint files become searchable PDFs", async ({ page }, testInfo) => {
-  test.skip(!username || !password, "Set RIPIANO_E2E_USERNAME and RIPIANO_E2E_PASSWORD");
+  test.skip(!username || !password, "Set KAIROS_E2E_USERNAME and KAIROS_E2E_PASSWORD");
   await page.goto("/");
   await page.getByLabel("Username").fill(username!);
   await page.getByLabel("Password").fill(password!);

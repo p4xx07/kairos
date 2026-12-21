@@ -73,8 +73,8 @@ import PhysicalPanel from "./PhysicalPanel";
 import TagPanel from "./TagPanel";
 import SavedSearchBar from "./SavedSearchBar";
 import TrashPanel from "./TrashPanel";
-import { Button, Field, Modal, Segmented, type SegmentedOption, tooShortMessage } from "./ui";
-import { applyTheme, readThemePreference, saveThemePreference, ThemePreference } from "./theme";
+import { Button, Field, KairosMark, Modal, Segmented, type SegmentedOption, tooShortMessage } from "./ui";
+import { androidBridge, applyTheme, readThemePreference, saveThemePreference, ThemePreference } from "./theme";
 import { setLanguagePreference, useLanguagePreference, useMessages, type LanguagePreference } from "./i18n";
 import appMessages from "./locales/App";
 import backupMessages from "./locales/AppBackups";
@@ -142,6 +142,14 @@ const emptyLibraryFilters: LibraryFilters = {
   tag_id: "", copy_status: "", correspondent_id: "", document_type_id: "", date_from: "", date_to: "", custom_field_id: "", custom_value: "", custom_min: "", custom_max: "",
 };
 
+function SearchHit({ text, query }: { text: string; query: string }) {
+  // Only plain terms, never search operators or a user-supplied regular expression.
+  const words = query.trim().split(/\s+/).filter((word) => /^[\p{L}\p{N}]{2,}$/u.test(word));
+  if (!words.length) return <>{text}</>;
+  const pattern = new RegExp("(" + words.sort((a, b) => b.length - a.length).join("|") + ")", "giu");
+  return <>{text.split(pattern).map((part, i) => i % 2 ? <mark key={i}>{part}</mark> : part)}</>;
+}
+
 function TagSummary({ tags }: { tags: Document["tags"] }) {
   const m = useMessages(appMessages);
   const priority = { manual: 0, source: 1, model: 2, learned: 3, rule: 4 };
@@ -187,7 +195,8 @@ function PaperCopySummary({ copies }: { copies: Document["physical_copies"] }) {
 
 declare global {
   interface Window {
-    RipianoAndroid?: { postMessage(message: string): void };
+    KairosAndroid?: { postMessage(message: string): void };
+    RipianoAndroid?: { postMessage(message: string): void }; // legacy name: the WebView app from before the rename
   }
 }
 
@@ -268,9 +277,9 @@ function AuthScreen({
     <main className="auth-shell">
       <div className="auth-brand">
         <span className="brand-mark">
-          <FolderOpen size={23} strokeWidth={2.1} />
+          <KairosMark size={24} />
         </span>
-        <span>ripiano</span>
+        <span>Kairos</span>
       </div>
       <div className="auth-card">
         <div className="eyebrow">
@@ -643,12 +652,19 @@ const VIEW_PATHS: Record<View, string> = {
 const OWNER_VIEWS: View[] = ["people", "backups"];
 const DOCUMENT_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
+/** "Sign in with the browser" from the Android app (D16): /?next=/api/app-auth/authorize?… returns there after sign-in.
+ * Only that Kairos page is accepted, so the address can never send someone elsewhere. */
+function appAuthorizeReturn(search: string): string | null {
+  const next = new URLSearchParams(search).get("next") ?? "";
+  return next.startsWith("/api/app-auth/authorize?") && !/[\\\s]/.test(next) ? next : null;
+}
+
 function viewFromPath(pathname: string): View | null {
   const path = pathname.length > 1 ? pathname.replace(/\/+$/, "") : pathname;
   return (Object.keys(VIEW_PATHS) as View[]).find((view) => VIEW_PATHS[view] === path) ?? null;
 }
 
-const KEPT_DRAFT_KEY = "ripiano.keptDraft";
+const KEPT_DRAFT_KEY = "kairos.keptDraft";
 
 /**
  * `owner` is a fingerprint of the person's username, so the name itself is not left readable in storage. `username`
@@ -681,8 +697,8 @@ function readKeptDrafts(): KeptDraft[] {
 }
 
 /** A fingerprint of a username for matching a kept draft to its person without storing the name. */
-async function draftOwner(username: string): Promise<string> {
-  const text = `ripiano.keptDraft:${username}`;
+async function draftOwner(username: string, prefix = KEPT_DRAFT_KEY): Promise<string> {
+  const text = `${prefix}:${username}`;
   try {
     if (window.crypto?.subtle) {
       const digest = await window.crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
@@ -700,6 +716,14 @@ async function draftOwner(username: string): Promise<string> {
   return `f${a.toString(16)}${b.toString(16)}`;
 }
 
+/**
+ * Both fingerprints a kept draft of this person may carry: the current one first, then the one from before the rename
+ * (drafts moved over by boot.js were fingerprinted with the old prefix).
+ */
+async function draftOwners(username: string): Promise<string[]> {
+  return [await draftOwner(username), await draftOwner(username, "ripiano.keptDraft")]; // legacy name
+}
+
 /** A kept draft is offered back for 12 hours at most (round-8 review M2, round-9 review L1). */
 const KEPT_DRAFT_MAX_AGE = 12 * 60 * 60 * 1000;
 function keptDraftFresh(keptAt: number) {
@@ -715,7 +739,7 @@ const GO_TO_VIEWS: Record<string, View> = {
 
 // The last person signed in on this device (username only, never a secret), so a reload while
 // offline can say whose queued uploads are waiting instead of showing a bare connection error.
-const LAST_USER_KEY = "ripiano.lastSignedIn";
+const LAST_USER_KEY = "kairos.lastSignedIn";
 function rememberSignedIn(username: string | null) {
   try {
     if (username) localStorage.setItem(LAST_USER_KEY, username);
@@ -752,7 +776,7 @@ function App() {
   const [counts, setCounts] = useState({ total: 0, ready: 0, waiting: 0 });
   // False until a list has loaded (or after a failed search): the counts then show a dash, never "0".
   const [countsKnown, setCountsKnown] = useState(false);
-  // Set when Ripiano cannot be reached: the last loaded list stays on screen, marked as stale.
+  // Set when Kairos cannot be reached: the last loaded list stays on screen, marked as stale.
   const [staleSince, setStaleSince] = useState<Date | null>(null);
   const [nextCursor, setNextCursor] = useState<string | null>(null);
   const [semanticAvailable, setSemanticAvailable] = useState(false);
@@ -806,7 +830,7 @@ function App() {
   const signedInAs = useRef<string | null>(null);
   const [confirmSignOut, setConfirmSignOut] = useState(false);
   const [signOutCount, setSignOutCount] = useState(0);
-  const [nativeScanner] = useState(() => Boolean(window.RipianoAndroid));
+  const [nativeScanner] = useState(() => Boolean(androidBridge()));
   const [dropActive, setDropActive] = useState(false);
   const [showAdd, setShowAdd] = useState(false);
   const [showShortcuts, setShowShortcuts] = useState(false);
@@ -830,6 +854,7 @@ function App() {
   // Links from workflow emails and webhooks open one document: /?document=<id>. Read before the
   // address is tidied up below.
   const [initialDocumentId] = useState(() => new URLSearchParams(window.location.search).get("document") ?? "");
+  const [appAuthReturn] = useState(() => appAuthorizeReturn(window.location.search));
   const [initialMailNotice] = useState(() => {
     const params = new URLSearchParams(window.location.search);
     const connected = params.get("mail_connected");
@@ -848,7 +873,7 @@ function App() {
   });
   const [view, setView] = useState<View>(() =>
     initialSticker || initialLocation ? "physical" : initialMailNotice ? "integrations" : initialSourceNotice ? "sources"
-      : window.location.pathname === "/" && !window.location.search ? (() => { try { return localStorage.getItem("ripiano.dashboardHome") === "1" ? "overview" : "documents"; } catch { return "documents"; } })()
+      : window.location.pathname === "/" && !window.location.search ? (() => { try { return localStorage.getItem("kairos.dashboardHome") === "1" ? "overview" : "documents"; } catch { return "documents"; } })()
       : viewFromPath(window.location.pathname) ?? "documents");
   const [selectedDocument, setSelectedDocument] = useState<Document | null>(
     null,
@@ -918,9 +943,9 @@ function App() {
       historyReady.current = true;
       return;
     }
-    const state = (window.history.state ?? {}) as { ripianoDialog?: boolean };
+    const state = (window.history.state ?? {}) as { kairosDialog?: boolean };
     // Closing a dialog this app opened: step back, so the entry is not left behind for Back.
-    if (historyReady.current && !documentId && currentDocument && currentView === view && state.ripianoDialog) {
+    if (historyReady.current && !documentId && currentDocument && currentView === view && state.kairosDialog) {
       awaitingBack.current = true;
       window.history.back();
       return;
@@ -934,10 +959,10 @@ function App() {
     if (documentId) url.searchParams.set("document", documentId);
     else url.searchParams.delete("document");
     const replace = !historyReady.current || replaceNextUrl.current || currentDocument !== null;
-    const dialog = documentId ? (currentDocument ? Boolean(state.ripianoDialog) : true) : false;
+    const dialog = documentId ? (currentDocument ? Boolean(state.kairosDialog) : true) : false;
     const address = `${url.pathname}${url.search}`;
-    if (replace) window.history.replaceState({ ripianoDialog: dialog }, "", address);
-    else window.history.pushState({ ripianoDialog: dialog }, "", address);
+    if (replace) window.history.replaceState({ kairosDialog: dialog }, "", address);
+    else window.history.pushState({ kairosDialog: dialog }, "", address);
     historyReady.current = true;
     replaceNextUrl.current = false;
   }, [view, selectedDocument, historyTick]);
@@ -1013,7 +1038,7 @@ function App() {
     focusHeadingOnView.current = true;
     setView(target);
   }
-  // Right after signing in, and when Ripiano opens from a sticker QR address, nothing on the page has focus yet:
+  // Right after signing in, and when Kairos opens from a sticker QR address, nothing on the page has focus yet:
   // put it on the screen's heading (round-7 judge 2 L2). A plain first load is left alone.
   const focusHeadingAfterSignIn = useRef(Boolean(initialSticker || initialLocation));
   useEffect(() => {
@@ -1516,7 +1541,11 @@ function App() {
     }
   }, [filters, sort, l]);
 
-  // Opening Ripiano without a connection (or while the server restarts) shows an offline screen
+  // An upload may finish after the user has already started another search.
+  const refreshCurrentLibrary = useRef(() => loadDocuments(query));
+  refreshCurrentLibrary.current = () => loadDocuments(query);
+
+  // Opening Kairos without a connection (or while the server restarts) shows an offline screen
   // that keeps trying, with the files still waiting on this device, rather than a sign-in form.
   const [offline, setOffline] = useState<{ username: string | null; waiting: number } | null>(null);
   const checkSession = useCallback(async () => {
@@ -1548,7 +1577,7 @@ function App() {
   useEffect(() => { void checkSession(); }, [checkSession]);
   const isOffline = offline !== null;
   // Whether the device itself has a connection, kept up to date (independent review L6), so the screen below can say
-  // "You're offline" or "Ripiano can't be reached" correctly even when the connection changes while it is shown.
+  // "You're offline" or "Kairos can't be reached" correctly even when the connection changes while it is shown.
   const [deviceOffline, setDeviceOffline] = useState(() => typeof navigator !== "undefined" && navigator.onLine === false);
   useEffect(() => {
     const update = () => setDeviceOffline(navigator.onLine === false);
@@ -1621,8 +1650,9 @@ function App() {
   function keepDraft(username: string, draft: DocumentDraft | null, discardable = false) {
     queueDrafts(async () => {
       await fingerprintOldDrafts();
-      const owner = await draftOwner(username);
-      keepDrafts([...keptDrafts.current.filter((item) => item.owner !== owner).map((item) => ({ owner: item.owner, draft: item.draft })), ...(draft ? [{ owner, draft }] : [])]);
+      const owners = await draftOwners(username);
+      const owner = owners[0];
+      keepDrafts([...keptDrafts.current.filter((item) => !owners.includes(item.owner)).map((item) => ({ owner: item.owner, draft: item.draft })), ...(draft ? [{ owner, draft }] : [])]);
       setDiscardableOwner(discardable && draft ? owner : "");
     });
   }
@@ -1638,11 +1668,11 @@ function App() {
   function reopenKeptDraft(username: string) {
     queueDrafts(async () => {
       await fingerprintOldDrafts();
-      const owner = await draftOwner(username);
+      const owners = await draftOwners(username);
       // Only for the person who was editing. Someone else's draft stays kept for its person, but out of storage
       // while this person is signed in, so it cannot be read through their session.
-      const kept = keptDrafts.current.find((item) => item.owner === owner);
-      keepDrafts(keptDrafts.current.filter((item) => item.owner !== owner).map((item) => ({ ...item, away: true })));
+      const kept = keptDrafts.current.find((item) => owners.includes(item.owner));
+      keepDrafts(keptDrafts.current.filter((item) => !owners.includes(item.owner)).map((item) => ({ ...item, away: true })));
       setDiscardableOwner("");
       if (!kept || !keptDraftFresh(kept.draft.keptAt)) return;
       try {
@@ -1694,8 +1724,13 @@ function App() {
   }), [m]);
 
   useEffect(() => {
-    if (session?.authenticated) window.RipianoAndroid?.postMessage("retry");
+    if (session?.authenticated) androidBridge()?.postMessage("retry");
   }, [session?.authenticated]);
+
+  // Signed in (or already signed in) on the way to letting a phone in: go back to that page.
+  useEffect(() => {
+    if (session?.authenticated && appAuthReturn) window.location.replace(appAuthReturn);
+  }, [session?.authenticated, appAuthReturn]);
 
   // Owner-only screens opened from an address by someone else fall back to the Library.
   useEffect(() => {
@@ -1759,22 +1794,29 @@ function App() {
       }
       if (detail.status !== "uploading") setUploading(false);
     }
-    window.addEventListener("ripiano-native-upload", onNativeUpload);
-    return () => window.removeEventListener("ripiano-native-upload", onNativeUpload);
+    window.addEventListener("kairos-native-upload", onNativeUpload);
+    window.addEventListener("ripiano-native-upload", onNativeUpload); // legacy name: the WebView app from before the rename
+    return () => {
+      window.removeEventListener("kairos-native-upload", onNativeUpload);
+      window.removeEventListener("ripiano-native-upload", onNativeUpload); // legacy name
+    };
   }, [query, loadDocuments, l]);
 
   useEffect(() => {
     if (
-      !session?.authenticated || documents.length > 50 ||
+      !session?.authenticated || view !== "documents" || documents.length > 50 ||
       (!query.trim() &&
         !documents.some(
           (doc) => doc.status === "pending" || doc.status === "processing",
         ))
     )
       return;
-    const timer = window.setInterval(() => loadDocuments(query), 5000);
+    // Do not rerun searches (including model queries) while a background tab is hidden.
+    const timer = window.setInterval(() => {
+      if (!document.hidden && !loadingMoreRef.current) void loadDocuments(query);
+    }, 5000);
     return () => window.clearInterval(timer);
-  }, [session?.authenticated, documents, query, loadDocuments]);
+  }, [session?.authenticated, view, documents, query, loadDocuments]);
 
   // While a visible document waits, read worker/queue health and interrupted jobs from the same endpoint.
   // The server flags interrupted processing after a couple of minutes and requeues it by itself.
@@ -1855,7 +1897,7 @@ function App() {
         form.append("document", new File([item.blob], item.name, { type: item.type }));
         if (signedInAs.current !== owner) break; // someone else signed in meanwhile: never send into their account
         try {
-          const created = await request<Document>("/api/documents", { method: "POST", body: form, headers: { "X-Ripiano-Scan-ID": item.scanId ?? uploadQueue.newScanId(), "X-Ripiano-Client": "web" } });
+          const created = await request<Document>("/api/documents", { method: "POST", body: form, headers: { "X-Kairos-Scan-ID": item.scanId ?? uploadQueue.newScanId(), "X-Kairos-Client": "web" } });
           sent += 1;
           if (created?.id) sentIds.push(created.id);
           await uploadQueue.forget(item.id);
@@ -1882,7 +1924,7 @@ function App() {
     if (sent) {
       // Announced like a direct upload: "Added n documents · Show" (round-11 judge 1 L7).
       if (sentIds.length && signedInAs.current === owner) setUploadDone({ count: sentIds.length, firstId: sentIds[0] });
-      void loadDocuments(query);
+      if (signedInAs.current === owner) void refreshCurrentLibrary.current();
     }
   }
 
@@ -1926,7 +1968,7 @@ function App() {
       const giveUp = window.setTimeout(() => controller.abort(), 4000);
       let reachable = false;
       try {
-        // Any answer from Ripiano itself counts, also a 503 in JSON (a dependency is down; uploads still arrive).
+        // Any answer from Kairos itself counts, also a 503 in JSON (a dependency is down; uploads still arrive).
         // Only the web container's own gateway errors (502, 504, or a 503 page) mean the server cannot be reached.
         const response = await fetch("/livez", { cache: "no-store", signal: controller.signal });
         reachable = response.status < 500 || (response.status === 503 && (response.headers.get("content-type") ?? "").includes("json"));
@@ -1942,7 +1984,7 @@ function App() {
   }, [uploading]);
 
   // Leaving or reloading while a file is being sent asks first (round-10 judge 1 H2). The file is already kept on
-  // this device, so leaving anyway does not lose it: it is sent the next time Ripiano is open here.
+  // this device, so leaving anyway does not lose it: it is sent the next time Kairos is open here.
   useEffect(() => {
     if (!uploading) return;
     const warn = (event: BeforeUnloadEvent) => { event.preventDefault(); event.returnValue = ""; };
@@ -1957,6 +1999,7 @@ function App() {
     setShowAdd(false);
     setView("documents");
     setQuery("");
+    setSort("");
     setFilters({ ...emptyLibraryFilters });
     setError("");
     setUploadReport(null);
@@ -2001,7 +2044,7 @@ function App() {
           const created = await request<Document>("/api/documents", {
             method: "POST",
             body: form,
-            headers: { "X-Ripiano-Scan-ID": scanId, "X-Ripiano-Client": "web" },
+            headers: { "X-Kairos-Scan-ID": scanId, "X-Kairos-Client": "web" },
           });
           await settle(true);
           added.push(created.id);
@@ -2020,12 +2063,12 @@ function App() {
       // The banner, the retry and the list belong to whoever is signed in now; this upload was the chooser's.
       const stillOwner = (signedInAs.current ?? "") === owner;
       const waitingNow = stillOwner ? await refreshWaiting() : 0;
-      // A file just kept because Ripiano could not be reached: try it again in a few seconds.
+      // A file just kept because Kairos could not be reached: try it again in a few seconds.
       if (waitingNow > 0 && !sendingWaiting.current && waitingRetryTimer.current === null) {
         waitingAttempt.current = 0;
         scheduleWaitingRetry();
       }
-      if (stillOwner) await loadDocuments("");
+      if (stillOwner) await refreshCurrentLibrary.current();
       if (failures.length) setUploadReport({ total: chosen.length, failures });
       if (added.length && stillOwner) {
         setUploadDone({ count: added.length, firstId: added[0] });
@@ -2052,14 +2095,15 @@ function App() {
   }
 
   function scan() {
-    if (!window.RipianoAndroid) {
+    const bridge = androidBridge();
+    if (!bridge) {
       cameraRef.current?.click();
       return;
     }
     setShowAdd(false);
     setUploading(true);
     setError("");
-    window.RipianoAndroid.postMessage("scan");
+    bridge.postMessage("scan");
   }
 
   /** With files still waiting on this device, ask first: keep them for the next sign-in here, or discard them. */
@@ -2269,9 +2313,9 @@ function App() {
         inert={narrowLayout && !menuOpen} aria-hidden={narrowLayout && !menuOpen ? true : undefined}>
         <div className="sidebar-brand">
           <span className="brand-mark">
-            <FolderOpen size={22} strokeWidth={2.1} />
+            <KairosMark size={24} />
           </span>
-          <span>ripiano</span>
+          <span>Kairos</span>
           <button className="sidebar-close" aria-label={m.dismissNavigation} onClick={closeMenu}>
             <X size={19} />
           </button>
@@ -2409,10 +2453,11 @@ function App() {
             </>
           ) : view === "overview" ? (
             <OverviewPanel isOwner={Boolean(session.owner)} onNavigate={(target) => setView(target)}
-              onOpenCollection={(savedQuery, savedFilters) => { setQuery(savedQuery); setFilters(savedFilters); setNextCursor(null); setShowFilters(Object.values(savedFilters).some(Boolean)); setView("documents"); }}
+              onSearch={(text) => { setQuery(text); setSort(""); setFilters({ ...emptyLibraryFilters }); setNextCursor(null); setShowFilters(false); setView("documents"); }}
+              onOpenCollection={(savedQuery, savedFilters) => { setSort("newest"); setQuery(savedQuery); setFilters(savedFilters); setNextCursor(null); setShowFilters(Object.values(savedFilters).some(Boolean)); setView("documents"); }}
               onOpenDocument={(id) => void request<Document>(`/api/documents/${id}`).then(setSelectedDocument).catch((cause) => setError(cause.message))}
               onOpenUntagged={() => {
-              setQuery("is:untagged");
+              setSort(""); setQuery("is:untagged");
               setFilters({ ...emptyLibraryFilters });
               setNextCursor(null);
               setView("documents");
@@ -2711,7 +2756,7 @@ function App() {
                     <div className="bulk-filing">
                       <p>{l.exportIntro}</p>
                       {selectedIds.length > 20 && <p className="inline-error">{l.exportTooMany}</p>}
-                      {selectedIds.length > 0 && selectedIds.length <= 20 && !bulkBusy && <a className="button button-secondary" href={`/api/documents/export?${new URLSearchParams(selectedIds.map((id) => ["document_ids", id]))}`} download="ripiano-documents.zip"><ArrowDownToLine size={16} /> {l.downloadCount(selectedIds.length)}</a>}
+                      {selectedIds.length > 0 && selectedIds.length <= 20 && !bulkBusy && <a className="button button-secondary" href={`/api/documents/export?${new URLSearchParams(selectedIds.map((id) => ["document_ids", id]))}`} download="kairos-documents.zip"><ArrowDownToLine size={16} /> {l.downloadCount(selectedIds.length)}</a>}
                     </div>
                   </details>
                   <details className="bulk-filing-details" open={confirmBulkTrash} onToggle={(event) => setConfirmBulkTrash(event.currentTarget.open)}>
@@ -2778,14 +2823,14 @@ function App() {
                             // The J/K highlight follows focus, so it never points at a row other than the focused one.
                             onFocus={() => { if (activeRow >= 0 && activeRow !== index) setActiveRow(index); }}
                           >
-                            <span className="document-title-text">{doc.title}</span>
+                            <span className="document-title-text"><SearchHit text={doc.title} query={query} /></span>
                           </button>
                         </h3>
                         <div className="document-meta">
                           {doc.document_date ? l.dated(formatDate(doc.document_date)) : l.added(formatDate(doc.created_at))} <span>·</span>{" "}
-                          {doc.original_name}
-                          {doc.correspondent && <>{" "}<span>·</span> {l.fromSender} {doc.correspondent.name}</>}
-                          {doc.document_type && <>{" "}<span>·</span> {l.type} {doc.document_type.name}</>}
+                          <SearchHit text={doc.original_name} query={query} />
+                          {doc.correspondent && <>{" "}<span>·</span> {l.fromSender} <SearchHit text={doc.correspondent.name} query={query} /></>}
+                          {doc.document_type && <>{" "}<span>·</span> {l.type} <SearchHit text={doc.document_type.name} query={query} /></>}
                           {doc.source === "telegram" && (
                             <>
                               {" "}
@@ -2807,7 +2852,7 @@ function App() {
                         </div>
                         {doc.snippet && (
                           <p className="document-snippet">
-                            <strong>{doc.snippet_source === "note" ? l.note : doc.snippet_source === "sticker" ? l.sticker : doc.snippet_source === "field" ? l.customField : l.documentText}:</strong> {doc.snippet}
+                            <strong>{doc.snippet_source === "note" ? l.note : doc.snippet_source === "sticker" ? l.sticker : doc.snippet_source === "field" ? l.customField : l.documentText}:</strong> <SearchHit text={doc.snippet} query={query} />
                           </p>
                         )}
                         {doc.tags.length > 0 && <TagSummary tags={doc.tags} />}

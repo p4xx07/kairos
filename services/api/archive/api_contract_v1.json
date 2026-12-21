@@ -1,6 +1,335 @@
 {
  "version": "1",
  "operations": {
+  "DELETE /api/account/devices/{device_id}": {
+   "status": 200,
+   "response": {
+    "type": [
+     "object"
+    ],
+    "properties": {
+     "revoked": {
+      "type": [
+       "boolean"
+      ]
+     }
+    }
+   }
+  },
+  "DELETE /api/app-auth/token": {
+   "status": 200,
+   "response": {
+    "type": [
+     "object"
+    ],
+    "properties": {
+     "revoked": {
+      "type": [
+       "boolean"
+      ]
+     }
+    }
+   }
+  },
+  "DELETE /api/documents/{document_id}/payment-notices/{notice_id}/paid": {
+   "status": 200,
+   "response": {
+    "type": [
+     "object"
+    ],
+    "properties": {
+     "access": {
+      "type": [
+       "string"
+      ]
+     },
+     "action_completed_at": {
+      "type": [
+       "null"
+      ]
+     },
+     "action_due_date": {
+      "type": [
+       "null"
+      ]
+     },
+     "action_note": {
+      "type": [
+       "string"
+      ]
+     },
+     "action_status": {
+      "type": [
+       "string"
+      ]
+     },
+     "archive_available": {
+      "type": [
+       "boolean"
+      ]
+     },
+     "asn": {
+      "type": [
+       "null"
+      ]
+     },
+     "correspondent": {
+      "type": [
+       "null"
+      ]
+     },
+     "correspondent_origin": {
+      "type": [
+       "string"
+      ]
+     },
+     "created_at": {
+      "type": [
+       "string"
+      ]
+     },
+     "document_date": {
+      "type": [
+       "null"
+      ]
+     },
+     "document_date_origin": {
+      "type": [
+       "string"
+      ]
+     },
+     "document_type": {
+      "type": [
+       "null"
+      ]
+     },
+     "document_type_origin": {
+      "type": [
+       "string"
+      ]
+     },
+     "duplicate_of": {
+      "type": [
+       "null"
+      ]
+     },
+     "duplicate_reviewed_at": {
+      "type": [
+       "null"
+      ]
+     },
+     "edit_version": {
+      "type": [
+       "string"
+      ]
+     },
+     "email": {
+      "type": [
+       "null"
+      ]
+     },
+     "error": {
+      "type": [
+       "string"
+      ]
+     },
+     "id": {
+      "type": [
+       "string"
+      ]
+     },
+     "is_split_source": {
+      "type": [
+       "boolean"
+      ]
+     },
+     "original_name": {
+      "type": [
+       "string"
+      ]
+     },
+     "payment_notices": {
+      "type": [
+       "array"
+      ],
+      "items": {
+       "type": [
+        "object"
+       ],
+       "properties": {
+        "amount_cents": {
+         "type": [
+          "integer"
+         ]
+        },
+        "created_at": {
+         "type": [
+          "string"
+         ]
+        },
+        "creditor_fiscal_code": {
+         "type": [
+          "string"
+         ]
+        },
+        "id": {
+         "type": [
+          "string"
+         ]
+        },
+        "notice_code": {
+         "type": [
+          "string"
+         ]
+        },
+        "paid_at": {
+         "type": [
+          "null"
+         ]
+        },
+        "source": {
+         "type": [
+          "string"
+         ]
+        }
+       }
+      }
+     },
+     "physical_copies": {
+      "type": [
+       "array"
+      ]
+     },
+     "processing_warning": {
+      "type": [
+       "null"
+      ]
+     },
+     "processing_warning_reviewed_at": {
+      "type": [
+       "null"
+      ]
+     },
+     "shared_by": {
+      "type": [
+       "null"
+      ]
+     },
+     "snippet": {
+      "type": [
+       "string"
+      ]
+     },
+     "snippet_source": {
+      "type": [
+       "null"
+      ]
+     },
+     "source": {
+      "type": [
+       "string"
+      ]
+     },
+     "split_parent": {
+      "type": [
+       "null"
+      ]
+     },
+     "status": {
+      "type": [
+       "string"
+      ]
+     },
+     "storage_path": {
+      "type": [
+       "null"
+      ]
+     },
+     "tags": {
+      "type": [
+       "array"
+      ]
+     },
+     "title": {
+      "type": [
+       "string"
+      ]
+     },
+     "trashed_at": {
+      "type": [
+       "null"
+      ]
+     },
+     "version_number": {
+      "type": [
+       "integer"
+      ]
+     },
+     "warning": {
+      "type": [
+       "string"
+      ]
+     }
+    }
+   }
+  },
+  "GET /api/account/devices": {
+   "status": 200,
+   "response": {
+    "type": [
+     "object"
+    ],
+    "properties": {
+     "devices": {
+      "type": [
+       "array"
+      ],
+      "items": {
+       "type": [
+        "object"
+       ],
+       "properties": {
+        "created_at": {
+         "type": [
+          "string"
+         ]
+        },
+        "current": {
+         "type": [
+          "boolean"
+         ]
+        },
+        "expires_at": {
+         "type": [
+          "string"
+         ]
+        },
+        "id": {
+         "type": [
+          "string"
+         ]
+        },
+        "last_used_at": {
+         "type": [
+          "string"
+         ]
+        },
+        "name": {
+         "type": [
+          "string"
+         ]
+        },
+        "prefix": {
+         "type": [
+          "string"
+         ]
+        }
+       }
+      }
+     }
+    }
+   }
+  },
   "GET /api/account/tokens": {
    "status": 200,
    "response": {
@@ -612,6 +941,11 @@
        "string"
       ]
      },
+     "payment_notices": {
+      "type": [
+       "array"
+      ]
+     },
      "physical_copies": {
       "type": [
        "array"
@@ -1035,12 +1369,103 @@
        "items": {
         "type": [
          "array"
-        ]
+        ],
+        "items": {
+         "type": [
+          "object"
+         ],
+         "properties": {
+          "can_cancel": {
+           "type": [
+            "boolean"
+           ]
+          },
+          "can_retry": {
+           "type": [
+            "boolean"
+           ]
+          },
+          "id": {
+           "type": [
+            "string"
+           ]
+          },
+          "since": {
+           "type": [
+            "string"
+           ]
+          },
+          "stalled": {
+           "type": [
+            "boolean"
+           ]
+          },
+          "state": {
+           "type": [
+            "string"
+           ]
+          },
+          "status": {
+           "type": [
+            "string"
+           ]
+          },
+          "title": {
+           "type": [
+            "string"
+           ]
+          }
+         }
+        }
        },
        "total": {
         "type": [
          "integer"
         ]
+       }
+      }
+     },
+     "processing": {
+      "type": [
+       "object"
+      ],
+      "properties": {
+       "pending": {
+        "type": [
+         "integer"
+        ]
+       },
+       "problem": {
+        "type": [
+         "null"
+        ]
+       },
+       "processing": {
+        "type": [
+         "integer"
+        ]
+       },
+       "waiting_since": {
+        "type": [
+         "string"
+        ]
+       },
+       "worker": {
+        "type": [
+         "object"
+        ],
+        "properties": {
+         "last_seen": {
+          "type": [
+           "null"
+          ]
+         },
+         "running": {
+          "type": [
+           "boolean"
+          ]
+         }
+        }
        }
       }
      },
@@ -1242,6 +1667,16 @@
          "integer"
         ]
        },
+       "pending": {
+        "type": [
+         "integer"
+        ]
+       },
+       "processing": {
+        "type": [
+         "integer"
+        ]
+       },
        "ready": {
         "type": [
          "integer"
@@ -1293,6 +1728,67 @@
           "type": [
            "integer"
           ]
+         }
+        }
+       },
+       "maintenance_worker": {
+        "type": [
+         "object"
+        ],
+        "properties": {
+         "last_seen": {
+          "type": [
+           "null"
+          ]
+         },
+         "running": {
+          "type": [
+           "boolean"
+          ]
+         }
+        }
+       },
+       "processing": {
+        "type": [
+         "object"
+        ],
+        "properties": {
+         "pending": {
+          "type": [
+           "integer"
+          ]
+         },
+         "problem": {
+          "type": [
+           "null"
+          ]
+         },
+         "processing": {
+          "type": [
+           "integer"
+          ]
+         },
+         "waiting_since": {
+          "type": [
+           "string"
+          ]
+         },
+         "worker": {
+          "type": [
+           "object"
+          ],
+          "properties": {
+           "last_seen": {
+            "type": [
+             "null"
+            ]
+           },
+           "running": {
+            "type": [
+             "boolean"
+            ]
+           }
+          }
          }
         }
        },
@@ -1481,6 +1977,11 @@
           "string"
          ]
         },
+        "dashboard_pinned": {
+         "type": [
+          "boolean"
+         ]
+        },
         "date_from": {
          "type": [
           "null"
@@ -1621,6 +2122,11 @@
         "custom_value": {
          "type": [
           "string"
+         ]
+        },
+        "dashboard_pinned": {
+         "type": [
+          "boolean"
          ]
         },
         "date_from": {
@@ -2136,6 +2642,11 @@
        "string"
       ]
      },
+     "payment_notices": {
+      "type": [
+       "array"
+      ]
+     },
      "physical_copies": {
       "type": [
        "array"
@@ -2395,6 +2906,103 @@
       ]
      },
      "password": {
+      "type": [
+       "string"
+      ]
+     }
+    }
+   }
+  },
+  "POST /api/app-auth/token": {
+   "status": 201,
+   "response": {
+    "type": [
+     "object"
+    ],
+    "properties": {
+     "created_at": {
+      "type": [
+       "string"
+      ]
+     },
+     "current": {
+      "type": [
+       "boolean"
+      ]
+     },
+     "expires_at": {
+      "type": [
+       "string"
+      ]
+     },
+     "id": {
+      "type": [
+       "string"
+      ]
+     },
+     "last_used_at": {
+      "type": [
+       "null"
+      ]
+     },
+     "name": {
+      "type": [
+       "string"
+      ]
+     },
+     "owner": {
+      "type": [
+       "boolean"
+      ]
+     },
+     "prefix": {
+      "type": [
+       "string"
+      ]
+     },
+     "token": {
+      "type": [
+       "string"
+      ]
+     },
+     "token_type": {
+      "type": [
+       "string"
+      ]
+     },
+     "username": {
+      "type": [
+       "string"
+      ]
+     }
+    }
+   },
+   "request": {
+    "type": [
+     "object"
+    ],
+    "properties": {
+     "client_id": {
+      "type": [
+       "string"
+      ]
+     },
+     "code": {
+      "type": [
+       "string"
+      ]
+     },
+     "code_verifier": {
+      "type": [
+       "string"
+      ]
+     },
+     "grant_type": {
+      "type": [
+       "string"
+      ]
+     },
+     "redirect_uri": {
       "type": [
        "string"
       ]
@@ -2775,6 +3383,260 @@
     }
    }
   },
+  "POST /api/documents/{document_id}/payment-notices/{notice_id}/paid": {
+   "status": 200,
+   "response": {
+    "type": [
+     "object"
+    ],
+    "properties": {
+     "access": {
+      "type": [
+       "string"
+      ]
+     },
+     "action_completed_at": {
+      "type": [
+       "string"
+      ]
+     },
+     "action_due_date": {
+      "type": [
+       "null"
+      ]
+     },
+     "action_note": {
+      "type": [
+       "string"
+      ]
+     },
+     "action_status": {
+      "type": [
+       "string"
+      ]
+     },
+     "archive_available": {
+      "type": [
+       "boolean"
+      ]
+     },
+     "asn": {
+      "type": [
+       "null"
+      ]
+     },
+     "correspondent": {
+      "type": [
+       "null"
+      ]
+     },
+     "correspondent_origin": {
+      "type": [
+       "string"
+      ]
+     },
+     "created_at": {
+      "type": [
+       "string"
+      ]
+     },
+     "document_date": {
+      "type": [
+       "null"
+      ]
+     },
+     "document_date_origin": {
+      "type": [
+       "string"
+      ]
+     },
+     "document_type": {
+      "type": [
+       "null"
+      ]
+     },
+     "document_type_origin": {
+      "type": [
+       "string"
+      ]
+     },
+     "duplicate_of": {
+      "type": [
+       "null"
+      ]
+     },
+     "duplicate_reviewed_at": {
+      "type": [
+       "null"
+      ]
+     },
+     "edit_version": {
+      "type": [
+       "string"
+      ]
+     },
+     "email": {
+      "type": [
+       "null"
+      ]
+     },
+     "error": {
+      "type": [
+       "string"
+      ]
+     },
+     "id": {
+      "type": [
+       "string"
+      ]
+     },
+     "is_split_source": {
+      "type": [
+       "boolean"
+      ]
+     },
+     "original_name": {
+      "type": [
+       "string"
+      ]
+     },
+     "payment_notices": {
+      "type": [
+       "array"
+      ],
+      "items": {
+       "type": [
+        "object"
+       ],
+       "properties": {
+        "amount_cents": {
+         "type": [
+          "integer"
+         ]
+        },
+        "created_at": {
+         "type": [
+          "string"
+         ]
+        },
+        "creditor_fiscal_code": {
+         "type": [
+          "string"
+         ]
+        },
+        "id": {
+         "type": [
+          "string"
+         ]
+        },
+        "notice_code": {
+         "type": [
+          "string"
+         ]
+        },
+        "paid_at": {
+         "type": [
+          "string"
+         ]
+        },
+        "source": {
+         "type": [
+          "string"
+         ]
+        }
+       }
+      }
+     },
+     "physical_copies": {
+      "type": [
+       "array"
+      ]
+     },
+     "processing_warning": {
+      "type": [
+       "null"
+      ]
+     },
+     "processing_warning_reviewed_at": {
+      "type": [
+       "null"
+      ]
+     },
+     "shared_by": {
+      "type": [
+       "null"
+      ]
+     },
+     "snippet": {
+      "type": [
+       "string"
+      ]
+     },
+     "snippet_source": {
+      "type": [
+       "null"
+      ]
+     },
+     "source": {
+      "type": [
+       "string"
+      ]
+     },
+     "split_parent": {
+      "type": [
+       "null"
+      ]
+     },
+     "status": {
+      "type": [
+       "string"
+      ]
+     },
+     "storage_path": {
+      "type": [
+       "null"
+      ]
+     },
+     "tags": {
+      "type": [
+       "array"
+      ]
+     },
+     "title": {
+      "type": [
+       "string"
+      ]
+     },
+     "trashed_at": {
+      "type": [
+       "null"
+      ]
+     },
+     "version_number": {
+      "type": [
+       "integer"
+      ]
+     },
+     "warning": {
+      "type": [
+       "string"
+      ]
+     }
+    }
+   },
+   "request": {
+    "type": [
+     "object"
+    ],
+    "properties": {
+     "paid": {
+      "type": [
+       "boolean"
+      ]
+     }
+    }
+   }
+  },
   "POST /api/documents/{document_id}/restore": {
    "status": 200,
    "response": {
@@ -2884,6 +3746,265 @@
     }
    }
   },
+  "POST /api/payment-notices": {
+   "status": 201,
+   "response": {
+    "type": [
+     "object"
+    ],
+    "properties": {
+     "access": {
+      "type": [
+       "string"
+      ]
+     },
+     "action_completed_at": {
+      "type": [
+       "null"
+      ]
+     },
+     "action_due_date": {
+      "type": [
+       "null"
+      ]
+     },
+     "action_note": {
+      "type": [
+       "string"
+      ]
+     },
+     "action_status": {
+      "type": [
+       "string"
+      ]
+     },
+     "archive_available": {
+      "type": [
+       "boolean"
+      ]
+     },
+     "asn": {
+      "type": [
+       "null"
+      ]
+     },
+     "correspondent": {
+      "type": [
+       "null"
+      ]
+     },
+     "correspondent_origin": {
+      "type": [
+       "string"
+      ]
+     },
+     "created_at": {
+      "type": [
+       "string"
+      ]
+     },
+     "document_date": {
+      "type": [
+       "null"
+      ]
+     },
+     "document_date_origin": {
+      "type": [
+       "string"
+      ]
+     },
+     "document_type": {
+      "type": [
+       "null"
+      ]
+     },
+     "document_type_origin": {
+      "type": [
+       "string"
+      ]
+     },
+     "duplicate_of": {
+      "type": [
+       "null"
+      ]
+     },
+     "duplicate_reviewed_at": {
+      "type": [
+       "null"
+      ]
+     },
+     "edit_version": {
+      "type": [
+       "string"
+      ]
+     },
+     "email": {
+      "type": [
+       "null"
+      ]
+     },
+     "error": {
+      "type": [
+       "string"
+      ]
+     },
+     "id": {
+      "type": [
+       "string"
+      ]
+     },
+     "is_split_source": {
+      "type": [
+       "boolean"
+      ]
+     },
+     "original_name": {
+      "type": [
+       "string"
+      ]
+     },
+     "payment_notices": {
+      "type": [
+       "array"
+      ],
+      "items": {
+       "type": [
+        "object"
+       ],
+       "properties": {
+        "amount_cents": {
+         "type": [
+          "integer"
+         ]
+        },
+        "created_at": {
+         "type": [
+          "string"
+         ]
+        },
+        "creditor_fiscal_code": {
+         "type": [
+          "string"
+         ]
+        },
+        "id": {
+         "type": [
+          "string"
+         ]
+        },
+        "notice_code": {
+         "type": [
+          "string"
+         ]
+        },
+        "paid_at": {
+         "type": [
+          "null"
+         ]
+        },
+        "source": {
+         "type": [
+          "string"
+         ]
+        }
+       }
+      }
+     },
+     "physical_copies": {
+      "type": [
+       "array"
+      ]
+     },
+     "processing_warning": {
+      "type": [
+       "null"
+      ]
+     },
+     "processing_warning_reviewed_at": {
+      "type": [
+       "null"
+      ]
+     },
+     "shared_by": {
+      "type": [
+       "null"
+      ]
+     },
+     "snippet": {
+      "type": [
+       "string"
+      ]
+     },
+     "snippet_source": {
+      "type": [
+       "null"
+      ]
+     },
+     "source": {
+      "type": [
+       "string"
+      ]
+     },
+     "split_parent": {
+      "type": [
+       "null"
+      ]
+     },
+     "status": {
+      "type": [
+       "string"
+      ]
+     },
+     "storage_path": {
+      "type": [
+       "null"
+      ]
+     },
+     "tags": {
+      "type": [
+       "array"
+      ]
+     },
+     "title": {
+      "type": [
+       "string"
+      ]
+     },
+     "trashed_at": {
+      "type": [
+       "null"
+      ]
+     },
+     "version_number": {
+      "type": [
+       "integer"
+      ]
+     },
+     "warning": {
+      "type": [
+       "string"
+      ]
+     }
+    }
+   },
+   "request": {
+    "type": [
+     "object"
+    ],
+    "properties": {
+     "payload": {
+      "type": [
+       "string"
+      ]
+     },
+     "title": {
+      "type": [
+       "string"
+      ]
+     }
+    }
+   }
+  },
   "POST /api/saved-views": {
    "status": 201,
    "response": {
@@ -2919,6 +4040,11 @@
      "custom_value": {
       "type": [
        "string"
+      ]
+     },
+     "dashboard_pinned": {
+      "type": [
+       "boolean"
       ]
      },
      "date_from": {

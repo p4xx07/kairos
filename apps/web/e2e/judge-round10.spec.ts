@@ -5,14 +5,14 @@ import { expect, test, type Page, type Route } from "@playwright/test";
 // 503 with a JSON message shows that message, focus stays put after sharing, a shared save, "Add location" and a
 // Library OCR retry, the unsaved-changes question offers "Save changes", and the Italian and naming points. All
 // states are simulated with page.route on a made-up document, so nothing is left on the shared stack.
-const username = process.env.RIPIANO_E2E_USERNAME;
-const password = process.env.RIPIANO_E2E_PASSWORD;
+const username = process.env.KAIROS_E2E_USERNAME;
+const password = process.env.KAIROS_E2E_PASSWORD;
 
 test.use({ serviceWorkers: "block" });
 
 async function signIn(page: Page, italian = false) {
   await page.goto("/");
-  await page.evaluate((language) => localStorage.setItem("ripiano.language", language), italian ? "it" : "en");
+  await page.evaluate((language) => localStorage.setItem("kairos.language", language), italian ? "it" : "en");
   await page.reload();
   await page.getByLabel(italian ? "Nome utente" : "Username").fill(username!);
   await page.getByLabel("Password").fill(password!);
@@ -86,7 +86,7 @@ async function openFake(page: Page) {
 }
 
 test("Save changes also adds the note typed in New note", async ({ page }) => {
-  test.skip(!username || !password, "Set RIPIANO_E2E_USERNAME and RIPIANO_E2E_PASSWORD");
+  test.skip(!username || !password, "Set KAIROS_E2E_USERNAME and KAIROS_E2E_PASSWORD");
   await signIn(page);
   const fake = await mockDocument(page);
   const dialog = await openFake(page);
@@ -100,7 +100,7 @@ test("Save changes also adds the note typed in New note", async ({ page }) => {
 });
 
 test("when the typed note cannot be added, Save keeps the dialog open with the note and the edits", async ({ page }) => {
-  test.skip(!username || !password, "Set RIPIANO_E2E_USERNAME and RIPIANO_E2E_PASSWORD");
+  test.skip(!username || !password, "Set KAIROS_E2E_USERNAME and KAIROS_E2E_PASSWORD");
   await signIn(page);
   const fake = await mockDocument(page);
   let refuse = true;
@@ -127,7 +127,7 @@ test("when the typed note cannot be added, Save keeps the dialog open with the n
 });
 
 test("the edit-conflict list shows the field, both values and the button on separate lines", async ({ page }, testInfo) => {
-  test.skip(!username || !password, "Set RIPIANO_E2E_USERNAME and RIPIANO_E2E_PASSWORD");
+  test.skip(!username || !password, "Set KAIROS_E2E_USERNAME and KAIROS_E2E_PASSWORD");
   await signIn(page, true);
   const fake = await mockDocument(page, { title: "Titolo iniziale" });
   fake.onPatch = (route) => route.fulfill({ status: 409, json: {
@@ -163,7 +163,7 @@ test("the edit-conflict list shows the field, both values and the button on sepa
 });
 
 test("a save that gets no answer gives up after the time limit, says so, and keeps the dialog and the edits", async ({ page }) => {
-  test.skip(!username || !password, "Set RIPIANO_E2E_USERNAME and RIPIANO_E2E_PASSWORD");
+  test.skip(!username || !password, "Set KAIROS_E2E_USERNAME and KAIROS_E2E_PASSWORD");
   test.setTimeout(90_000);
   await signIn(page);
   const fake = await mockDocument(page);
@@ -175,7 +175,7 @@ test("a save that gets no answer gives up after the time limit, says so, and kee
   await title.fill("Typed while the server was away");
   const save = dialog.getByRole("button", { name: /Save changes|Saving/ });
   await save.click();
-  await expect(dialog.locator(":scope > .inline-error")).toHaveText("Ripiano can't be reached right now. Your changes are still here; try again.", { timeout: 30_000 });
+  await expect(dialog.locator(":scope > .inline-error")).toHaveText("Kairos can't be reached right now. Your changes are still here; try again.", { timeout: 30_000 });
   await expect(title).toHaveValue("Typed while the server was away");
   await expect(save).toHaveText(/Save changes/);
   await expect(save).not.toHaveAttribute("aria-disabled", "true");
@@ -187,21 +187,21 @@ test("a save that gets no answer gives up after the time limit, says so, and kee
 });
 
 test("a 503 with a message from the server shows that message, not 'unexpected reply'", async ({ page }) => {
-  test.skip(!username || !password, "Set RIPIANO_E2E_USERNAME and RIPIANO_E2E_PASSWORD");
+  test.skip(!username || !password, "Set KAIROS_E2E_USERNAME and KAIROS_E2E_PASSWORD");
   await signIn(page);
   const fake = await mockDocument(page);
-  fake.onPatch = (route) => route.fulfill({ status: 503, json: { error: "Ripiano cannot reach its database right now. Try again in a minute." } });
+  fake.onPatch = (route) => route.fulfill({ status: 503, json: { error: "Kairos cannot reach its database right now. Try again in a minute." } });
   const dialog = await openFake(page);
   const title = dialog.getByRole("textbox", { name: "Title" });
   await title.fill("Edited during an outage");
   await dialog.getByRole("button", { name: "Save changes" }).click();
-  await expect(dialog.locator(":scope > .inline-error")).toContainText("Ripiano cannot reach its database right now. Try again in a minute.");
+  await expect(dialog.locator(":scope > .inline-error")).toContainText("Kairos cannot reach its database right now. Try again in a minute.");
   await expect(dialog).not.toContainText("unexpected reply");
   await expect(title).toHaveValue("Edited during an outage");
 });
 
 test("the unsaved-changes question offers Save changes, which saves and closes", async ({ page }) => {
-  test.skip(!username || !password, "Set RIPIANO_E2E_USERNAME and RIPIANO_E2E_PASSWORD");
+  test.skip(!username || !password, "Set KAIROS_E2E_USERNAME and KAIROS_E2E_PASSWORD");
   await signIn(page);
   const fake = await mockDocument(page);
   const dialog = await openFake(page);
@@ -223,7 +223,7 @@ test("the unsaved-changes question offers Save changes, which saves and closes",
 });
 
 test("Save changes from the question shows a refusal in the form and keeps the edits", async ({ page }) => {
-  test.skip(!username || !password, "Set RIPIANO_E2E_USERNAME and RIPIANO_E2E_PASSWORD");
+  test.skip(!username || !password, "Set KAIROS_E2E_USERNAME and KAIROS_E2E_PASSWORD");
   await signIn(page);
   const fake = await mockDocument(page);
   fake.onPatch = (route) => route.fulfill({ status: 400, json: { error: "That archive number is already in use" } });
@@ -239,7 +239,7 @@ test("Save changes from the question shows a refusal in the form and keeps the e
 });
 
 test("sharing a document keeps keyboard focus in the sharing controls and announces it", async ({ page }) => {
-  test.skip(!username || !password, "Set RIPIANO_E2E_USERNAME and RIPIANO_E2E_PASSWORD");
+  test.skip(!username || !password, "Set KAIROS_E2E_USERNAME and KAIROS_E2E_PASSWORD");
   await signIn(page);
   await mockDocument(page);
   const grants: unknown[] = [];
@@ -264,7 +264,7 @@ test("sharing a document keeps keyboard focus in the sharing controls and announ
 });
 
 test("saving a shared document keeps focus on Save, announces it, and adds the typed note", async ({ page }) => {
-  test.skip(!username || !password, "Set RIPIANO_E2E_USERNAME and RIPIANO_E2E_PASSWORD");
+  test.skip(!username || !password, "Set KAIROS_E2E_USERNAME and KAIROS_E2E_PASSWORD");
   await signIn(page, true);
   const fake = await mockDocument(page, { access: "edit", shared_by: "paola", shared_by_id: 9902, action_status: "done" });
   await page.route("**/api/shared-filing", (route: Route) => route.fulfill({ json: { tags: [], correspondents: [], document_types: [] } }));
@@ -285,7 +285,7 @@ test("saving a shared document keeps focus on Save, announces it, and adds the t
 });
 
 test("Add location pressed as a button keeps focus on it and announces the new location", async ({ page }) => {
-  test.skip(!username || !password, "Set RIPIANO_E2E_USERNAME and RIPIANO_E2E_PASSWORD");
+  test.skip(!username || !password, "Set KAIROS_E2E_USERNAME and KAIROS_E2E_PASSWORD");
   await signIn(page);
   const locations: unknown[] = [];
   await page.route("**/api/locations", (route: Route) => {
@@ -305,7 +305,7 @@ test("Add location pressed as a button keeps focus on it and announces the new l
 });
 
 test("Library: Retry OCR moves focus to the row title and announces the start and a second failure", async ({ page }) => {
-  test.skip(!username || !password, "Set RIPIANO_E2E_USERNAME and RIPIANO_E2E_PASSWORD");
+  test.skip(!username || !password, "Set KAIROS_E2E_USERNAME and KAIROS_E2E_PASSWORD");
   await signIn(page, true);
   const title = `r10-retry-${Date.now()}`;
   let status = "failed";
@@ -349,7 +349,7 @@ test("Library: Retry OCR moves focus to the row title and announces the start an
 });
 
 test("backup snapshots are headed by their date and time, with the snapshot ID as secondary text", async ({ page }) => {
-  test.skip(!username || !password, "Set RIPIANO_E2E_USERNAME and RIPIANO_E2E_PASSWORD");
+  test.skip(!username || !password, "Set KAIROS_E2E_USERNAME and KAIROS_E2E_PASSWORD");
   await signIn(page, true);
   const snapshot = "20261119T234107987200Z-de673080";
   await page.route("**/api/backups", (route: Route) => route.request().method() === "GET"
@@ -366,7 +366,7 @@ test("backup snapshots are headed by their date and time, with the snapshot ID a
 });
 
 test("Inbox retry buttons carry the document name in their accessible name", async ({ page }) => {
-  test.skip(!username || !password, "Set RIPIANO_E2E_USERNAME and RIPIANO_E2E_PASSWORD");
+  test.skip(!username || !password, "Set KAIROS_E2E_USERNAME and KAIROS_E2E_PASSWORD");
   await signIn(page, true);
   await page.route((url) => url.pathname === "/api/documents" && url.searchParams.get("view") === "exceptions", (route: Route) =>
     route.fulfill({ json: { documents: [fakeDocument({ title: "Bolletta di ottobre", status: "failed", error: "Il PDF non è leggibile." })], next_cursor: null } }));
@@ -375,7 +375,7 @@ test("Inbox retry buttons carry the document name in their accessible name", asy
 });
 
 test("creating a sender or a type inline is announced, like creating a tag", async ({ page }) => {
-  test.skip(!username || !password, "Set RIPIANO_E2E_USERNAME and RIPIANO_E2E_PASSWORD");
+  test.skip(!username || !password, "Set KAIROS_E2E_USERNAME and KAIROS_E2E_PASSWORD");
   await signIn(page);
   await mockDocument(page);
   await page.route("**/api/correspondents", (route: Route) => route.request().method() === "POST"
@@ -397,7 +397,7 @@ test("creating a sender or a type inline is announced, like creating a tag", asy
 });
 
 test("with nothing to suggest yet, the document dialog says when suggestions will appear", async ({ page }) => {
-  test.skip(!username || !password, "Set RIPIANO_E2E_USERNAME and RIPIANO_E2E_PASSWORD");
+  test.skip(!username || !password, "Set KAIROS_E2E_USERNAME and KAIROS_E2E_PASSWORD");
   await signIn(page);
   await mockDocument(page);
   const dialog = await openFake(page);
@@ -413,7 +413,7 @@ test("with nothing to suggest yet, the document dialog says when suggestions wil
 
 // Round-10 review M3: giving up on a request does not stop it on the server, so a retried create must be recognisable.
 test("a note POST that times out is retried with the same Idempotency-Key, and the stored note is shown first", async ({ page }) => {
-  test.skip(!username || !password, "Set RIPIANO_E2E_USERNAME and RIPIANO_E2E_PASSWORD");
+  test.skip(!username || !password, "Set KAIROS_E2E_USERNAME and KAIROS_E2E_PASSWORD");
   test.setTimeout(120_000);
   await signIn(page);
   const fake = await mockDocument(page);
@@ -440,7 +440,7 @@ test("a note POST that times out is retried with the same Idempotency-Key, and t
   await save.click();
   // While Save is posting the draft, "Add note" cannot post it a second time.
   await expect(dialog.getByRole("button", { name: "Add note" })).toHaveAttribute("aria-disabled", "true");
-  await expect(dialog.locator("[aria-labelledby=document-notes-heading] > [role=alert]")).toContainText("Ripiano can't be reached right now. Your changes are still here; try again.", { timeout: 30_000 });
+  await expect(dialog.locator("[aria-labelledby=document-notes-heading] > [role=alert]")).toContainText("Kairos can't be reached right now. Your changes are still here; try again.", { timeout: 30_000 });
   // The notes were reloaded: the one the server did store is visible before the person tries again.
   await expect(dialog.locator(".note-list li")).toHaveCount(1);
   await expect(note).toHaveValue("Stored although the answer was late");
@@ -456,7 +456,7 @@ test("a note POST that times out is retried with the same Idempotency-Key, and t
 });
 
 test("a new action gets a new Idempotency-Key: after an answer, and when the text changes after a failure", async ({ page }) => {
-  test.skip(!username || !password, "Set RIPIANO_E2E_USERNAME and RIPIANO_E2E_PASSWORD");
+  test.skip(!username || !password, "Set KAIROS_E2E_USERNAME and KAIROS_E2E_PASSWORD");
   await signIn(page);
   const fake = await mockDocument(page);
   const keys: (string | undefined)[] = [];
@@ -491,7 +491,7 @@ test("a new action gets a new Idempotency-Key: after an answer, and when the tex
 });
 
 test("when the note is stored but the details are refused, the dialog says which is which and does not post the note again", async ({ page }) => {
-  test.skip(!username || !password, "Set RIPIANO_E2E_USERNAME and RIPIANO_E2E_PASSWORD");
+  test.skip(!username || !password, "Set KAIROS_E2E_USERNAME and KAIROS_E2E_PASSWORD");
   await signIn(page);
   const fake = await mockDocument(page);
   let refuse = true;
@@ -519,7 +519,7 @@ test("when the note is stored but the details are refused, the dialog says which
 /** How many files this browser keeps for upload (the on-device queue). */
 async function queuedUploads(page: Page) {
   return page.evaluate(() => new Promise<number>((resolve) => {
-    const open = indexedDB.open("ripiano-uploads", 1);
+    const open = indexedDB.open("kairos-uploads", 1);
     open.onupgradeneeded = () => open.result.createObjectStore("pending", { keyPath: "id" });
     open.onerror = () => resolve(-1);
     open.onsuccess = () => {
@@ -540,14 +540,14 @@ async function leavingAsks(page: Page) {
 }
 
 test("an upload cut off by a reload stays on the device, is announced as waiting, and is sent once with the same scan ID", async ({ page }, testInfo) => {
-  test.skip(!username || !password, "Set RIPIANO_E2E_USERNAME and RIPIANO_E2E_PASSWORD");
+  test.skip(!username || !password, "Set KAIROS_E2E_USERNAME and KAIROS_E2E_PASSWORD");
   await signIn(page);
   // The server is "down": the proxy holds the first request open, answers 502 after the reload, then is back.
   let server: "holding" | "down" | "up" = "holding";
   const posts: { scanId: string; server: string }[] = [];
   await page.route((url) => url.pathname === "/api/documents", async (route: Route) => {
     if (route.request().method() !== "POST") return route.fallback();
-    posts.push({ scanId: (await route.request().headerValue("x-ripiano-scan-id")) ?? "", server });
+    posts.push({ scanId: (await route.request().headerValue("x-kairos-scan-id")) ?? "", server });
     if (server === "holding") return undefined; // never answered: the reload cuts it off
     if (server === "down") return route.fulfill({ status: 502, contentType: "text/html", body: "<html><body>502 Bad Gateway</body></html>" });
     return route.fulfill({ status: 202, json: fakeDocument({ title: "Kept across a reload", status: "processing" }) });
@@ -585,7 +585,7 @@ test("an upload cut off by a reload stays on the device, is announced as waiting
 });
 
 test("an upload the server confirms leaves nothing in the device queue, and one it refuses is reported, not kept", async ({ page }, testInfo) => {
-  test.skip(!username || !password, "Set RIPIANO_E2E_USERNAME and RIPIANO_E2E_PASSWORD");
+  test.skip(!username || !password, "Set KAIROS_E2E_USERNAME and KAIROS_E2E_PASSWORD");
   await signIn(page);
   let refuse = false;
   await page.route((url) => url.pathname === "/api/documents", (route: Route) => {
@@ -614,7 +614,7 @@ test("an upload the server confirms leaves nothing in the device queue, and one 
 });
 
 test("Inbox explanations are shown whole, on as many lines as they need", async ({ page }) => {
-  test.skip(!username || !password, "Set RIPIANO_E2E_USERNAME and RIPIANO_E2E_PASSWORD");
+  test.skip(!username || !password, "Set KAIROS_E2E_USERNAME and KAIROS_E2E_PASSWORD");
   await signIn(page);
   const failure = "Text recognition failed for this file. The original is safe; try OCR again, or replace the file with a better scan.";
   const warning = "This PDF is damaged, so some of its pages may be missing. Open it to check the pages, then mark it as checked or replace it.";
@@ -646,7 +646,7 @@ const EXISTING_TYPE = { id: "00000000-0000-4000-8000-00000000d020", name: "Invoi
 const EXISTING_TAG = { id: "00000000-0000-4000-8000-00000000e020", name: "bills", color: "#4b6bfb", description: "", barcode_value: "", parent_id: null };
 
 test("typing an existing name into Add a type or Create a tag chooses the existing one, and Save keeps it", async ({ page }) => {
-  test.skip(!username || !password, "Set RIPIANO_E2E_USERNAME and RIPIANO_E2E_PASSWORD");
+  test.skip(!username || !password, "Set KAIROS_E2E_USERNAME and KAIROS_E2E_PASSWORD");
   await signIn(page);
   const fake = await mockDocument(page);
   let creates = 0;
@@ -682,7 +682,7 @@ test("typing an existing name into Add a type or Create a tag chooses the existi
 });
 
 test("when the server says the name already exists, the list is loaded again and the existing type or tag is chosen", async ({ page }) => {
-  test.skip(!username || !password, "Set RIPIANO_E2E_USERNAME and RIPIANO_E2E_PASSWORD");
+  test.skip(!username || !password, "Set KAIROS_E2E_USERNAME and KAIROS_E2E_PASSWORD");
   await signIn(page);
   const fake = await mockDocument(page);
   // Created meanwhile somewhere else: the lists loaded with the dialog do not have them yet.
@@ -717,7 +717,7 @@ test("when the server says the name already exists, the list is loaded again and
 });
 
 test("Italian: an existing type typed again is chosen and announced", async ({ page }) => {
-  test.skip(!username || !password, "Set RIPIANO_E2E_USERNAME and RIPIANO_E2E_PASSWORD");
+  test.skip(!username || !password, "Set KAIROS_E2E_USERNAME and KAIROS_E2E_PASSWORD");
   await signIn(page, true);
   await mockDocument(page);
   // The create request is faked too, so this test can never add a real type to the account.
@@ -741,7 +741,7 @@ test("Italian: an existing type typed again is chosen and announced", async ({ p
 // Review of the H2 fix (M-1, L-4): an upload still running when the person on this device changes sends nothing more,
 // and signing out during an upload asks what to do with the files kept on the device.
 test("after someone else signs in mid-upload, the remaining files are not sent and stay kept for the person who chose them", async ({ page }, testInfo) => {
-  test.skip(!username || !password, "Set RIPIANO_E2E_USERNAME and RIPIANO_E2E_PASSWORD");
+  test.skip(!username || !password, "Set KAIROS_E2E_USERNAME and KAIROS_E2E_PASSWORD");
   await signIn(page);
   const other = "r10-someone-else";
   let otherSignedIn = false;
@@ -757,7 +757,7 @@ test("after someone else signs in mid-upload, the remaining files are not sent a
   const held = new Promise<void>((resolve) => { release = resolve; });
   await page.route((url) => url.pathname === "/api/documents", async (route: Route) => {
     if (route.request().method() !== "POST") return route.fallback();
-    posts.push((await route.request().headerValue("x-ripiano-scan-id")) ?? "");
+    posts.push((await route.request().headerValue("x-kairos-scan-id")) ?? "");
     await held; // the first file is still on its way while the person changes
     return route.fulfill({ status: 502, contentType: "text/html", body: "<html><body>502 Bad Gateway</body></html>" });
   });
@@ -790,7 +790,7 @@ test("after someone else signs in mid-upload, the remaining files are not sent a
   await page.waitForTimeout(5000); // longer than the first automatic retry (3 s)
   expect(posts).toHaveLength(1); // nothing was sent into the other person's account
   const owners = await page.evaluate(() => new Promise<string[]>((resolve) => {
-    const open = indexedDB.open("ripiano-uploads", 1);
+    const open = indexedDB.open("kairos-uploads", 1);
     open.onsuccess = () => {
       const all = open.result.transaction("pending", "readonly").objectStore("pending").getAll();
       all.onsuccess = () => { open.result.close(); resolve((all.result as { owner: string }[]).map((item) => item.owner)); };

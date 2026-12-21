@@ -10,9 +10,9 @@ The round-14 medium finding was that a reader opening a shared pending document 
 
 ## Verification
 
-- `cd services/api && RIPIANO_DEBUG=1 .venv/bin/pytest -q archive/test_people.py archive/test_api_contract.py` — **11 passed**.
-- `cd services/api && RIPIANO_DEBUG=1 .venv/bin/pytest -q` — **459 passed, 17 skipped** in 75.17 seconds.
+- `cd services/api && KAIROS_DEBUG=1 .venv/bin/pytest -q archive/test_people.py archive/test_api_contract.py` — **11 passed**.
+- `cd services/api && KAIROS_DEBUG=1 .venv/bin/pytest -q` — **459 passed, 17 skipped** in 75.17 seconds.
 - `cd apps/web && npx tsc --noEmit -p . && npm run build` — passed; Vite's existing large-chunk warning remains.
-- Built `ripiano-shared-fix-web:local` and ran the focused `e2e/judge-round11.spec.ts` `round 14:` case on the local Compose stack in Chrome 157, desktop 1440×900 and mobile emulation 390×844 — **2 passed**. The browser test mocks only the shared-list/detail/notes/history responses; the API regression separately checks the real authorization and summary calculation. Screenshots: [desktop](../../qa-artifacts/20261122-shared-worker-fix/desktop.png), [mobile](../../qa-artifacts/20261122-shared-worker-fix/mobile.png).
+- Built `kairos-shared-fix-web:local` and ran the focused `e2e/judge-round11.spec.ts` `round 14:` case on the local Compose stack in Chrome 157, desktop 1440×900 and mobile emulation 390×844 — **2 passed**. The browser test mocks only the shared-list/detail/notes/history responses; the API regression separately checks the real authorization and summary calculation. Screenshots: [desktop](../../qa-artifacts/20261122-shared-worker-fix/desktop.png), [mobile](../../qa-artifacts/20261122-shared-worker-fix/mobile.png).
 
 No live stopped-worker replay, installed-phone test, or independent three-judge rescore was run after this fix. Those are not implied by the focused results.

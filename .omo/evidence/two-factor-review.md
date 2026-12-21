@@ -11,7 +11,7 @@ It confirmed the following are correct:
 
 | Severity | Finding | Resolution |
 | --- | --- | --- |
-| HIGH | Django admin login bypassed 2FA and shared the app session. | The admin login form now redirects to Ripiano's sign-in. `admin.site.has_permission` needs active staff **and** a session flag set only by Ripiano's sign-in after the code check. Tested: the admin form, `force_login`, and Ripiano sign-in. |
+| HIGH | Django admin login bypassed 2FA and shared the app session. | The admin login form now redirects to Kairos's sign-in. `admin.site.has_permission` needs active staff **and** a session flag set only by Kairos's sign-in after the code check. Tested: the admin form, `force_login`, and Kairos sign-in. |
 | MEDIUM | Key rotation or a bad key caused 500s and a lockout with no way back in. | Recovery codes are checked before decrypting. An unreadable secret gives "use a recovery code". `manage.py reset_two_factor <user>` turns 2FA off for one account. MultiFernet key rotation is documented. Tested. |
 | MEDIUM | Anyone with the password could keep the owner locked out; password guessing was unthrottled. | Recovery codes work even while TOTP entry is locked. Sign-in is throttled per username (10 failures per 15 minutes) and per client address (30), using the Valkey cache shared across workers. nginx passes `X-Real-IP`. Tested (429). |
 | MEDIUM | DNS rebinding between the webhook check and the connection. | The webhook connects to the vetted IP literal, with the original `Host` header and TLS SNI or certificate check for the name. IPv4-mapped, 6to4, and NAT64-embedded addresses are checked too. Tested. |

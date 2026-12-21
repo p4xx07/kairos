@@ -1,11 +1,11 @@
-import { chromium, devices } from "/Users/debotta/dbrepos/ripiano/apps/web/node_modules/@playwright/test/index.mjs";
+import { chromium, devices } from "apps/web/node_modules/@playwright/test/index.mjs";
 import fs from "node:fs";
 const env = fs.readFileSync("/private/tmp/claude-501/-Users-debotta-dbrepos-ripiano/23569b07-51e7-4ab9-89ce-c4e342f5998a/scratchpad/judges.env","utf8");
 export const PW = (env.match(/^JUDGE1_PASSWORD=(.*)$/m)||[])[1]?.trim().replace(/^["']|["']$/g,"");
 export const USER = "judge1";
 export const BASE = "http://localhost:18080";
-export const OUT = "/Users/debotta/dbrepos/ripiano/qa-artifacts/20261118-r4-judge-1";
-export const FX = "/Users/debotta/dbrepos/ripiano/apps/web/e2e/fixtures";
+export const OUT = "qa-artifacts/20261118-r4-judge-1";
+export const FX = "apps/web/e2e/fixtures";
 export async function launch(mobile=false, locale="en-US") {
   const browser = await chromium.launch({ channel: "chrome" });
   const ctx = await browser.newContext(mobile ? { viewport:{width:390,height:844}, isMobile:true, hasTouch:true, deviceScaleFactor:3, locale, baseURL:BASE } : { viewport:{width:1440,height:900}, locale, baseURL:BASE });

@@ -13,8 +13,8 @@ Scope: model/migration 0067, category API, paper copy allocation and lookup, Pap
 
 ## Verification
 
-- `RIPIANO_DEBUG=1 .venv/bin/pytest -q`: **465 passed, 17 skipped**. Skips require the host zbar library.
-- `RIPIANO_DEBUG=1 .venv/bin/python manage.py makemigrations --check --dry-run`: no changes detected.
+- `KAIROS_DEBUG=1 .venv/bin/pytest -q`: **465 passed, 17 skipped**. Skips require the host zbar library.
+- `KAIROS_DEBUG=1 .venv/bin/python manage.py makemigrations --check --dry-run`: no changes detected.
 - `npx tsc --noEmit -p .` and `npm run build`: passed. Vite emitted its existing large-chunk advisory.
 - Focused Playwright flows on isolated `http://localhost:18122`: **8 passed** across desktop and mobile. Included category add/rename, sequential code, QR location, document essentials, archive search/filter, missing paper. The initial run at `127.0.0.1` was rejected by CSRF because the synthetic stack's configured origin is `localhost`; rerunning with the configured origin passed.
 - `git diff --check`: passed.

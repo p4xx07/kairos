@@ -18,7 +18,7 @@ No CRITICAL, HIGH, or MEDIUM finding. The row lock on `Document` serializes the 
 
 ### Test and skill-perspective check
 
-- Independently ran `RIPIANO_DEBUG=1 .venv/bin/pytest archive/test_classification.py -q` from `services/api`: **15 passed**.
+- Independently ran `KAIROS_DEBUG=1 .venv/bin/pytest archive/test_classification.py -q` from `services/api`: **15 passed**.
 - Independently ran `npm run build` from `apps/web`: **passed**.
 - `git diff --check`: **passed**.
 - The executor’s reported full suite (**168 passed, 6 skipped**) and the expanded desktop/mobile browser test (**2 passed**) were inspected as supporting evidence; they were not treated as substitutes for the focused checks above.
@@ -34,7 +34,7 @@ Independent read-only code judge verdict, transcribed from its completed agent r
 
 ## Evidence independently checked
 
-- `RIPIANO_DEBUG=1 .venv/bin/pytest -q archive/test_classification.py`: 11 passed.
+- `KAIROS_DEBUG=1 .venv/bin/pytest -q archive/test_classification.py`: 11 passed.
 - `manage.py check`: no issues. `npx tsc --noEmit`: clean. Django 5.2.19.
 - Compiled the candidate queryset for SQLite and PostgreSQL. The slice-then-annotate chain is one valid statement; PostgreSQL's DISTINCT + ORDER BY rule is satisfied; the slice is kept.
 - Five fixed queries, with no N+1. Owner isolation holds in the view (404 for foreign or trashed documents) and for candidates and tag links. The code writes nothing.
@@ -52,4 +52,4 @@ Independent read-only code judge verdict, transcribed from its completed agent r
 
 ## Follow-up after review
 
-Browser screenshots from the reused test account showed sender and type suggestions based only on fixture boilerplate ("ripiano", "judge", "mobile"). Words found in more than max(4, 25%) of the compared examples are now ignored as evidence. A test covers this. After the change, the API suite passed 81 tests with one PostgreSQL-only skip.
+Browser screenshots from the reused test account showed sender and type suggestions based only on fixture boilerplate ("kairos", "judge", "mobile"). Words found in more than max(4, 25%) of the compared examples are now ignored as evidence. A test covers this. After the change, the API suite passed 81 tests with one PostgreSQL-only skip.

@@ -3,7 +3,7 @@
 Sources: `.omo/evidence/judge-2-round-2-report.md`, plus judge 3 items H2, M1, and M4 (UI) from the coordinator (`judge-3-round-2-report.md`).
 Scope: `apps/web` only. No dependencies were added, Docker was not touched, and the stack was not rebuilt or restarted.
 
-Regression spec: `apps/web/e2e/round2-navigation.spec.ts` (9 tests × desktop and mobile). It uses the real server with `RIPIANO_E2E_USERNAME`/`PASSWORD` and English labels.
+Regression spec: `apps/web/e2e/round2-navigation.spec.ts` (9 tests × desktop and mobile). It uses the real server with `KAIROS_E2E_USERNAME`/`PASSWORD` and English labels.
 Checks run: `npx tsc --noEmit -p .` passed, `npm run build` passed, and `playwright --list` parses the spec.
 I did **not** run the spec against the shared stack: it runs the previous build and the judges are using it.
 I did verify the behavior locally against `vite preview` of the new build, with every `/api` call mocked through `page.route`. That throwaway harness was deleted afterwards. It covered:
@@ -24,7 +24,7 @@ I did verify the behavior locally against `vite preview` of the new build, with 
 - One effect keeps the address in sync with `view` and the open document:
   - a screen change pushes an entry; choosing the screen you are already on pushes nothing;
   - the first sync and sign-out replace the entry instead.
-- Opening a document pushes `?document=<id>` with `{ripianoDialog: true}`, so Back closes the dialog.
+- Opening a document pushes `?document=<id>` with `{kairosDialog: true}`, so Back closes the dialog.
   - Closing the dialog with its button or Esc calls `history.back()` on that entry, so no dead entry is left behind.
   - Going from the dialog to another screen (Tags, Locations) replaces the dialog entry.
 - A `popstate` handler restores the screen and moves focus to its heading.
@@ -94,7 +94,7 @@ I did verify the behavior locally against `vite preview` of the new build, with 
 
 **H2 Stable scan ID for web uploads: done.**
 - `uploadQueue.newScanId()` builds a UUID v4 from `crypto.getRandomValues`, because `crypto.randomUUID` needs a secure context and a NAS on plain http does not have one. The format matches the server's `str(UUID(...))` check in `views.py`.
-- Every live upload sends `X-Ripiano-Scan-ID`.
+- Every live upload sends `X-Kairos-Scan-ID`.
 - When a live attempt fails and the file is queued, the same ID is stored with the entry (`PendingUpload.scanId`) and sent again on retry. Older queued entries get a new ID when they are sent.
 - **Server note:** today `views.py` stores a scan-ID upload as `source=android`, so the Library would label web uploads "Scanned with Android". The API must accept the header for web uploads without changing the source; that change belongs to whoever owns `services/api`.
 

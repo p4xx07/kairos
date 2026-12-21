@@ -84,7 +84,7 @@ None.
 - **L3.** Card icon links ("Apri il PDF ricercabile di …", "Scarica …") are 40x44 px on mobile, and "Chiudi la navigazione" is 43x44. That passes WCAG 2.5.8 (24 px) but is below the 44 px the rest of the app uses.
 - **L4.** The unsaved-changes guard uses `role="dialog"` rather than `alertdialog` and has no heading. It is announced as a generic dialog, although focus handling is correct.
 - **L5.** The sticker-scan result offers only "Apri documento". Moving the copy you just scanned takes one more screen (open the document, scroll to Copie cartacee).
-- **L6.** Italian style nits: "L'OCR non è riuscito a terminare: Il riconoscimento…" has a capital after the colon (Inbox). "Sei offline" (offline page) and "Sei offline o Ripiano non è raggiungibile" (banner) use different wording. Otherwise the Italian is natural and idiomatic throughout ("Tienilo al suo posto", plural-correct counts, Italian search operator names and hints).
+- **L6.** Italian style nits: "L'OCR non è riuscito a terminare: Il riconoscimento…" has a capital after the colon (Inbox). "Sei offline" (offline page) and "Sei offline o Kairos non è raggiungibile" (banner) use different wording. Otherwise the Italian is natural and idiomatic throughout ("Tienilo al suo posto", plural-correct counts, Italian search operator names and hints).
 - **L7.** The Agents "Attività recente" list is unbounded on mobile (dozens of entries before the "Collega un agente" form), so a phone user has to scroll a long way to reach the form.
 
 ## Most serious finding

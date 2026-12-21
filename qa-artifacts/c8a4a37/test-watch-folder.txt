@@ -1,5 +1,5 @@
 Invocation:
-RIPIANO_DEBUG=1 uv run pytest -q archive/test_watch_folder.py
+KAIROS_DEBUG=1 uv run pytest -q archive/test_watch_folder.py
 
 Result:
 .                                                                        [100%]

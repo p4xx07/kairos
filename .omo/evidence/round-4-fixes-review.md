@@ -19,7 +19,7 @@ Docker and the Playwright suite at :18080 were not touched; e2e specs were read,
 
 | Command | Result |
 | --- | --- |
-| `cd services/api && RIPIANO_DEBUG=1 .venv/bin/pytest -q -x` | 328 passed, 14 skipped (53.8 s) |
+| `cd services/api && KAIROS_DEBUG=1 .venv/bin/pytest -q -x` | 328 passed, 14 skipped (53.8 s) |
 | `cd apps/web && npx tsc --noEmit -p .` | clean |
 | `cd apps/web && npm run build` | built; PWA precache 8 entries (782 KiB) |
 | `git diff archive/api_contract_v1.json` | additions only (`document_date_origin`, `title_template`, `set_storage_path_id`, `set_custom_fields`, `share_with`); nothing removed or retyped |

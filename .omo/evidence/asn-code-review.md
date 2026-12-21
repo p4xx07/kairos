@@ -6,7 +6,7 @@ Reviewed the uncommitted ASN-only PDF barcode splitting change. It records ASN p
 
 ## Independent verification
 
-- `RIPIANO_DEBUG=1 ./.venv/bin/pytest archive/test_barcodes.py -q` — **6 passed, 7 skipped** (the skips require Linux zbar).
+- `KAIROS_DEBUG=1 ./.venv/bin/pytest archive/test_barcodes.py -q` — **6 passed, 7 skipped** (the skips require Linux zbar).
 - Linux zbar targeted test: `docker exec ... pytest archive/test_barcodes.py -q -k 'asn_barcodes_split_a_multi_document_scan'` — **1 passed, 12 deselected**.
 - `git diff --check` — passed.
 - A full Linux image suite was attempted but the container process was resource-killed after starting (`exit 137`). The focused real-zbar test above then passed.
@@ -49,7 +49,7 @@ The prior browser-repeatability finding is resolved. `apps/web/e2e/barcodes.spec
 
 Fresh verification:
 
-- `RIPIANO_DEBUG=1 ./.venv/bin/pytest archive/test_barcodes.py -q` — **7 passed, 8 skipped**.
+- `KAIROS_DEBUG=1 ./.venv/bin/pytest archive/test_barcodes.py -q` — **7 passed, 8 skipped**.
 - `git diff --check` — passed.
 
 No new correctness or test-quality finding was identified. The same skill-perspective assessment remains applicable: no slop, needless abstraction, or implementation-mirroring test burden was found.

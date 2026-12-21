@@ -81,9 +81,9 @@ def _tag_barcode_value(raw):
     value = raw.strip()
     if len(value) > 100 or not value.isascii() or not value.isprintable():
         raise ValueError("Barcode value must be printable ASCII text up to 100 characters")
-    if (value and (value.casefold() == settings.RIPIANO_BARCODE_SEPARATOR.casefold()
-                   or re.fullmatch(rf"{re.escape(settings.RIPIANO_BARCODE_ASN_PREFIX)}\s*0*\d{{1,9}}", value, re.IGNORECASE)
-                   or value.casefold().startswith(settings.RIPIANO_BARCODE_TAG_PREFIX.casefold()))):
+    if (value and (value.casefold() == settings.KAIROS_BARCODE_SEPARATOR.casefold()
+                   or re.fullmatch(rf"{re.escape(settings.KAIROS_BARCODE_ASN_PREFIX)}\s*0*\d{{1,9}}", value, re.IGNORECASE)
+                   or value.casefold().startswith(settings.KAIROS_BARCODE_TAG_PREFIX.casefold()))):
         raise ValueError("This barcode is reserved for a separator, archive number, or tag name")
     return value
 
@@ -550,10 +550,10 @@ def tag_barcode_label(request, tag_id):
     qr.save(output, kind="svg", scale=3, border=2, dark="#183e32")
     name = escape(tag.name[:70])
     code = escape(tag.barcode_value)
-    lang, title, kind = ("it" if wants_italian(request) else "en"), escape(display(request, "Ripiano tag {0}", tag.name[:70])), escape(display(request, "tag"))
+    lang, title, kind = ("it" if wants_italian(request) else "en"), escape(display(request, "Kairos tag {0}", tag.name[:70])), escape(display(request, "tag"))
     html = f"""<!doctype html><html lang="{lang}"><meta charset="utf-8"><title>{title}</title>
 <style>@page{{size:70mm 40mm;margin:0}}body{{margin:0;font-family:Arial,sans-serif;color:#183e32}}.label{{box-sizing:border-box;width:70mm;height:40mm;padding:3mm;display:flex;gap:3mm;border:1px solid #bbb}}svg{{width:30mm;height:30mm;flex:none}}.text{{overflow:hidden}}.brand{{font-size:8pt;font-weight:bold}}h1{{font-size:11pt;margin:2mm 0 1mm;overflow:hidden}}.code{{font-size:8pt;overflow-wrap:anywhere}}</style>
-<div class="label">{output.getvalue().decode("utf-8")}<div class="text"><div class="brand">ripiano · {kind}</div><h1>{name}</h1><div class="code">{code}</div></div></div></html>"""
+<div class="label">{output.getvalue().decode("utf-8")}<div class="text"><div class="brand">kairos · {kind}</div><h1>{name}</h1><div class="code">{code}</div></div></div></html>"""
     response = HttpResponse(html, content_type="text/html; charset=utf-8")
     response["Content-Security-Policy"] = "default-src 'none'; style-src 'unsafe-inline'"
     return response

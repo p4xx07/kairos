@@ -22,6 +22,6 @@ for name, (sender, title, lines) in DOCS.items():
     draw.text((110, 240), title, fill="black", font=ImageFont.truetype(bold, 52))
     for index, line in enumerate(lines):
         draw.text((110, 380 + index * 90), line, fill="black", font=ImageFont.truetype(font, 40))
-    draw.text((110, 1600), "Documento di esempio generato per la demo di Ripiano", fill="#777", font=ImageFont.truetype(font, 28))
+    draw.text((110, 1600), "Documento di esempio generato per la demo di Kairos", fill="#777", font=ImageFont.truetype(font, 28))
     image.save(out / f"{name}.png")
 print("made", len(DOCS))

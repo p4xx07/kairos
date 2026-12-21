@@ -255,7 +255,7 @@ def test_worker_heartbeat_is_judged_by_the_database_clock(tmp_path):
 
 
 def test_each_worker_reports_for_the_queues_it_consumes():
-    from ripiano.celery import _start_worker_heartbeat
+    from kairos.celery import _start_worker_heartbeat
 
     sender = SimpleNamespace(hostname="celery@worker", task_consumer=SimpleNamespace(queues=[SimpleNamespace(name="celery")]))
     with patch("archive.processing_status.WorkerBeat") as beat:
@@ -364,7 +364,7 @@ def test_only_text_recognition_uses_the_ocr_queue():
     from django.conf import settings
 
     import archive.tasks  # noqa: F401 - registers every task
-    from ripiano.celery import app
+    from kairos.celery import app
 
     registered = {name for name in app.tasks if name.startswith("archive.tasks.")}
     scheduled = {entry["task"] for entry in app.conf.beat_schedule.values()}

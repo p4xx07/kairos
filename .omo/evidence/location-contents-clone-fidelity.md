@@ -9,10 +9,10 @@
 - Uncommitted diff against `94eedfb`, including the live React surface in `apps/web/src/PhysicalPanel.tsx`, API response semantics in `services/api/archive/physical_views.py`, and the browser scenario in `apps/web/e2e/physical-missing.spec.ts`.
 - [Desktop missing-location contents capture](../../apps/web/test-results/physical-missing-a-missing-e4621-ker-and-last-known-location-desktop/missing-location-contents.png).
 - [Mobile missing-location contents capture](../../apps/web/test-results/physical-missing-a-missing-e4621-ker-and-last-known-location-mobile/missing-location-contents.png).
-- The established Ripiano design tokens and physical-archive styles in `apps/web/src/style.css`.
+- The established Kairos design tokens and physical-archive styles in `apps/web/src/style.css`.
 - The shared live `Button` primitive in `apps/web/src/ui.tsx`.
 
-No external visual reference was provided for this narrow increment, so fidelity is assessed against the existing Ripiano physical-archive surface and its token system.
+No external visual reference was provided for this narrow increment, so fidelity is assessed against the existing Kairos physical-archive surface and its token system.
 
 ## Findings
 

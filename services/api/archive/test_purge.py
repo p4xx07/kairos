@@ -38,7 +38,7 @@ def test_purge_waits_for_snapshot_then_removes_live_files_and_linked_data(tmp_pa
     client = Client()
     path = f"/api/documents/{document.id}/purge"
 
-    with override_settings(MEDIA_ROOT=media, RIPIANO_BACKUP_ROOT=backups):
+    with override_settings(MEDIA_ROOT=media, KAIROS_BACKUP_ROOT=backups):
         assert client.post(path).status_code == 401
         client.force_login(other)
         assert client.post(path).status_code == 404
@@ -88,7 +88,7 @@ def test_failed_purge_keeps_files_and_can_be_retried(tmp_path):
     document, original, archive = make_document(owner, media, original_bytes=b"expected")
     client = Client()
     client.force_login(owner)
-    with override_settings(MEDIA_ROOT=media, RIPIANO_BACKUP_ROOT=backups):
+    with override_settings(MEDIA_ROOT=media, KAIROS_BACKUP_ROOT=backups):
         assert client.post(f"/api/documents/{document.id}/trash").status_code == 200
         with patch("archive.purge_views.purge_document.delay", side_effect=RuntimeError("Broker unavailable")):
             response = client.post(f"/api/documents/{document.id}/purge")
@@ -127,7 +127,7 @@ def test_purge_rejects_unsafe_media_paths(tmp_path):
     )
     client = Client()
     client.force_login(owner)
-    with override_settings(MEDIA_ROOT=media, RIPIANO_BACKUP_ROOT=backups):
+    with override_settings(MEDIA_ROOT=media, KAIROS_BACKUP_ROOT=backups):
         assert client.post(f"/api/documents/{document.id}/trash").status_code == 200
         with patch("archive.purge_views.purge_document.delay"):
             job_id = client.post(f"/api/documents/{document.id}/purge").json()["id"]
@@ -142,7 +142,7 @@ def test_storage_permission_failure_is_visible_and_retryable(tmp_path):
     document, original, archive = make_document(owner, media, "permissions")
     client = Client()
     client.force_login(owner)
-    with override_settings(MEDIA_ROOT=media, RIPIANO_BACKUP_ROOT=backups):
+    with override_settings(MEDIA_ROOT=media, KAIROS_BACKUP_ROOT=backups):
         assert client.post(f"/api/documents/{document.id}/trash").status_code == 200
         with patch("archive.purge_views.purge_document.delay"):
             job_id = client.post(f"/api/documents/{document.id}/purge").json()["id"]

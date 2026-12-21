@@ -6,7 +6,7 @@ Uncommitted NAS browse export work: owner-only API, `BrowseExportRun`, maintenan
 
 ## Evidence independently checked
 
-- `RIPIANO_DEBUG=1 .venv/bin/pytest -q archive/test_browse_export.py`: 2 passed.
+- `KAIROS_DEBUG=1 .venv/bin/pytest -q archive/test_browse_export.py`: 2 passed.
 - Django system check and migration dry-run: passed; no model drift.
 - `npm run build`: passed.
 - Local and Portainer Compose configuration: passed.

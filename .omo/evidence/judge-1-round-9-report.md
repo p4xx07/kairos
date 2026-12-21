@@ -1,10 +1,10 @@
 # Judge 1 — quality round 9 report
 
-- **Candidate SHA:** 1a365f35c12509f79da9cd9c459b426dca1f4ec4 (branch `codex/initial-implementation`). The running images in Compose project `ripiano-j1` were built at 2026-11-19T14:04Z from this commit. Two newer commits (4fc2458, c06ffba) arrived on the branch during the review. I did not judge them, but I note below where they already fix a finding.
+- **Candidate SHA:** 1a365f35c12509f79da9cd9c459b426dca1f4ec4 (branch `codex/initial-implementation`). The running images in Compose project `kairos-j1` were built at 2026-11-19T14:04Z from this commit. Two newer commits (4fc2458, c06ffba) arrived on the branch during the review. I did not judge them, but I note below where they already fix a finding.
 - **Date:** 2026-11-19
 - **Emphasis:** a first-time owner: install, capture and filing, retrieval, paper copies and stickers, damaged PDFs, recovery.
 - **Browser:** Playwright 1.64.1 (`@playwright/test` from apps/web), Chrome channel 157.0.8103.79. Desktop is 1440x900. Mobile emulation is 390x844 with isMobile, hasTouch, and DPR 2. Locales were en-US and it-IT.
-- **Stack:** http://localhost:18101, Compose project `ripiano-j1`. No image rebuild and no env edits. The stack was left running with all 9 services up.
+- **Stack:** http://localhost:18101, Compose project `kairos-j1`. No image rebuild and no env edits. The stack was left running with all 9 services up.
 - **Screen reader:** none is installed. I used Playwright `locator.ariaSnapshot()` as a stand-in.
 - **Environment note:** the host wall clock jumped about 4 hours during the session (`date` went from 16:37 to 20:44 CET within minutes). This affected one timing observation (see finding H1). It is not an app defect.
 
@@ -31,9 +31,9 @@ The scripts are in `/private/tmp/claude-501/-Users-debotta-dbrepos-ripiano/23569
 | `21-agents.mjs`, `22-mcp.mjs`, `23-mcp2.mjs`, `24-revoke.mjs`, `25-check401.mjs` | Two scoped agent grants, MCP `tools/list` and calls, a text-oracle probe, revocation, then 401 checks. |
 | `26-backup-mobile.mjs` | Tapping a suggestion on mobile, then "Back up now". |
 
-State was checked with `docker compose -p ripiano-j1 --env-file …/jstacks/j1/stack.env exec -T api /app/.venv/bin/python manage.py shell < dumpN.py`. These scripts read only.
+State was checked with `docker compose -p kairos-j1 --env-file …/jstacks/j1/stack.env exec -T api /app/.venv/bin/python manage.py shell < dumpN.py`. These scripts read only.
 
-I re-ran the API suite with `cd services/api && RIPIANO_DEBUG=1 .venv/bin/pytest -q`. Result: `372 passed, 15 skipped in 61.78s`. This matches round9-verification.md.
+I re-ran the API suite with `cd services/api && KAIROS_DEBUG=1 .venv/bin/pytest -q`. Result: `372 passed, 15 skipped in 61.78s`. This matches round9-verification.md.
 
 ## Fixture IDs used
 
@@ -73,7 +73,7 @@ I re-ran the API suite with `cd services/api && RIPIANO_DEBUG=1 .venv/bin/pytest
   - The filters cover tag, sender, type, paper copy, custom detail, and date from/to.
 - **Paper copies.** I created nested locations (22) and sticker R-3ECRVP2F (23), and printed its label (24).
 - **Camera scanning (25).** "Scan with camera" read the printed QR through a fake camera on desktop and on mobile, and showed the copy and its location.
-  - When permission is denied, the dialog says "Ripiano may not use the camera… or type the code" and offers "Type the code instead".
+  - When permission is denied, the dialog says "Kairos may not use the camera… or type the code" and offers "Type the code instead".
   - When BarcodeDetector is missing, the button is hidden and the intro switches to "Type the code… Or open its QR code with your phone's camera app".
 - **Moving a copy (27–28).** On mobile in Italian I moved the copy to "Study cabinet / Tax box 2026". The status line reminded me to reprint the sticker. Scanning again showed the new location.
 
@@ -128,7 +128,7 @@ None.
 
 Reproduction:
 1. Upload tag-barcode-mobile.pdf, office-sheet.xlsx, and office-slides.pptx.
-2. About 3 s later, run `docker compose -p ripiano-j1 … kill worker`.
+2. About 3 s later, run `docker compose -p kairos-j1 … kill worker`.
 3. Run `start worker`.
 
 What happens:

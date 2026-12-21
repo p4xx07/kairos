@@ -18,6 +18,8 @@ from django.db.models import Expression
 
 CONFIGS = ("simple", "italian", "english")
 MAX_QUERY_WORDS = 32
+# The SQL function that builds the stored search vector, created by migrations 0055 and 0056.
+SEARCH_FUNCTION = "ripiano_document_search_tsv"  # legacy name: database function kept as created
 FOLD_FROM = "àáâäèéêëìíîïòóôöùúûüÀÁÂÄÈÉÊËÌÍÎÏÒÓÔÖÙÚÛÜ"
 FOLD_TO = "aaaaeeeeiiiioooouuuuAAAAEEEEIIIIOOOOUUUU"
 FOLD_TABLE = str.maketrans(FOLD_FROM, FOLD_TO)
@@ -55,7 +57,7 @@ class StoredSearchVector(Expression):
         # until small-batch backfill reaches them. Null vectors from before 0055 are handled too.
         column = {name: f"{table}.{connection.ops.quote_name(name)}" for name in ("search_tsv", "search_tsv_version", "title", "extracted_text", "action_note")}
         sql = ("CASE WHEN %(search_tsv_version)s >= 2 AND %(search_tsv)s IS NOT NULL THEN %(search_tsv)s "
-               "ELSE ripiano_document_search_tsv(%(title)s, %(extracted_text)s, %(action_note)s) END") % column
+               f"ELSE {SEARCH_FUNCTION}(%(title)s, %(extracted_text)s, %(action_note)s) END") % column
         return sql, []
 
     def get_group_by_cols(self):
@@ -101,8 +103,8 @@ def backfill(limit=200):
         return 0, False
     with connection.cursor() as cursor:
         cursor.execute(
-            """
-            UPDATE archive_document SET search_tsv = ripiano_document_search_tsv(title, extracted_text, action_note), search_tsv_version = 2
+            f"""
+            UPDATE archive_document SET search_tsv = {SEARCH_FUNCTION}(title, extracted_text, action_note), search_tsv_version = 2
             WHERE id IN (SELECT id FROM archive_document WHERE search_tsv_version < 2 OR search_tsv IS NULL LIMIT %s FOR UPDATE SKIP LOCKED)
             """, [limit])
         indexed = cursor.rowcount

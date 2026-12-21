@@ -2,8 +2,8 @@ import { expect, test, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 
-const username = process.env.RIPIANO_E2E_USERNAME;
-const password = process.env.RIPIANO_E2E_PASSWORD;
+const username = process.env.KAIROS_E2E_USERNAME;
+const password = process.env.KAIROS_E2E_PASSWORD;
 
 async function navigate(page: Page, name: string) {
   const menu = page.getByRole("button", { name: "Toggle menu" });
@@ -12,7 +12,7 @@ async function navigate(page: Page, name: string) {
 }
 
 test("a printed tag code files a scanned document", async ({ page }, testInfo) => {
-  test.skip(!username || !password, "Set RIPIANO_E2E_USERNAME and RIPIANO_E2E_PASSWORD");
+  test.skip(!username || !password, "Set KAIROS_E2E_USERNAME and KAIROS_E2E_PASSWORD");
   test.setTimeout(150000);
   const code = `ARCHIVE-BILLS-${testInfo.project.name.toUpperCase()}`;
   const tagName = `Barcode bills ${Date.now()} ${testInfo.project.name}`;

@@ -4,13 +4,13 @@ Date: 2026-11-20. Machine: macOS (Darwin 25.6.0), Docker Desktop. Playwright 1.6
 
 | Check | Command | Result |
 | --- | --- | --- |
-| API test suite | `cd services/api && RIPIANO_DEBUG=1 .venv/bin/pytest -q` | `457 passed, 17 skipped in 71.06s` |
-| Migrations complete | `RIPIANO_DEBUG=1 .venv/bin/python manage.py makemigrations --check --dry-run` | `No changes detected` (new migration `0065_worker_heartbeat_queued_at`) |
+| API test suite | `cd services/api && KAIROS_DEBUG=1 .venv/bin/pytest -q` | `457 passed, 17 skipped in 71.06s` |
+| Migrations complete | `KAIROS_DEBUG=1 .venv/bin/python manage.py makemigrations --check --dry-run` | `No changes detected` (new migration `0065_worker_heartbeat_queued_at`) |
 | Web type check | `cd apps/web && npx tsc --noEmit` | exit 0, no output |
 | Web production build | `cd apps/web && npm run build` | exit 0 |
 | Pull-only Compose file valid | `docker compose -f deploy/docker-compose.yaml --env-file deploy/env.example config -q` | exit 0 |
 | Compose build and start | `docker compose --env-file <local env> up -d --build` | exit 0; api, mcp, db, broker, converter, worker, maintenance_worker healthy; 0065 applied |
-| Browser e2e, desktop + mobile, on the rebuilt stack | `RIPIANO_E2E_ORIGIN=http://localhost:18080 … npx playwright test --grep-invert visual` | `402 passed, 48 skipped (11.1m)`, 0 failed |
+| Browser e2e, desktop + mobile, on the rebuilt stack | `KAIROS_E2E_ORIGIN=http://localhost:18080 … npx playwright test --grep-invert visual` | `402 passed, 48 skipped (11.1m)`, 0 failed |
 | Clean-stack install → backup (with the worker killed mid-processing) → restore | see `restore-drill-round12.md` | PASS: restore verified, and a backup taken with the worker killed mid-split completed; snapshot `20261120T101022109306Z-a58bfa65` |
 | Independent code reviews of the round-11 fixes (API and web) | see `round11-fixes-review.md` | two reviews; every High and Medium fixed; open Lows listed with reasons |
 

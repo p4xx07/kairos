@@ -15,7 +15,7 @@ Scope: migration 0068, retired sticker aliases, replacement API, document and Pa
 - Focused API physical/portable/contract tests after the collision fix: **16 passed**.
 - Django `manage.py check`: no issues; migration check: no changes detected.
 - Web `npm run build`: passed; Vite's existing large-chunk advisory remains.
-- Isolated PostgreSQL stack `ripiano-r14-j2`: migration 0068 applied successfully; **8 Playwright tests passed** across desktop/mobile against the final lookup code, including replacing a label and finding the old QR, document essentials, missing paper, and archive search/filter.
+- Isolated PostgreSQL stack `kairos-r14-j2`: migration 0068 applied successfully; **8 Playwright tests passed** across desktop/mobile against the final lookup code, including replacing a label and finding the old QR, document essentials, missing paper, and archive search/filter.
 - Full API suite after the collision fix: **467 passed, 17 skipped** (host zbar unavailable).
 - `git diff --check`: passed.
 

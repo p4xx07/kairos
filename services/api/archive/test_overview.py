@@ -40,3 +40,25 @@ def test_overview_counts_only_the_owners_visible_documents():
     assert len(data["monthly"]) == 12 and sum(row["count"] for row in data["monthly"]) == 3
     assert data["health"]["backup"] is None and data["health"]["mailboxes"] == {"total": 0, "with_errors": 0}
     assert data["health"]["queues"] is None  # only the archive owner sees queue depths
+
+
+@pytest.mark.django_db
+def test_recent_documents_and_compact_collection_follow_library_scope():
+    owner = get_user_model().objects.create_user("reader")
+    other = get_user_model().objects.create_user("other")
+    for n in range(7):
+        make(owner, f"Lease {n}", status="ready")
+    make(owner, "Lease hidden", is_split_source=True)
+    removed = make(owner, "Lease discarded", trashed_at=timezone.now())
+    make(other, "Lease private")
+    make(owner, "Invoice", duplicate_of=removed)
+    client = Client()
+    client.force_login(owner)
+    overview = client.get("/api/overview").json()
+    assert overview["documents"]["duplicates"] == 0
+    assert [row["title"] for row in overview["recent"]] == ["Invoice", "Lease 6", "Lease 5", "Lease 4", "Lease 3"]
+    params = {"q": "Lease", "sort": "newest"}
+    full = client.get("/api/documents", params).json()
+    preview = client.get("/api/documents", {**params, "preview": "collection"}).json()
+    assert preview["counts"] == full["counts"] and preview["counts"]["total"] == 7
+    assert preview["documents"] == [{k: row[k] for k in ("id", "title")} for row in full["documents"][:3]]

@@ -3,11 +3,11 @@
 // ===== lib.mjs =====
 import { createRequire } from "module";
 import fs from "fs";
-const require = createRequire("/Users/debotta/dbrepos/ripiano/apps/web/");
+const require = createRequire("apps/web/");
 export const { chromium, expect } = require("@playwright/test");
 export const S = "/private/tmp/claude-501/-Users-debotta-dbrepos-ripiano/23569b07-51e7-4ab9-89ce-c4e342f5998a/scratchpad";
-export const OUT = "/Users/debotta/dbrepos/ripiano/qa-artifacts/20261118-r3-judge-2";
-export const FIX = "/Users/debotta/dbrepos/ripiano/apps/web/e2e/fixtures";
+export const OUT = "qa-artifacts/20261118-r3-judge-2";
+export const FIX = "apps/web/e2e/fixtures";
 export const ORIGIN = "http://localhost:18080";
 export const USER = "judge2";
 export const PASS = fs.readFileSync(S + "/judges.env", "utf8").split("\n").find(l => l.startsWith("JUDGE2_PASSWORD=")).slice("JUDGE2_PASSWORD=".length).trim().replace(/^["']|["']$/g, "");
@@ -289,7 +289,7 @@ await search(`marzo 2026`);
 await search(`tag:"Utenze ${tag}"`);
 await search(`etichetta:"Utenze ${tag}"`);
 await search(`tag:Utenze`);
-await search(`RIPIANO JUDGE 9473`);
+await search(`KAIROS JUDGE 9473`);
 await search(`sticker:R-DZJAGVMN`);
 await search(`R-DZJAGVMN`);
 await search(`xyzzy-nonexistent`);

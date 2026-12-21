@@ -128,6 +128,7 @@ export type Document = {
   created_at: string;
   trashed_at: string | null;
   document_date: string | null;
+  document_date_origin?: string;
   correspondent: FilingItem | null;
   document_type: FilingItem | null;
   correspondent_origin: "none" | "rule" | "model" | "learned" | "manual" | "source";
@@ -160,6 +161,20 @@ export type Document = {
   processing_warning_reviewed_at?: string | null;
   /** Opaque token of the editable details as loaded; sent back as `base_version` so a stale save gets a 409. */
   edit_version?: string;
+  /** pagoPA payment notices; only in the single-document answers (detail, save, Mark paid), not in lists. */
+  payment_notices?: PaymentNotice[];
+};
+
+export type PaymentNotice = {
+  id: string;
+  /** 18 digits; shown grouped 4-4-4-4-2. */
+  notice_code: string;
+  creditor_fiscal_code: string;
+  /** Euro cents; null when the QR code carries no amount. */
+  amount_cents: number | null;
+  source: "barcode" | "manual_qr";
+  paid_at: string | null;
+  created_at: string;
 };
 
 /** A processing warning the owner has not marked as checked yet. */
@@ -205,6 +220,7 @@ export function suggestionBasis(item: FilingSuggestion, text: SuggestionBasisTex
 }
 
 export type FilingSuggestions = {
+  intake?: { title?: string; tag?: { id: string; name: string } };
   tags: FilingSuggestion[];
   correspondents: FilingSuggestion[];
   document_types: FilingSuggestion[];
@@ -347,7 +363,7 @@ export async function request<T>(
       if (cause instanceof DOMException && cause.name === "AbortError") throw cause;
       throw new ApiError(transportMessage("offline"), 0, {});
     }
-    // A proxy in front of Ripiano can answer with an HTML page (for example 413 for a large upload or 502 while the
+    // A proxy in front of Kairos can answer with an HTML page (for example 413 for a large upload or 502 while the
     // server restarts); never show "Unexpected token '<'" to the person.
     try {
       result = await response.json();
@@ -450,17 +466,17 @@ function idempotency(path: string, options: RequestInit): { slot: string; key: s
 
 const TRANSPORT_MESSAGES = {
   en: {
-    offline: "Ripiano can't be reached. Check your connection and try again.",
-    timedOut: "Ripiano can't be reached right now. Your changes are still here; try again.",
+    offline: "Kairos can't be reached. Check your connection and try again.",
+    timedOut: "Kairos can't be reached right now. Your changes are still here; try again.",
     tooLarge: "This file is larger than the server accepts.",
-    unavailable: "Ripiano is restarting or unavailable. Try again in a minute.",
+    unavailable: "Kairos is restarting or unavailable. Try again in a minute.",
     unexpected: "The server sent an unexpected reply. Try again.",
   },
   it: {
-    offline: "Impossibile raggiungere Ripiano. Controlla la connessione e riprova.",
-    timedOut: "Ripiano non è raggiungibile in questo momento. Le tue modifiche sono ancora qui; riprova.",
+    offline: "Impossibile raggiungere Kairos. Controlla la connessione e riprova.",
+    timedOut: "Kairos non è raggiungibile in questo momento. Le tue modifiche sono ancora qui; riprova.",
     tooLarge: "Questo file supera la dimensione accettata dal server.",
-    unavailable: "Ripiano si sta riavviando o non è disponibile. Riprova tra un minuto.",
+    unavailable: "Kairos si sta riavviando o non è disponibile. Riprova tra un minuto.",
     unexpected: "Il server ha inviato una risposta inattesa. Riprova.",
   },
 } as const;

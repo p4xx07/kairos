@@ -1,6 +1,6 @@
 # Job controls — scoped UX review
 
-**Verdict:** APPROVE for this slice. This is not a score for Ripiano as a whole.
+**Verdict:** APPROVE for this slice. This is not a score for Kairos as a whole.
 
 The initial review found repeated accessible button names, lost keyboard focus after a control disappeared, truncated failure details, and no explanation for running jobs. The final implementation gives each action a job-specific accessible name, moves focus to the replacement retry button or new run status, wraps error text, and explains why an active job cannot be stopped.
 

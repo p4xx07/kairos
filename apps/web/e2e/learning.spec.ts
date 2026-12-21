@@ -1,10 +1,10 @@
 import { expect, test } from "@playwright/test";
 
-const username = process.env.RIPIANO_E2E_USERNAME;
-const password = process.env.RIPIANO_E2E_PASSWORD;
+const username = process.env.KAIROS_E2E_USERNAME;
+const password = process.env.KAIROS_E2E_PASSWORD;
 
 test("learned suggestions can be relearned on demand and explain how reliable they are", async ({ page }, testInfo) => {
-  test.skip(!username || !password, "Set RIPIANO_E2E_USERNAME and RIPIANO_E2E_PASSWORD");
+  test.skip(!username || !password, "Set KAIROS_E2E_USERNAME and KAIROS_E2E_PASSWORD");
   test.skip(testInfo.project.name !== "desktop", "One model per account, so this runs once");
   test.setTimeout(180000);
   await page.goto("/");
@@ -34,7 +34,7 @@ test("learned suggestions can be relearned on demand and explain how reliable th
   await reopened.getByRole("button", { name: "Learn now" }).click();
   // The server refuses a second run within 10 minutes of the last one (a stack restart or the nightly run may have
   // just trained); either answer is correct, and the model's status below is checked the same way.
-  await expect(reopened.getByText("Learning started").or(reopened.getByText("Ripiano learned a few minutes ago. Try again in 10 minutes."))).toBeVisible();
+  await expect(reopened.getByText("Learning started").or(reopened.getByText("Kairos learned a few minutes ago. Try again in 10 minutes."))).toBeVisible();
   await expect(reopened.getByText(/^Last learned /)).toBeVisible({ timeout: 150000 });
   await expect(reopened.getByText("Senders", { exact: true })).toBeVisible();
   await expect(reopened.getByRole("button", { name: "Learn now" })).toBeEnabled();
@@ -42,7 +42,7 @@ test("learned suggestions can be relearned on demand and explain how reliable th
 });
 
 test("automatic filing control remains usable on mobile", async ({ page }, testInfo) => {
-  test.skip(!username || !password, "Set RIPIANO_E2E_USERNAME and RIPIANO_E2E_PASSWORD");
+  test.skip(!username || !password, "Set KAIROS_E2E_USERNAME and KAIROS_E2E_PASSWORD");
   test.skip(testInfo.project.name !== "mobile", "Mobile layout check");
   await page.goto("/");
   await page.getByLabel("Username").fill(username!);

@@ -97,6 +97,10 @@ def _metadata(document):
         "tags": [{"name": link.tag.name, "color": link.tag.color, "origin": link.origin} for link in document.tag_links.select_related("tag").order_by("tag__name")],
         "notes": [{"body": note.body, "created_at": note.created_at.isoformat()} for note in DocumentNote.objects.filter(document=document).order_by("created_at", "id")],
         "action": {"status": document.action_status, "due_date": document.action_due_date.isoformat() if document.action_due_date else None, "note": document.action_note},
+        "payment_notices": [{"notice_code": notice.notice_code, "creditor_fiscal_code": notice.creditor_fiscal_code,
+                             "amount_cents": notice.amount_cents, "source": notice.source,
+                             "paid_at": notice.paid_at.isoformat() if notice.paid_at else None,
+                             "created_at": notice.created_at.isoformat()} for notice in document.payment_notices.all()],
         "duplicate_of": str(document.duplicate_of_id) if document.duplicate_of_id else None,
         "physical_copies": copies, "related_documents": sorted(related, key=lambda item: item["id"]),
         "custom_fields": [
@@ -121,7 +125,7 @@ def export_document(request, document_id):
             manifest = {"format_version": 1, "exported_at": datetime.now(timezone.utc).isoformat(), "document": _metadata(document), "files": files}
             bundle.writestr("manifest.json", json.dumps(manifest, ensure_ascii=False, indent=2, sort_keys=True).encode("utf-8"))
         output.seek(0)
-        return FileResponse(output, content_type="application/zip", as_attachment=True, filename=f"ripiano-{document.id}.zip")
+        return FileResponse(output, content_type="application/zip", as_attachment=True, filename=f"kairos-{document.id}.zip")
     except (OSError, ValueError):
         output.close()
         return JsonResponse({"error": "Export could not verify the document files"}, status=503)
@@ -155,7 +159,7 @@ def export_documents(request):
             manifest = {"format_version": 1, "kind": "document_collection", "exported_at": datetime.now(timezone.utc).isoformat(), "documents": entries}
             bundle.writestr("manifest.json", json.dumps(manifest, ensure_ascii=False, indent=2, sort_keys=True).encode("utf-8"))
         output.seek(0)
-        return FileResponse(output, content_type="application/zip", as_attachment=True, filename="ripiano-documents.zip")
+        return FileResponse(output, content_type="application/zip", as_attachment=True, filename="kairos-documents.zip")
     except (OSError, ValueError):
         output.close()
         return JsonResponse({"error": "Export could not verify the selected document files"}, status=503)

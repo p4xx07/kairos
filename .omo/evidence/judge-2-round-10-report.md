@@ -2,7 +2,7 @@
 
 - **Candidate:** `5bc8c7de72619aac6ebea44b3cad7c69a610b31a` (branch `codex/initial-implementation`; HEAD `255f81d` adds evidence files only).
 - **Date:** 2026-11-20 (local, Europe/Rome; 2026-11-19 UTC).
-- **Stack:** my own, `http://localhost:18102`, Compose project `ripiano-j2`, started empty. Left running, all nine services up.
+- **Stack:** my own, `http://localhost:18102`, Compose project `kairos-j2`, started empty. Left running, all nine services up.
 - **Browser:** Playwright 1.64.1 (`npx playwright --version`), Google Chrome 157.0.8103.79 (Chrome channel, headless). Desktop 1440x900; mobile emulation 390x844 (`isMobile`, `hasTouch`, DPR 2); one reflow check at 320x640.
 - **Emphasis:** mobile, keyboard-only, assistive technology, Italian interface. Every journey ran with locale `it-IT`; the interface followed the device language without my choosing it.
 - **Screen-reader stand-in:** no screen reader is installed. I used Playwright's accessibility tree (`locator.ariaSnapshot()`), the contents of `aria-live` / `role=status` / `role=alert` regions, and `document.activeElement` after every action. This is not a real VoiceOver/TalkBack run.
@@ -47,7 +47,7 @@ Repro: open one document in two tabs, save a new title in tab 2, change the titl
 Cause: `apps/web/src/DocumentPanel.tsx:948` and `SharedDocumentPanel.tsx:259` render `ul.draft-conflict-list` with adjacent `<strong>`/`<span>` elements; `apps/web/src/style.css` at HEAD has no rule for `.draft-conflict-list` (only `.draft-restored`, `:5377`).
 
 **M3. With the API container stopped, Save shows "Salvataggio…" for more than 45 seconds with no message.**
-Repro: open a document on mobile, change the ASN, `docker compose -p ripiano-j2 … stop api`, press "Salva modifiche". The button stays disabled as "Salvataggio…"; no alert or status appeared in 45 s of polling. It ended only when I started the API again (the request then returned 504 and the edit could be saved). In my earlier run, the alert "Ripiano si sta riavviando o non è disponibile. Riprova tra un minuto." appeared only once the API was back. Nothing was lost.
+Repro: open a document on mobile, change the ASN, `docker compose -p kairos-j2 … stop api`, press "Salva modifiche". The button stays disabled as "Salvataggio…"; no alert or status appeared in 45 s of polling. It ended only when I started the API again (the request then returned 504 and the edit could be saved). In my earlier run, the alert "Kairos si sta riavviando o non è disponibile. Riprova tra un minuto." appeared only once the API was back. Nothing was lost.
 Likely cause: no client-side time limit on requests in `apps/web/src/api.ts:280-289`, and no `proxy_connect_timeout` in `apps/web/nginx.conf` (only `proxy_read_timeout 75s`, `:21`), so the default 60 s applies when the upstream container does not answer. Not confirmed beyond that.
 
 ### Low
@@ -73,7 +73,7 @@ Likely cause: no client-side time limit on requests in `apps/web/src/api.ts:280-
 
 - Session expiry in the middle of an edit: sign-in screen says the session ended and that unsaved changes are kept for 12 hours for that person only (with a "delete them" button); after signing in the document reopens, focus lands on the notice, the title, tag and typed note are back, and a title changed meanwhile by the other member is shown as a conflict with "Usa il mio valore". Final state had my title, his date, my tag.
 - Two tabs or two members: changes to different fields merge silently; the same field gives a 409 handled in the form, nothing overwritten.
-- Offline: "1 file è in attesa di caricamento. Ripiano lo invia quando torna la connessione." and it did.
+- Offline: "1 file è in attesa di caricamento. Kairos lo invia quando torna la connessione." and it did.
 
 ## Most serious finding
 
@@ -94,12 +94,12 @@ All scripts are in the scratch folder `…/scratchpad/j2r10/` (`lib.mjs`, `s01.m
 | s10–s12 | Shortcut list, People, second member, sharing with edit access |
 | s13–s18 | Two members, two tabs, unsaved-changes dialog, session expiry, typed-note check, focus after shared save |
 | s19–s21 | Backup, offline and interrupted uploads, Inbox retry |
-| s22, s23, s32, s33, s33b | `stop`/`kill`/`start worker`, `stop`/`start api`, `restart db`, `stop`/`start broker` in `ripiano-j2` only |
+| s22, s23, s32, s33, s33b | `stop`/`kill`/`start worker`, `stop`/`start api`, `restart db`, `stop`/`start broker` in `kairos-j2` only |
 | s24–s27, s35, mcp.mjs | Agents: create, MCP `initialize` / `tools/list` / `tools/call`, audit, revoke |
 | s27–s29 | Search and filters, physical archive |
 | s30–s31 | Sweep of all screens on mobile; keyboard, mixed upload, label, CSRF, member isolation |
 
-Other commands: `docker compose -p ripiano-j2 --env-file …/jstacks/j2/stack.env ps`; `cd services/api && RIPIANO_DEBUG=1 .venv/bin/pytest -q`; `git show HEAD:<path>` for the file references above.
+Other commands: `docker compose -p kairos-j2 --env-file …/jstacks/j2/stack.env ps`; `cd services/api && KAIROS_DEBUG=1 .venv/bin/pytest -q`; `git show HEAD:<path>` for the file references above.
 
 ## Clean-up
 

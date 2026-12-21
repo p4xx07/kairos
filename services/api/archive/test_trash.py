@@ -140,7 +140,7 @@ def test_android_retry_cannot_resurrect_a_trashed_scan():
     result = client.post(
         "/api/documents",
         {"document": SimpleUploadedFile("scan.pdf", b"upload retry", content_type="application/pdf")},
-        HTTP_X_RIPIANO_SCAN_ID=scan_id,
+        HTTP_X_KAIROS_SCAN_ID=scan_id,
     )
     assert result.status_code == 409
     assert "Restore it" in result.json()["error"]
@@ -149,7 +149,7 @@ def test_android_retry_cannot_resurrect_a_trashed_scan():
     repeated = client.post(
         "/api/documents",
         {"document": SimpleUploadedFile("scan.pdf", b"upload retry", content_type="application/pdf")},
-        HTTP_X_RIPIANO_SCAN_ID=scan_id,
+        HTTP_X_KAIROS_SCAN_ID=scan_id,
     )
     assert repeated.status_code == 200
     assert repeated.json()["id"] == str(document.id)

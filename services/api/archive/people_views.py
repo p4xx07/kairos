@@ -133,7 +133,7 @@ def people(request):
 
 def _end_access(user):
     """Turning an account off ends everything it signed in with, for good: its sessions, API tokens,
-    and agent grants. Turning it back on revives none of them (judge 3 round 5, M2).
+    signed-in phones, and agent grants. Turning it back on revives none of them (judge 3 round 5, M2).
 
     Its public share links and share bundles end too, marked with the reason, and stay ended when the account
     is turned back on: the owner creates new links if they still want to share (docs/DECISIONS.md D9)."""
@@ -144,6 +144,9 @@ def _end_access(user):
 
     now = timezone.now()
     ApiToken.objects.filter(user=user, revoked_at__isnull=True).update(revoked_at=now)
+    from .app_auth import end_device_credentials
+
+    end_device_credentials(user.pk, "account_off")  # signed-in phones (D16)
     AgentGrant.objects.filter(owner=user, revoked_at__isnull=True).update(revoked_at=now, revoked_reason="account_off")
     ShareLink.objects.filter(owner=user, revoked_at__isnull=True).update(revoked_at=now, revoked_reason="account_off")
     bundles = list(ShareBundle.objects.filter(owner=user, revoked_at__isnull=True))

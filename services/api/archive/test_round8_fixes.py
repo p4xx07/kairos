@@ -243,7 +243,8 @@ def test_the_migration_requeues_old_damaged_pdf_failures_and_can_be_reversed():
     migration = import_module("archive.migrations.0061_processing_warning_skipped_runs_sticker_created")
     owner = User.objects.create_user("owner", password=PASSWORD)
     old = _document(owner, "Damaged", archive_path="archive/x.pdf")
-    Document.objects.filter(pk=old.pk).update(status=Document.Status.FAILED, error=PROCESSING_ERRORS["damaged_pdf"], processing_failures=2)
+    # The stored text is the one the migration was written for (from before the rename to Kairos).
+    Document.objects.filter(pk=old.pk).update(status=Document.Status.FAILED, error=migration.DAMAGED, processing_failures=2)
     other = _document(owner, "Other failure")
     Document.objects.filter(pk=other.pk).update(status=Document.Status.FAILED, error="Something else")
     migration.salvaged_pdfs_are_processed(apps, None)
@@ -262,13 +263,13 @@ def test_the_migration_requeues_old_damaged_pdf_failures_and_can_be_reversed():
     assert client.get(f"/api/documents/{old.id}").json()["processing_warning"] is None
     migration.back_to_failed(apps, None)
     old.refresh_from_db()
-    assert old.status == Document.Status.FAILED and old.error == PROCESSING_ERRORS["damaged_pdf"] and old.processing_warning == ""
+    assert old.status == Document.Status.FAILED and old.error == migration.DAMAGED and old.processing_warning == ""
 
 
 @pytest.mark.django_db
 def test_reprocessing_replaces_a_stale_warning(tmp_path):
     whole = _blank_pdf(3)
-    with override_settings(MEDIA_ROOT=tmp_path, RIPIANO_BARCODES=False):
+    with override_settings(MEDIA_ROOT=tmp_path, KAIROS_BARCODES=False):
         client, document = _upload_and_process(tmp_path, whole[:len(whole) // 2], ocr_pages=1)
         assert document.processing_warning == "damaged_pdf"
         from archive.tasks import process_document
@@ -285,7 +286,7 @@ def test_reprocessing_replaces_a_stale_warning(tmp_path):
 @pytest.mark.django_db
 def test_previews_of_a_salvaged_pdf_come_from_the_searchable_pdf_not_an_old_cache(tmp_path):
     whole = _blank_pdf(3)
-    with override_settings(MEDIA_ROOT=tmp_path, RIPIANO_BARCODES=False):
+    with override_settings(MEDIA_ROOT=tmp_path, KAIROS_BARCODES=False):
         client, document = _upload_and_process(tmp_path, whole[:len(whole) // 2], ocr_pages=1)
         from archive.versions import _preview_dir
 

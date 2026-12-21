@@ -14,7 +14,7 @@ Reviewed the API and web diff for one-step physical location paths, paper-copy m
 
 ## Verification
 
-- `RIPIANO_DEBUG=1 .venv/bin/pytest -q`: 483 passed, 17 skipped (optional zbar-dependent cases).
+- `KAIROS_DEBUG=1 .venv/bin/pytest -q`: 483 passed, 17 skipped (optional zbar-dependent cases).
 - `npx tsc --noEmit -p . && npm run build`: passed; existing large-chunk warning remains.
 - `docker compose -f deploy/docker-compose.yaml --env-file deploy/env.example config --quiet`: passed.
 - `git diff --check`: passed.

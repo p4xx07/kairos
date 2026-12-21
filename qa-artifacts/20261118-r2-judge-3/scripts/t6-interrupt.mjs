@@ -1,7 +1,7 @@
 import { Client, password } from "./api.mjs";
 import fs from "node:fs"; import net from "node:net"; import crypto from "node:crypto";
 const c = new Client(); await c.login("judge3", password());
-const FX = "/Users/debotta/dbrepos/ripiano/apps/web/e2e/fixtures/";
+const FX = "apps/web/e2e/fixtures/";
 const count = async () => { let n = 0, cur = ""; for (;;) { const r = await c.req("GET", "/api/documents?q=j3r2-partial" + (cur ? "&cursor=" + cur : "")); n += r.data.documents.length; if (!r.data.next_cursor) break; cur = r.data.next_cursor; } return n; };
 const before = await count();
 // partial upload: send half of the multipart body then reset

@@ -6,15 +6,15 @@ Date: 2026-11-18. Reviewer: independent agent. No repository files were edited a
 
 Uncommitted changes under `services/api` (`git diff -- services/api` plus new files `archive/fulltext.py`,
 `archive/migrations/0055_document_search_tsv.py`, `archive/test_round2_language.py`), and the two `App.tsx` lines that send
-`X-Ripiano-Client: web` (App.tsx:1218, :1272). Other `apps/web` changes are out of scope.
+`X-Kairos-Client: web` (App.tsx:1218, :1272). Other `apps/web` changes are out of scope.
 
 ## Commands and results
 
 | Command | Result |
 |---|---|
-| `cd services/api && RIPIANO_DEBUG=1 .venv/bin/pytest -q -x` (SQLite) | 305 passed, 12 skipped |
-| `RIPIANO_DEBUG=1 .venv/bin/pytest -q archive/test_api_contract.py` (SQLite) | 3 passed; `api_contract.py`/`test_api_contract.py` unchanged |
-| Disposable `pgvector/pgvector:pg17` on 127.0.0.1:55437, `ALTER USER ripiano CREATEDB`, `RIPIANO_DB_HOST=127.0.0.1 RIPIANO_DB_PORT=55437 ... pytest -q` | 309 passed, 8 skipped |
+| `cd services/api && KAIROS_DEBUG=1 .venv/bin/pytest -q -x` (SQLite) | 305 passed, 12 skipped |
+| `KAIROS_DEBUG=1 .venv/bin/pytest -q archive/test_api_contract.py` (SQLite) | 3 passed; `api_contract.py`/`test_api_contract.py` unchanged |
+| Disposable `pgvector/pgvector:pg17` on 127.0.0.1:55437, `ALTER USER kairos CREATEDB`, `KAIROS_DB_HOST=127.0.0.1 KAIROS_DB_PORT=55437 ... pytest -q` | 309 passed, 8 skipped |
 | Same PG: `pytest -q archive/test_semantic.py` (hybrid search with the stored vector inside subqueries) | 14 passed |
 | PG: `manage.py migrate archive 0054`, insert one document, `manage.py migrate`, `select search_tsv is null` | **`t` — existing row NOT backfilled** (see H1) |
 | PG: migrate back to 0054 then forward again | column, trigger and functions dropped and recreated cleanly (reversible) |
@@ -22,7 +22,7 @@ Uncommitted changes under `services/api` (`git diff -- services/api` plus new fi
 | PG: stemming probe | `rifiuto` finds "rifiuti", `invoice` finds "invoices", `TITOLO:fattura` / `Titolo:Fattura` work |
 | PG: 1.95 MB random-word OCR text insert | saved in 0.49 s; tsvector 37 468 lexemes / 780 KB (text truncated, tail word unsearchable — by design) |
 | PG: 130 documents, cursor paging for `rifiuto`, `invoice`, `rifiuti luce` × sort relevance/newest/title_asc | every page set complete, no duplicates, matches `counts.total` |
-| `docker rm -f ripiano-review-pg` | removed |
+| `docker rm -f kairos-review-pg` | removed |
 
 ## Findings
 
@@ -30,7 +30,7 @@ Uncommitted changes under `services/api` (`git diff -- services/api` plus new fi
 
 **H1. Migration 0055 never backfills existing documents; they stay out of full-text search indefinitely.**
 `archive/migrations/0055_document_search_tsv.py:51-53` creates the `BEFORE UPDATE` trigger first and then runs
-`UPDATE archive_document SET search_tsv = ripiano_document_search_tsv(...)`. That UPDATE does not change title/text/note, so the
+`UPDATE archive_document SET search_tsv = kairos_document_search_tsv(...)`. That UPDATE does not change title/text/note, so the
 trigger takes the branch at line 39 (`NEW.search_tsv := OLD.search_tsv`) and overwrites the computed value with the old NULL.
 Verified on PostgreSQL 17: after migrating a database with one existing document, `search_tsv IS NULL` is true. Afterwards only a
 change of title, text, or action note fixes a row (status/tag edits and OCR retries that produce the same text keep NULL).
@@ -88,7 +88,7 @@ backfill (management command or `atomic = False` migration with chunks) and noti
   audit probe lookups and `/api/agents/events` are owner-scoped; `grant_detail` returns 404 for another person's grant. No
   cross-user leak found. `rip_` API tokens still cannot reach `/api/agents`.
 - **(f)** `/api/object-access` is now in `BLOCKED_PREFIXES` (api_tokens.py:18-19), covered by a test.
-- **(g) X-Ripiano-Client spoofing:** lookups and the unique constraint are `(owner, source, source_ref)`, so another user's scan IDs
+- **(g) X-Kairos-Client spoofing:** lookups and the unique constraint are `(owner, source, source_ref)`, so another user's scan IDs
   are unreachable. A client claiming `web` with the same user's Android scan ID just creates a separate WEB document (no collision,
   no data exposure); omitting the header keeps the Android behaviour. Harmless.
 - **API contract:** `test_api_contract.py` green on SQLite and PostgreSQL; changes only translate display values (stats "No type",
@@ -102,7 +102,7 @@ full-text query construction is injection-safe and never 500s on malformed opera
 
 ## Resolution (main session, 2026-11-18)
 
-- **H1 fixed:** existing documents never drop out of search. Migration 0055 no longer backfills at all; `fulltext.StoredSearchVector` reads `coalesce(search_tsv, ripiano_document_search_tsv(...))`, so a row without a stored vector is matched on the fly exactly as before the change. The trigger also fills a missing vector on any later edit of the row. Regression test on PostgreSQL: `test_documents_older_than_the_search_index_stay_searchable_and_are_indexed_in_the_background` (migrates back to 0054, creates documents, migrates forward, searches, backfills).
+- **H1 fixed:** existing documents never drop out of search. Migration 0055 no longer backfills at all; `fulltext.StoredSearchVector` reads `coalesce(search_tsv, kairos_document_search_tsv(...))`, so a row without a stored vector is matched on the fly exactly as before the change. The trigger also fills a missing vector on any later edit of the row. Regression test on PostgreSQL: `test_documents_older_than_the_search_index_stay_searchable_and_are_indexed_in_the_background` (migrates back to 0054, creates documents, migrates forward, searches, backfills).
 - **M1 fixed:** no long lock and no startup delay. The migration only adds the column, trigger, and a partial index on un-indexed rows (instant on any archive size). `archive.tasks.index_search_text` (maintenance queue, every 5 minutes and self-requeuing) stores vectors 200 documents at a time with `FOR UPDATE SKIP LOCKED`; it is a no-op once done. The disk cost (about twice the text size, roughly 130 MB per 10,000 typical documents) is reported to the owner and documented in docs/USER_GUIDE.md.
 - **Verified:** full API suite on SQLite (305 passed, 13 skipped) and PostgreSQL 17 + pgvector (310 passed, 8 skipped: barcode tests without zbar).
 - **Low, not changed:** `Data:`/`IS:` now parsed as field names (intended: field names are case-insensitive); no GIN index (the match is OR-combined with tag/sender/note checks, so it would not be used); very large OCR text is truncated for indexing; NUL byte in search text (pre-existing); `os.access` on unusual CIFS/NFS mounts; duplicate agent-name race; MCP tag guard outside the transaction.

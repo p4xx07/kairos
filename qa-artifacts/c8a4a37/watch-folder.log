@@ -1,5 +1,5 @@
 Invocation:
-docker logs --since 10m ripiano-watched_folder-1
+docker logs --since 10m kairos-watched_folder-1
 
 Imported 1 document(s)
 

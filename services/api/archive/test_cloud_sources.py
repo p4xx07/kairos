@@ -113,7 +113,7 @@ def test_google_drive_recursive_import_exports_docs_and_moves(owner, tmp_path):
     assert sorted(item["path"] for item in result["matching"]) == ["2026/Contract.pdf", "bill.pdf"]
     with override_settings(MEDIA_ROOT=tmp_path):
         assert run(source, GoogleDriveBackend(source, transport), now=datetime(2026, 11, 17, tzinfo=timezone.utc)) == 2
-        assert run(source, GoogleDriveBackend(source, transport)) == 0
+        assert run(source, GoogleDriveBackend(source, transport), now=datetime(2026, 11, 17, tzinfo=timezone.utc)) == 0
     assert google.visible_files() == ["Processed/2026-11-17/2026/Contract", "Processed/2026-11-17/bill.pdf", "Scans/form"]  # the form stays
     assert sorted(Document.objects.values_list("original_name", flat=True)) == ["Contract.pdf", "bill.pdf"]
     assert set(Document.objects.values_list("source", flat=True)) == {Document.Source.GDRIVE}
@@ -267,7 +267,7 @@ def test_connect_account_flow_and_sign_in_app_settings(owner, monkeypatch):
     assert client.get("/api/sources").json()["sources"][0]["connected"] is True
     stranger = get_user_model().objects.create_user("stranger", password="secure-password-2")
     client.force_login(stranger)
-    assert "another Ripiano account" in unquote(client.get("/api/sources/oauth/callback", {"state": state, "code": "x"})["Location"]).replace("+", " ")
+    assert "another Kairos account" in unquote(client.get("/api/sources/oauth/callback", {"state": state, "code": "x"})["Location"]).replace("+", " ")
     # Sign-in apps: only the archive owner changes them; secrets are never returned.
     assert client.put("/api/source-apps", {"provider": "dropbox", "client_id": "x", "client_secret": "y"}, content_type="application/json").status_code == 403
     admin = get_user_model().objects.create_superuser("admin", password="secure-password-3")
@@ -285,6 +285,6 @@ def test_gmail_and_outlook_clients_are_the_fallback(owner):
     from archive.cloud_sources import client_for
 
     CloudApp.objects.all().delete()
-    with override_settings(RIPIANO_MAIL_OAUTH={"gmail": ("gmail-id", "gmail-secret")}):
+    with override_settings(KAIROS_MAIL_OAUTH={"gmail": ("gmail-id", "gmail-secret")}):
         assert client_for("gdrive") == ("gmail-id", "gmail-secret")
         assert client_for("onedrive") == (None, None) and client_for("dropbox") == (None, None)

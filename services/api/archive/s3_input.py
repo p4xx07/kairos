@@ -1,7 +1,7 @@
 """S3-compatible storage client used by storage sources (see archive/storage_sources.py).
 
 A small AWS Signature Version 4 implementation over httpx (already a dependency), so the NAS image does
-not grow by the size of boto3/botocore. It covers exactly the calls Ripiano needs: ListObjectsV2,
+not grow by the size of boto3/botocore. It covers exactly the calls Kairos needs: ListObjectsV2,
 GetObject, CopyObject, and DeleteObject.
 """
 
@@ -76,9 +76,9 @@ class S3Client:
     def __init__(self, *, endpoint, bucket, access_key, secret_key, region="us-east-1", addressing="path", transport=None):
         parts = urlsplit(endpoint.rstrip("/"))
         if parts.scheme not in ("https", "http") or not parts.netloc or parts.path not in ("", "/"):
-            raise S3Error("RIPIANO_S3_ENDPOINT must be an address like https://s3.example.com")
+            raise S3Error("KAIROS_S3_ENDPOINT must be an address like https://s3.example.com")
         if addressing not in ("path", "virtual"):
-            raise S3Error("RIPIANO_S3_ADDRESSING must be path or virtual")
+            raise S3Error("KAIROS_S3_ADDRESSING must be path or virtual")
         self.scheme, self.netloc = parts.scheme, parts.netloc
         self.bucket, self.access_key, self.secret_key, self.region, self.addressing = bucket, access_key, secret_key, region, addressing
         self.http = httpx.Client(timeout=httpx.Timeout(60, connect=10), follow_redirects=False, trust_env=False, transport=transport)

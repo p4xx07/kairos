@@ -24,7 +24,7 @@ def tag_tree(user):
 
 @pytest.mark.django_db
 def test_first_owner_starts_with_english_starter_tags_matching_paper_categories(tmp_path):
-    with override_settings(MEDIA_ROOT=tmp_path, RIPIANO_SETUP_KEY="known-setup-key"):
+    with override_settings(MEDIA_ROOT=tmp_path, KAIROS_SETUP_KEY="known-setup-key"):
         client = Client()
         body = {"username": "owner", "password": "long-enough-password", "setup_key": "known-setup-key"}
         assert client.post("/api/setup", json.dumps(body), content_type="application/json").status_code == 201
@@ -108,7 +108,7 @@ def test_a_child_name_already_used_in_another_case_or_place_is_skipped():
 def test_setup_leaves_no_owner_behind_when_starter_tags_fail(tmp_path):
     from unittest.mock import patch
 
-    with override_settings(MEDIA_ROOT=tmp_path, RIPIANO_SETUP_KEY="known-setup-key"):
+    with override_settings(MEDIA_ROOT=tmp_path, KAIROS_SETUP_KEY="known-setup-key"):
         client = Client(raise_request_exception=False)
         body = json.dumps({"username": "owner", "password": "long-enough-password", "setup_key": "known-setup-key"})
         with patch("archive.starter_tags.Tag.objects.create", side_effect=RuntimeError("database hiccup")):

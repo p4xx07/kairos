@@ -283,3 +283,13 @@ export function Modal({ titleId, onClose, panelClassName, backdropClassName = ""
     document.body,
   );
 }
+
+/** Decorative document mark beside the Kairos name. */
+export function KairosMark({ size = 24 }: { size?: number }) {
+  return (
+    <svg className="kairos-mark" width={size} height={size} viewBox="0 0 140 140" aria-hidden="true" focusable="false">
+      <path fill="currentColor" fillRule="evenodd" d="M37 30H75V51Q75 58 82 58H105V111Q105 121 95 121H37Q27 121 27 111V40Q27 30 37 30Z M78 32L102 55H82Q78 55 78 51Z M42 73H90A4 4 0 0 1 90 81H42A4 4 0 0 1 42 73Z M42 90H78A4 4 0 0 1 78 98H42A4 4 0 0 1 42 90Z"/>
+      <path fill="#FFBA45" d="M85 34C93 22 116 25 126 11Q129 27 103 34Q115 33 122 29Q119 37 101 40Q109 40 115 38Q111 46 99 48Z"/>
+    </svg>
+  );
+}

@@ -8,8 +8,8 @@ and focused tests.
 
 Independent verification run:
 
-- `RIPIANO_DEBUG=1 ./.venv/bin/pytest archive/test_learning.py archive/test_workflows.py -q` — 12 passed.
-- `RIPIANO_DEBUG=1 ./.venv/bin/python manage.py makemigrations --check --dry-run` — no changes detected.
+- `KAIROS_DEBUG=1 ./.venv/bin/pytest archive/test_learning.py archive/test_workflows.py -q` — 12 passed.
+- `KAIROS_DEBUG=1 ./.venv/bin/python manage.py makemigrations --check --dry-run` — no changes detected.
 - `git diff --check` — passed.
 
 ## Skill-perspective check
@@ -32,9 +32,9 @@ automatic filing.
 
 Independent re-verification:
 
-- `RIPIANO_DEBUG=1 ./.venv/bin/pytest archive/test_learning.py -q` — 5 passed.
+- `KAIROS_DEBUG=1 ./.venv/bin/pytest archive/test_learning.py -q` — 5 passed.
 - `git diff --check` — passed.
-- `RIPIANO_DEBUG=1 ./.venv/bin/python manage.py makemigrations --check --dry-run` — no changes detected.
+- `KAIROS_DEBUG=1 ./.venv/bin/python manage.py makemigrations --check --dry-run` — no changes detected.
 
 ### HIGH
 

@@ -2,8 +2,8 @@ import { expect, test, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 
-const username = process.env.RIPIANO_E2E_USERNAME;
-const password = process.env.RIPIANO_E2E_PASSWORD;
+const username = process.env.KAIROS_E2E_USERNAME;
+const password = process.env.KAIROS_E2E_PASSWORD;
 const fixture = readFileSync(path.resolve(process.cwd(), "e2e/fixtures/judge.png"));
 
 async function navigate(page: Page, name: string) {
@@ -59,7 +59,7 @@ test("a proposed payment date becomes an editable task and calendar entries stay
   const download = page.waitForEvent("download");
   await row.getByRole("button", { name: "Add to calendar" }).click();
   const file = await download;
-  expect(file.suggestedFilename()).toBe(`ripiano-${due}.ics`);
+  expect(file.suggestedFilename()).toBe(`kairos-${due}.ics`);
   expect(readFileSync((await file.path())!, "utf-8")).toContain("DTSTART;VALUE=DATE:20270115");
 
   suggestion = { kind: "event", date: event };

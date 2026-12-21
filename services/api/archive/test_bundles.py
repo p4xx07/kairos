@@ -51,7 +51,7 @@ def test_bundle_zip_is_built_once_verified_and_served_until_revoked(owner, tmp_p
     foreign = upload(other, tmp_path, "theirs.png", png("green"))
     client = Client()
     client.force_login(owner)
-    with override_settings(MEDIA_ROOT=tmp_path, PUBLIC_ORIGIN="https://ripiano.test"):
+    with override_settings(MEDIA_ROOT=tmp_path, PUBLIC_ORIGIN="https://kairos.test"):
         assert client.post("/api/share-bundles", {"document_ids": [str(first.id), str(foreign.id)]}, content_type="application/json").status_code == 404
         created = create_bundle(client, [first.id, second.id], django_capture_on_commit_callbacks, title="Tax 2026", expires_in_days=3)
         assert created.status_code == 201
@@ -114,7 +114,7 @@ def test_trash_and_new_versions_revoke_bundles_and_tampered_originals_never_ship
 
 
 @pytest.mark.django_db
-@override_settings(EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend", EMAIL_HOST="smtp.example.test", DEFAULT_FROM_EMAIL="archive@example.test", RIPIANO_DOCUMENT_EMAIL=True)
+@override_settings(EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend", EMAIL_HOST="smtp.example.test", DEFAULT_FROM_EMAIL="archive@example.test", KAIROS_DOCUMENT_EMAIL=True)
 def test_emailing_a_document_is_opt_in_verified_and_limited_per_recipient(owner, tmp_path, django_capture_on_commit_callbacks):
     from archive.tasks import send_document_email
 
@@ -152,5 +152,5 @@ def test_emailing_a_document_is_opt_in_verified_and_limited_per_recipient(owner,
             assert client.post(endpoint, {"to": many}, content_type="application/json").status_code == 202
             assert client.post(endpoint, {"to": many}, content_type="application/json").status_code == 202
             assert client.post(endpoint, {"to": many}, content_type="application/json").status_code == 429
-    with override_settings(RIPIANO_DOCUMENT_EMAIL=False):
+    with override_settings(KAIROS_DOCUMENT_EMAIL=False):
         assert client.post(endpoint, {"to": "me@example.test"}, content_type="application/json").status_code == 409

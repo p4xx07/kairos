@@ -24,6 +24,7 @@ from . import history
 from .cache_headers import DATABASE_DOWN, database_unavailable
 from .field_labels import label
 from .models import AgentAudit, AgentGrant, Correspondent, Document, DocumentTag, DocumentType, Tag, TagOverride
+from . import agent_operations
 
 TOOLS = {
     "search_documents": (
@@ -91,6 +92,8 @@ TOOLS = {
 }
 
 
+TOOLS.update(agent_operations.TOOLS)
+
 GUARDED_TAG_ERROR = "This tag limits another agent's access; only a person can add or remove it"
 PROTECTED_FIELD_ERROR = "A human or input rule already chose this field"
 # Refusals by policy are logged as "denied" (like a tool outside the grant), not as a failed call.
@@ -111,9 +114,12 @@ def release_stale_connections():
             conn.close_if_unusable_or_obsolete()
 
 
+# Agent tokens start with kaia_ (legacy name: "rpa_" tokens created before the rename to Kairos keep working).
+AGENT_PREFIXES = ("kaia_", "rpa_")  # legacy name: older agent token prefix
+
 # Per HTTP request: {"database_down": True} once a database call failed because the database cannot be reached.
 # A dict, so the worker thread that runs the ORM call (a copy of the context) writes where the request can read it.
-_request_state = contextvars.ContextVar("ripiano_mcp_request_state", default=None)
+_request_state = contextvars.ContextVar("kairos_mcp_request_state", default=None)
 
 
 def db_call(func):
@@ -140,7 +146,7 @@ def _active(grant):
 
 class GrantVerifier(TokenVerifier):
     async def verify_token(self, token: str) -> AccessToken | None:
-        if not token.startswith("rpa_") or len(token) > 100:
+        if not token.startswith(AGENT_PREFIXES) or len(token) > 100:
             return None
         digest = hashlib.sha256(token.encode()).hexdigest()
 
@@ -207,6 +213,11 @@ def _run_updated_workflows(grant, document):
 def _execute(grant, name, args):
     if not isinstance(args, dict):
         return None, {"error": "Invalid arguments"}
+    if name in agent_operations.TOOLS:
+        try:
+            return agent_operations.execute(grant, name, args, _documents)
+        except ValueError as exc:
+            return None, {"error": str(exc)}
     if name == "search_documents":
         query = args.get("query", "")
         status = args.get("status")
@@ -406,7 +417,7 @@ async def call_tool(_ctx, params):
     return await _call(params.name, params.arguments or {})
 
 
-server = Server("ripiano", version="0.1.0", on_list_tools=list_tools, on_call_tool=call_tool)
+server = Server("kairos", version="0.1.0", on_list_tools=list_tools, on_call_tool=call_tool)
 hosts = [host for host in settings.ALLOWED_HOSTS if host != "*"]
 security = TransportSecuritySettings(
     enable_dns_rebinding_protection=True,

@@ -15,12 +15,12 @@ tests, skipped only because zbar is not installed on the development Mac).
       postgres:
         image: pgvector/pgvector:pg17
         env:
-          POSTGRES_USER: ripiano
+          POSTGRES_USER: kairos
           POSTGRES_PASSWORD: ci-only-password
-          POSTGRES_DB: ripiano
+          POSTGRES_DB: kairos
         ports: ["5432:5432"]
         options: >-
-          --health-cmd "pg_isready -U ripiano" --health-interval 5s --health-timeout 5s --health-retries 20
+          --health-cmd "pg_isready -U kairos" --health-interval 5s --health-timeout 5s --health-retries 20
     steps:
       - uses: actions/checkout@v7
       - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libzbar0
@@ -33,7 +33,7 @@ tests, skipped only because zbar is not installed on the development Mac).
       - run: uv run pytest -q -rs
         working-directory: services/api
         env:
-          RIPIANO_DEBUG: "1"
-          RIPIANO_DB_HOST: localhost
-          RIPIANO_DB_PASSWORD: ci-only-password
+          KAIROS_DEBUG: "1"
+          KAIROS_DB_HOST: localhost
+          KAIROS_DB_PASSWORD: ci-only-password
 ```

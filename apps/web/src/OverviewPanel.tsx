@@ -1,5 +1,6 @@
+import AutomaticCollections from "./AutomaticCollections";
 import { useEffect, useState } from "react";
-import { AlertTriangle, CheckCircle2, X } from "lucide-react";
+import { AlertTriangle, CheckCircle2, FileText, Search, X } from "lucide-react";
 import { formatDateTime, request } from "./api";
 import JobsPanel, { ProcessingProblem, type ProcessingHealth } from "./JobsPanel";
 import DashboardCollections from "./DashboardCollections";
@@ -9,6 +10,7 @@ import messages from "./locales/OverviewPanel";
 
 type Overview = {
   documents: { total: number; ready: number; waiting: number; pending?: number; processing?: number; failed: number; warnings?: number; needs_action: number; overdue: number; untagged: number; duplicates: number; bytes: number };
+  recent?: { id: string; title: string; created_at: string }[];
   monthly: { month: string; count: number }[];
   by_type: { name: string; count: number }[];
   by_source: Record<string, number>;
@@ -55,17 +57,19 @@ function Ranked({ title, rows }: { title: string; rows: { name: string; count: n
   );
 }
 
-export default function OverviewPanel({ onNavigate, onOpenUntagged, onOpenDocument, onOpenCollection, isOwner = false }: {
+export default function OverviewPanel({ onNavigate, onSearch, onOpenUntagged, onOpenDocument, onOpenCollection, isOwner = false }: {
   /** The archive owner sees backup health; other people are told backups are the owner's (round-11 judge 2 L2). */
   isOwner?: boolean;
   onNavigate: (view: "inbox" | "actions" | "documents" | "backups" | "integrations" | "workflows") => void;
+  onSearch: (query: string) => void;
   onOpenUntagged: () => void;
   onOpenDocument: (id: string) => void;
   onOpenCollection: (query: string, filters: LibraryFilters) => void;
 }) {
   const m = useMessages(messages);
   const sources: Record<string, string> = { web: "Web", android: "Android", telegram: "Telegram", folder: m.sourceFolder, email: m.sourceEmail, s3: m.sourceS3,
-    webdav: m.sourceWebdav, gdrive: "Google Drive", onedrive: "OneDrive", dropbox: "Dropbox" };
+    agent: m.sourceAgent, webdav: m.sourceWebdav, gdrive: "Google Drive", onedrive: "OneDrive", dropbox: "Dropbox" };
+  const [query, setQuery] = useState("");
   const [data, setData] = useState<Overview | null>(null);
   const [error, setError] = useState("");
   const [active, setActive] = useState<number | null>(null);
@@ -73,7 +77,7 @@ export default function OverviewPanel({ onNavigate, onOpenUntagged, onOpenDocume
   const backupStatus = (status: string) => ({ complete: m.backupCompleted, pending: m.backupPending, running: m.backupRunning, failed: m.backupFailed } as Record<string, string>)[status] ?? status;
 
   const loadOverview = () => {
-    request<Overview>("/api/overview").then(setData).catch((cause) => setError(cause instanceof Error ? cause.message : m.loadError));
+    request<Overview>("/api/overview").then((value) => { setData(value); setError(""); }).catch((cause) => setError(cause instanceof Error ? cause.message : m.loadError));
   };
   useEffect(loadOverview, []);
 
@@ -102,6 +106,24 @@ export default function OverviewPanel({ onNavigate, onOpenUntagged, onOpenDocume
           <p>{m.intro}</p>
         </div>
       </div>
+      <AutomaticCollections open={onOpenDocument} />
+      <section className="overview-card archive-finder" aria-label={m.search}>
+        <form role="search" onSubmit={(event) => { event.preventDefault(); onSearch(query.trim()); }}>
+          <input type="search" aria-label={m.search} placeholder={m.hint} maxLength={200} value={query} onChange={(event) => setQuery(event.target.value)} />
+          <button type="submit" className="button button-primary"><Search aria-hidden="true" size={18} />{m.search}</button>
+        </form>
+        <div className="archive-shortcuts">
+          <button className="text-action" onClick={() => onSearch("")}>{m.all}</button>
+          <button className="text-action" onClick={onOpenUntagged}>{m.unfiled}</button>
+          <button className="text-action" onClick={() => onNavigate("actions")}>{m.actions}</button>
+        </div>
+        {!!data?.recent?.length && <>
+          <h2>{m.recent}</h2>
+          {data.recent.map((doc) => <button className="recent-document" key={doc.id} onClick={() => onOpenDocument(doc.id)}>
+            <FileText size={17} aria-hidden="true" /><span>{doc.title}</span><time dateTime={doc.created_at}>{formatDateTime(doc.created_at)}</time>
+          </button>)}
+        </>}
+      </section>
       <DashboardCollections onOpen={onOpenCollection} onOpenDocument={onOpenDocument} />
       {error && <div className="inline-error" role="alert">{error}<button onClick={() => setError("")} aria-label={m.dismissError}><X size={16} /></button></div>}
       {docs && data && (

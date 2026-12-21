@@ -1,11 +1,11 @@
 ===== lib.mjs =====
-import { chromium, request as pwRequest } from "/Users/debotta/dbrepos/ripiano/apps/web/node_modules/@playwright/test/index.mjs";
+import { chromium, request as pwRequest } from "apps/web/node_modules/@playwright/test/index.mjs";
 import fs from "node:fs";
 export { chromium, pwRequest };
 export const BASE = "http://localhost:18080";
 export const SCR = "/private/tmp/claude-501/-Users-debotta-dbrepos-ripiano/23569b07-51e7-4ab9-89ce-c4e342f5998a/scratchpad";
-export const OUT = "/Users/debotta/dbrepos/ripiano/qa-artifacts/20261118-judge-3";
-export const FIX = "/Users/debotta/dbrepos/ripiano/apps/web/e2e/fixtures";
+export const OUT = "qa-artifacts/20261118-judge-3";
+export const FIX = "apps/web/e2e/fixtures";
 export function password(key = "JUDGE3_PASSWORD") {
   const line = fs.readFileSync(`${SCR}/judges.env`, "utf8").split("\n").find((l) => l.startsWith(key + "="));
   return line.slice(key.length + 1).trim().replace(/^['"]|['"]$/g, "");
@@ -39,7 +39,7 @@ export async function uiLogin(page, username = "judge3", pw = password()) {
 export async function j(r) { const t = await r.text(); try { return JSON.parse(t); } catch { return t.slice(0, 500); } }
 
 ===== probe.mjs =====
-import { chromium } from "/Users/debotta/dbrepos/ripiano/apps/web/node_modules/@playwright/test/index.mjs";
+import { chromium } from "apps/web/node_modules/@playwright/test/index.mjs";
 const browser = await chromium.launch({ channel: "chrome" });
 console.log("chrome", browser.version());
 const page = await browser.newPage();
@@ -401,10 +401,10 @@ console.log("broken docx ->", r.status, r.body.error || r.body.status);
 // Android-style idempotent retry
 const scan = crypto.randomUUID();
 const pngBytes = Buffer.concat([fs.readFileSync(`${FIX}/judge.png`)]);
-const a1 = await up("scan-retry.png", pngBytes, "image/png", { "X-Ripiano-Scan-ID": scan });
-const a2 = await up("scan-retry.png", pngBytes, "image/png", { "X-Ripiano-Scan-ID": scan });
+const a1 = await up("scan-retry.png", pngBytes, "image/png", { "X-Kairos-Scan-ID": scan });
+const a2 = await up("scan-retry.png", pngBytes, "image/png", { "X-Kairos-Scan-ID": scan });
 console.log("scan retry", a1.status, a2.status, "same id:", a1.body.id === a2.body.id);
-r = await up("x.png", pngBytes, "image/png", { "X-Ripiano-Scan-ID": "not-a-uuid" });
+r = await up("x.png", pngBytes, "image/png", { "X-Kairos-Scan-ID": "not-a-uuid" });
 console.log("bad scan id ->", r.status);
 // polyglot download headers
 if (polyId) {

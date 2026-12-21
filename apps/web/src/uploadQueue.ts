@@ -1,14 +1,14 @@
 /**
- * Uploads that could not reach Ripiano (offline, server restarting) wait here, in this browser's IndexedDB, and are
+ * Uploads that could not reach Kairos (offline, server restarting) wait here, in this browser's IndexedDB, and are
  * sent again when the connection returns. Each file keeps the scan ID of its first attempt, so a file the server already
  * received (the answer was lost) is recognised on retry instead of being stored twice. Entries belong to one signed-in person and are only sent while that
  * person is signed in; signing out asks whether to keep or discard them.
  */
 
-const DB_NAME = "ripiano-uploads";
+const DB_NAME = "ripiano-uploads"; // legacy name: keeps uploads already waiting in this browser
 const STORE = "pending";
 
-/** `scanId` is sent as X-Ripiano-Scan-ID so a retry of a file the server already received is recognised, not added twice.
+/** `scanId` is sent as X-Kairos-Scan-ID so a retry of a file the server already received is recognised, not added twice.
  *  Entries saved before it existed have none and get one when they are sent. */
 export type PendingUpload = { id: string; owner: string; name: string; type: string; blob: Blob; addedAt: number; scanId?: string };
 

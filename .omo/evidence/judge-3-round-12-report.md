@@ -2,7 +2,7 @@
 
 - Candidate: `71315f4531f0ef02d0205aa77bfdce0019c9c127` (branch `codex/initial-implementation`; HEAD `57c76a3` adds evidence files only). The stack was built from the candidate by the caller. I did not rebuild it.
 - Date: 2026-11-20, 11:15–12:40 CET
-- Stack: own Compose project `ripiano-j3`, http://localhost:18103. It started empty, and I did the first-time setup myself with the setup key.
+- Stack: own Compose project `kairos-j3`, http://localhost:18103. It started empty, and I did the first-time setup myself with the setup key.
 - Browser: Playwright `Version 1.64.1`, Chrome channel `157.0.8103.79`. Desktop was 1440x900. Mobile emulation was 390x844 with `isMobile`, `hasTouch` and DPR 3. I used `en-US` and `it-IT` locales.
 - Screen reader: none is installed. I used Playwright `ariaSnapshot()` on the accessibility tree instead.
 - Artifacts: `qa-artifacts/20261120-r12-judge-3/` (40 PNGs; agent token values are masked in `25-*.png`).
@@ -10,10 +10,10 @@
 
 ## Commands run (summary)
 
-- `docker compose -p ripiano-j3 --env-file …/jstacks/j3/stack.env {ps, stop worker, start worker, kill worker, stop api, start api, cp <fixture> maintenance_worker:/consume/, exec api manage.py shell, down -v, up -d db broker api, stop …, run --rm --no-deps api manage.py restore_snapshot 20261120T103206427736Z-dd799819 --yes, up -d}`
+- `docker compose -p kairos-j3 --env-file …/jstacks/j3/stack.env {ps, stop worker, start worker, kill worker, stop api, start api, cp <fixture> maintenance_worker:/consume/, exec api manage.py shell, down -v, up -d db broker api, stop …, run --rm --no-deps api manage.py restore_snapshot 20261120T103206427736Z-dd799819 --yes, up -d}`
 - Browser journeys: `node s2.mjs` … `node s38.mjs`, run from the scratch folder with `apps/web/node_modules` symlinked. The scripts cover setup, upload, filing, suggestions, locations, stickers, search, worker and API interruption, agents, people and sharing, backup, the restored-stack checks, keyboard use, and Italian on mobile.
 - API checks with the owner and member sessions (`api.mjs`): documents, jobs, filing suggestions, member isolation, and CSRF without the header.
-- `cd services/api && RIPIANO_DEBUG=1 .venv/bin/pytest -q` → `457 passed, 17 skipped in 75.43s`.
+- `cd services/api && KAIROS_DEBUG=1 .venv/bin/pytest -q` → `457 passed, 17 skipped in 75.43s`.
 
 ## Fixture IDs used
 
@@ -84,7 +84,7 @@ The explanation ("text recognition is not running… start the worker") appears 
 
 **L2 — The printed sticker label ignores the UI language.**
 
-With the UI in English (browser `en-US`), `GET /api/copies/<id>/label` returns `<html lang="it">` and `<title>Ripiano adesivo R-…`. The owner account was created from an Italian browser, so the label seems to follow the stored or setup language rather than the current UI. The visible label text is language-neutral, so the impact is minimal. The label is built in `services/api/archive/physical_views.py` (`printable_label`, around line 424).
+With the UI in English (browser `en-US`), `GET /api/copies/<id>/label` returns `<html lang="it">` and `<title>Kairos adesivo R-…`. The owner account was created from an Italian browser, so the label seems to follow the stored or setup language rather than the current UI. The visible label text is language-neutral, so the impact is minimal. The label is built in `services/api/archive/physical_views.py` (`printable_label`, around line 424).
 
 **L3 — Thin-corpus note, not a defect of the build.**
 

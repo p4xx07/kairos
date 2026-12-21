@@ -8,8 +8,8 @@ from django.db import InterfaceError, OperationalError
 from django.http import JsonResponse
 
 logger = logging.getLogger(__name__)
-DATABASE_DOWN = "Ripiano can't reach its database right now; try again in a moment"
-SERVER_ERROR = "Ripiano ran into a problem with this request. Try again; the details are in the server log"
+DATABASE_DOWN = "Kairos can't reach its database right now; try again in a moment"
+SERVER_ERROR = "Kairos ran into a problem with this request. Try again; the details are in the server log"
 
 
 def database_unavailable(exception):
@@ -36,16 +36,16 @@ def _note_exception(sender, request=None, **_kwargs):
     import sys
 
     if request is not None:
-        request._ripiano_exception = sys.exc_info()[1]
+        request._kairos_exception = sys.exc_info()[1]
 
 
-got_request_exception.connect(_note_exception, dispatch_uid="ripiano-note-exception")
+got_request_exception.connect(_note_exception, dispatch_uid="kairos-note-exception")
 
 
 class ApiErrorMiddleware:
     """Answer a failed ``/api/`` request in JSON, never with Django's HTML error page, in production and in DEBUG alike.
 
-    The local quickstart runs with ``RIPIANO_DEBUG=1``, where an uncaught error would otherwise show anyone a debug
+    The local quickstart runs with ``KAIROS_DEBUG=1``, where an uncaught error would otherwise show anyone a debug
     page with settings and a traceback (judge 3 round 10, L4). While the database cannot be reached the answer is
     503 with a plain sentence the app shows as it is (L5); any other uncaught error is a 500 with a generic one.
     The traceback still goes to the server log.
@@ -58,7 +58,7 @@ class ApiErrorMiddleware:
         response = self.get_response(request)
         if (request.path.startswith("/api/") and response.status_code == 500
                 and not response.get("Content-Type", "").startswith("application/json")):
-            if database_unavailable(getattr(request, "_ripiano_exception", None)):
+            if database_unavailable(getattr(request, "_kairos_exception", None)):
                 response = JsonResponse({"error": DATABASE_DOWN}, status=503)
                 response["Retry-After"] = "5"
                 return response
@@ -87,7 +87,7 @@ class PrivateApiCacheMiddleware:
 class ApiNotFoundMiddleware:
     """Answer an unknown ``/api/`` path with ``{"error": "Not found"}`` (404), in production and in DEBUG alike.
 
-    The local quickstart runs with ``RIPIANO_DEBUG=1`` (plain-http localhost cannot use secure cookies), where Django's
+    The local quickstart runs with ``KAIROS_DEBUG=1`` (plain-http localhost cannot use secure cookies), where Django's
     debug 404 page would list every URL pattern. Views' own JSON 404s pass through unchanged.
     """
 

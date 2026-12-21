@@ -132,7 +132,7 @@ MAX_GRANTS = 200  # same cap as sharing by hand (people_views.document_access)
 def set_by_person(document):
     """Details a person changed by hand, from the document's history: "title", "storage_path", ("custom_field", name).
 
-    Ripiano keeps no origin for these details, so the history is the record: a change written by a person
+    Kairos keeps no origin for these details, so the history is the record: a change written by a person
     (not an agent, workflow, rule, or import) marks the detail as a manual choice that automation keeps.
     """
     chosen = set()
@@ -234,6 +234,15 @@ def guarded_tags(agent_grant):
 
     return frozenset(AgentGrant.objects.filter(owner_id=agent_grant.owner_id, revoked_at__isnull=True, filter_tag__isnull=False)
                      .exclude(pk=agent_grant.pk).values_list("filter_tag_id", flat=True))
+
+
+def guarded_document_tags(document):
+    """Agent input must not auto-assign a tag that widens another agent's view."""
+    if not document.agent_managed:
+        return frozenset()
+    from .models import AgentGrant
+    return frozenset(AgentGrant.objects.filter(owner_id=document.owner_id, revoked_at__isnull=True,
+                                              filter_tag__isnull=False).values_list("filter_tag_id", flat=True))
 
 
 # Actions that disclose a document are held back when an agent's change started the run (judge 3 round 10, M1;
@@ -361,7 +370,10 @@ def run_workflow(workflow, document, trigger, *, agent_grant=None, confirmed=Fal
         return None
     try:
         with transaction.atomic():
-            Document.objects.select_for_update().filter(pk=document.pk).first()
+            locked = Document.objects.select_for_update().filter(pk=document.pk).first()
+            if locked is None:
+                return None
+            document.agent_managed = locked.agent_managed
             # Side effects (note, webhook, email) happen on the first run only, whatever its delivery outcome.
             earlier = WorkflowRun.objects.filter(workflow=workflow, document=document)
             first_time = not earlier.exists()
@@ -369,7 +381,7 @@ def run_workflow(workflow, document, trigger, *, agent_grant=None, confirmed=Fal
             notify = not earlier.filter(held_back=False).exists()
             if agent_grant is not None:
                 document.refresh_from_db(fields=["correspondent_origin", "document_type_origin"])
-            hold = agent_grant is not None or (not confirmed and matched_by_agent(workflow, document))
+            hold = agent_grant is not None or (not confirmed and (document.agent_managed or matched_by_agent(workflow, document)))
             run = None
             if trigger != Workflow.Trigger.UPDATED:
                 run = earlier.filter(trigger=trigger, held_back=True).first()
@@ -386,7 +398,8 @@ def run_workflow(workflow, document, trigger, *, agent_grant=None, confirmed=Fal
             before = history.snapshot(document)
             access_changes = []
             outcome = {}
-            run.detail = _apply(workflow, document, first_time=first_time, access_changes=access_changes, guarded=guarded_tags(agent_grant),
+            guarded = guarded_tags(agent_grant) | (guarded_document_tags(document) if not confirmed else frozenset())
+            run.detail = _apply(workflow, document, first_time=first_time, access_changes=access_changes, guarded=guarded,
                                 outcome=outcome, by_agent=hold, notify=notify)[:500]
             run.status = WorkflowRun.Status.SKIPPED if outcome.get("skipped") else WorkflowRun.Status.APPLIED
             run.held_back = bool(outcome.get("held"))
@@ -548,8 +561,8 @@ def check_webhook_host(url):
     if not addresses:
         raise WebhookError("webhook address could not be found")
     ips = [ipaddress.ip_address(address.split("%")[0]) for address in addresses]
-    if not settings.RIPIANO_WEBHOOK_ALLOW_PRIVATE and any(_blocked(ip) for ip in ips):
-        raise WebhookError("webhook refused: it points to a private network address (see RIPIANO_WEBHOOK_ALLOW_PRIVATE)")
+    if not settings.KAIROS_WEBHOOK_ALLOW_PRIVATE and any(_blocked(ip) for ip in ips):
+        raise WebhookError("webhook refused: it points to a private network address (see KAIROS_WEBHOOK_ALLOW_PRIVATE)")
     return ips[0]
 
 
@@ -593,14 +606,14 @@ def _send_email(run, workflow, payload):
     document = run.document
     data = payload["document"]
     body = (f"{data['title']}\n\nWorkflow: {workflow.name}\nSender: {data['correspondent'] or '—'}\n"
-            f"Type: {data['document_type'] or '—'}\nTags: {', '.join(data['tags']) or '—'}\n\nOpen in Ripiano: {data['url']}\n")
-    subject = " ".join(f"[Ripiano] {document.title}".split())[:200]
+            f"Type: {data['document_type'] or '—'}\nTags: {', '.join(data['tags']) or '—'}\n\nOpen in Kairos: {data['url']}\n")
+    subject = " ".join(f"[Kairos] {document.title}".split())[:200]
     message = EmailMessage(subject=subject, body=body, to=recipients)
     note = ""
     if workflow.email_attach:
         path = Path(settings.MEDIA_ROOT) / document.original_path
-        limit_mb = settings.RIPIANO_EMAIL_ATTACH_MAX_BYTES // (1024 * 1024)
-        if document.original_size > settings.RIPIANO_EMAIL_ATTACH_MAX_BYTES:
+        limit_mb = settings.KAIROS_EMAIL_ATTACH_MAX_BYTES // (1024 * 1024)
+        if document.original_size > settings.KAIROS_EMAIL_ATTACH_MAX_BYTES:
             note = f" without the file (over {limit_mb} MB)"
         else:
             try:

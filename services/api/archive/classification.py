@@ -31,8 +31,8 @@ def _words_of(value):
 def _terms(value):
     """The content words of a text. The codes printed under control barcodes are scanner artefacts, not content."""
     terms = _words_of(value)
-    prefix = "".join(re.findall(r"[^\W_]+", settings.RIPIANO_BARCODE_ASN_PREFIX.casefold()))
-    artefacts = _words_of(settings.RIPIANO_BARCODE_SEPARATOR)
+    prefix = "".join(re.findall(r"[^\W_]+", settings.KAIROS_BARCODE_ASN_PREFIX.casefold()))
+    artefacts = _words_of(settings.KAIROS_BARCODE_SEPARATOR)
     return {term for term in terms if term not in artefacts and not (prefix and term.startswith(prefix) and term[len(prefix):].isdecimal())}
 
 
@@ -375,6 +375,9 @@ def apply_rules(document):
         # Change only the links that differ: a recheck of thousands of documents mostly finds nothing to do.
         wanted = set(matching) - suppressed
         linked = dict(DocumentTag.objects.filter(document=locked).values_list("tag_id", "origin"))
+        from .workflows import guarded_document_tags
+        guarded = guarded_document_tags(locked)
+        wanted = (wanted - guarded) | {tag_id for tag_id, origin in linked.items() if tag_id in guarded and origin == DocumentTag.Origin.RULE}
         stale = [tag_id for tag_id, origin in linked.items() if origin == DocumentTag.Origin.RULE and tag_id not in wanted]
         if stale:
             DocumentTag.objects.filter(document=locked, origin=DocumentTag.Origin.RULE, tag_id__in=stale).delete()

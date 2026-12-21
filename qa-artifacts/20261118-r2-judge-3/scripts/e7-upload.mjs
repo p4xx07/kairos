@@ -1,6 +1,6 @@
 import { start, OUT } from "./pw.mjs";
 import fs from "node:fs";
-const FX = "/Users/debotta/dbrepos/ripiano/apps/web/e2e/fixtures/";
+const FX = "apps/web/e2e/fixtures/";
 const { browser, context, page, errors } = await start();
 const countDocs = async () => { const r = await page.request.get("/api/overview"); const j = await r.json(); return j.documents ?? j.totals?.documents ?? JSON.stringify(j).slice(0,80); };
 const openAdd = async () => { await page.getByRole("button", { name: "Add document", exact: true }).click(); await page.waitForTimeout(400); };
@@ -51,7 +51,7 @@ await page.waitForTimeout(5000);
 await page.unroute("**/api/documents");
 const list = await (await page.request.get("/api/documents?q=" + encodeURIComponent(lostName.replace(".pdf","")))).json();
 console.log("LOST copies stored:", list.documents?.length, list.documents?.map(d => d.title + " dup=" + !!d.duplicate_of));
-const pend = await page.evaluate(async () => new Promise(res => { const r = indexedDB.open("ripiano-uploads", 1); r.onsuccess = () => { const tx = r.result.transaction("pending", "readonly"); const g = tx.objectStore("pending").getAll(); g.onsuccess = () => res(g.result.map(x => x.name)); }; r.onerror = () => res("err"); }));
+const pend = await page.evaluate(async () => new Promise(res => { const r = indexedDB.open("kairos-uploads", 1); r.onsuccess = () => { const tx = r.result.transaction("pending", "readonly"); const g = tx.objectStore("pending").getAll(); g.onsuccess = () => res(g.result.map(x => x.name)); }; r.onerror = () => res("err"); }));
 console.log("IndexedDB pending:", pend);
 console.log("ERRORS", errors);
 await browser.close();

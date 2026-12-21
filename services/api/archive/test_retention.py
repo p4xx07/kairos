@@ -50,7 +50,7 @@ def test_retention_is_opt_in_owner_scoped_and_uses_durable_purge(tmp_path):
     assert client.get("/api/trash-retention").json() == {
         "enabled": False, "days": 90, "eligible_count": 1, "updated_at": None,
     }
-    with override_settings(MEDIA_ROOT=media, RIPIANO_BACKUP_ROOT=backups):
+    with override_settings(MEDIA_ROOT=media, KAIROS_BACKUP_ROOT=backups):
         with patch("archive.tasks.purge_document.delay") as enqueue:
             purge_expired_trash()
             enqueue.assert_not_called()

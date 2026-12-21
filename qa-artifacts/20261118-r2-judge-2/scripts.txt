@@ -1,6 +1,6 @@
 ===== lib.mjs
 import { createRequire } from "node:module";
-const require = createRequire("/Users/debotta/dbrepos/ripiano/apps/web/package.json");
+const require = createRequire("apps/web/package.json");
 const { chromium } = require("@playwright/test");
 import { readFileSync } from "node:fs";
 
@@ -8,8 +8,8 @@ const envText = readFileSync("/private/tmp/claude-501/-Users-debotta-dbrepos-rip
 export const PASSWORD = (envText.match(/^JUDGE2_PASSWORD=(.*)$/m) || [])[1]?.trim().replace(/^["']|["']$/g, "");
 export const USER = "judge2";
 export const ORIGIN = "http://localhost:18080";
-export const OUT = "/Users/debotta/dbrepos/ripiano/qa-artifacts/20261118-r2-judge-2";
-export const FIX = "/Users/debotta/dbrepos/ripiano/apps/web/e2e/fixtures";
+export const OUT = "qa-artifacts/20261118-r2-judge-2";
+export const FIX = "apps/web/e2e/fixtures";
 
 export async function launch() {
   return chromium.launch({ channel: "chrome", headless: true });
@@ -234,8 +234,8 @@ async function q(s) { await box.fill(s); await box.press("Enter"); await p.waitF
 await p.getByText("Ricerca avanzata").click(); await p.waitForTimeout(300);
 console.log("ADV:", (await p.locator("details").first().innerText()).slice(0,1500));
 await p.screenshot({ path: `${OUT}/10-mobile-advanced-search-help.png`, fullPage: true });
-for (const s of ["RIPIANO JUDGE 9473", "judge 9473", "tassa rifiuti", "rifiuti", "sender:\"Comune di Esempio\"", "mittente:Comune", "date:2026-11-10", "data:2026-11-10", "date:2026-11", "tag:Bollette", "etichetta:Bollette", "120 euro", "lampone -tag:Bollette", "contribuente OR mirtillo", "tassa rifiuto", "rifiuti 2026"]) await q(s);
-await q("RIPIANO JUDGE 9473");
+for (const s of ["KAIROS JUDGE 9473", "judge 9473", "tassa rifiuti", "rifiuti", "sender:\"Comune di Esempio\"", "mittente:Comune", "date:2026-11-10", "data:2026-11-10", "date:2026-11", "tag:Bollette", "etichetta:Bollette", "120 euro", "lampone -tag:Bollette", "contribuente OR mirtillo", "tassa rifiuto", "rifiuti 2026"]) await q(s);
+await q("KAIROS JUDGE 9473");
 await p.screenshot({ path: `${OUT}/11-mobile-search-ocr-phrase.png`, fullPage: true });
 await b.close();
 ===== doc.mjs
@@ -445,7 +445,7 @@ await b.close();
 import { launch, ctx, signIn, OUT } from "./lib.mjs";
 import { readFileSync, copyFileSync } from "node:fs";
 const TAG = readFileSync("tag.txt","utf8").trim();
-const F="/Users/debotta/dbrepos/ripiano/apps/web/e2e/fixtures";
+const F="apps/web/e2e/fixtures";
 copyFileSync(`${F}/office-open.odt`, `in/${TAG}-offline.odt`);
 const b = await launch();
 const c = await ctx(b, { mobile: true });

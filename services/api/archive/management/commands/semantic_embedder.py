@@ -1,12 +1,12 @@
 """Optional NAS embedding service for semantic search (Compose profile "semantic").
 
 Speaks Ollama's `POST /api/embed` contract ({"model", "input", "keep_alive"} -> {"embeddings"}), so
-Ripiano uses one code path for this service and for Ollama on another computer.
+Kairos uses one code path for this service and for Ollama on another computer.
 
-- Packages (fastembed, onnxruntime, …) are not in the Ripiano image. On first start they are installed
-  into RIPIANO_EMBEDDER_DIR from semantic-requirements.txt, with every file's hash verified.
+- Packages (fastembed, onnxruntime, …) are not in the Kairos image. On first start they are installed
+  into KAIROS_EMBEDDER_DIR from semantic-requirements.txt, with every file's hash verified.
 - The model loads on the first request and unloads after its keep_alive expires ("10m" by default;
-  -1 keeps it loaded). The process runs at low CPU priority with RIPIANO_EMBEDDER_THREADS threads.
+  -1 keeps it loaded). The process runs at low CPU priority with KAIROS_EMBEDDER_THREADS threads.
 - It listens only on the private Compose network; Compose publishes no port for it.
 """
 
@@ -22,6 +22,8 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 
 from django.core.management.base import BaseCommand, CommandError
+
+from archive.env import env
 
 logger = logging.getLogger(__name__)
 ALLOWED_MODELS = {
@@ -94,7 +96,7 @@ class ModelHolder:
 
 def make_handler(holder):
     class Handler(BaseHTTPRequestHandler):
-        server_version = "RipianoEmbedder"
+        server_version = "KairosEmbedder"
 
         def log_message(self, format, *args):  # noqa: A002 - keep request logs out of the console
             pass
@@ -170,12 +172,12 @@ class Command(BaseCommand):
     help = "Run the optional NAS embedding service used by semantic search"
 
     def handle(self, *args, **options):
-        base = Path(os.environ.get("RIPIANO_EMBEDDER_DIR", "/models"))
+        base = Path(env("EMBEDDER_DIR", "/models"))
         try:
-            threads = max(1, int(os.environ.get("RIPIANO_EMBEDDER_THREADS", "1")))
-            port = int(os.environ.get("RIPIANO_EMBEDDER_PORT", "8002"))
+            threads = max(1, int(env("EMBEDDER_THREADS", "1")))
+            port = int(env("EMBEDDER_PORT", "8002"))
         except ValueError as exc:
-            raise CommandError("RIPIANO_EMBEDDER_THREADS and RIPIANO_EMBEDDER_PORT must be whole numbers") from exc
+            raise CommandError("KAIROS_EMBEDDER_THREADS and KAIROS_EMBEDDER_PORT must be whole numbers") from exc
         try:
             os.nice(10)  # indexing must never slow down the archive itself
         except OSError:

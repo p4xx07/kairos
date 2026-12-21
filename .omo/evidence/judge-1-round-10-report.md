@@ -2,7 +2,7 @@
 
 - **Candidate:** `5bc8c7de72619aac6ebea44b3cad7c69a610b31a` (branch `codex/initial-implementation`; `HEAD` was `255f81d`, the evidence-only commit on top of it).
 - **Date:** 2026-11-20 (session started 00:28 local time, Europe/Rome).
-- **Stack:** my own, `http://localhost:18101`, Compose project `ripiano-j1`, started empty. Images were not rebuilt; I only stopped, killed, started and restarted services.
+- **Stack:** my own, `http://localhost:18101`, Compose project `kairos-j1`, started empty. Images were not rebuilt; I only stopped, killed, started and restarted services.
 - **Browser:** Playwright 1.64.1 (`npx playwright --version`), Google Chrome 157.0.8103.79 (Chrome channel, headless), macOS Darwin 25.6.0. Desktop 1440x900; mobile emulation 390x844 with `isMobile` and `hasTouch`.
 - **Screen reader stand-in:** none is installed; I used Playwright's accessibility tree (`ariaSnapshot()`) and DOM checks instead.
 - **Weighted mean: 8.73 / 10.** Two High findings, no Severe.
@@ -45,7 +45,7 @@ None.
 ### High
 
 **H1 — After a worker is killed while splitting or reading a document, every backup fails with a message the owner cannot act on.**
-- Reproduce: upload `asn-batch-mobile.pdf`; about 1 s later run `docker compose -p ripiano-j1 … kill worker`, then `start worker`. Documents finish normally. Open Backups → "Back up now".
+- Reproduce: upload `asn-batch-mobile.pdf`; about 1 s later run `docker compose -p kairos-j1 … kill worker`, then `start worker`. Documents finish normally. Open Backups → "Back up now".
 - Result: "The backup did not finish: Snapshot contains an unexpected media path". "Try again" fails the same way (two UI attempts and one API attempt, 14 to 17 minutes after the kill).
 - Cause: the killed run left `/data/work-9n47xu9w/split-parts.txt`. Work folders are created directly in the media folder (`services/api/archive/tasks.py:211`), and the backup refuses any top-level folder other than `originals` and `archive`, skipping only `previews`, `bundles` and `.pending` (`services/api/archive/backup.py:122`, `:136`).
 - Confirmed: after I deleted that folder, the next three backups completed.
@@ -53,7 +53,7 @@ None.
 - One backup started while a document was processing succeeded; that single attempt does not rule out the same failure during normal processing.
 
 **H2 — A file being uploaded while the server is down is lost if the page is reloaded or closed before the request fails, although the screen says "trying again…".**
-- Reproduce (mobile emulation): `docker compose … stop api`; Add → Take a photo → `judge.png`. The Library shows "Adding 1 of 1… Ripiano can't be reached; trying again…". Reload at about 18 s. Start the API.
+- Reproduce (mobile emulation): `docker compose … stop api`; Add → Take a photo → `judge.png`. The Library shows "Adding 1 of 1… Kairos can't be reached; trying again…". Reload at about 18 s. Start the API.
 - Result: no "waiting to upload" notice, no document, nothing in the device queue. The capture is gone without any message (`rec4.log`).
 - Cause: the file is saved to the device queue only after the POST fails (`apps/web/src/App.tsx:1920`). With the API container stopped, the proxy held the request about 40 s before answering 502. There is no leave-page warning during an upload.
 - Contrast: left alone for 45 s, the same file was kept, survived a reload, and was sent once (`rec5.log`).
@@ -117,11 +117,11 @@ All scripts are in `/private/tmp/claude-501/-Users-debotta-dbrepos-ripiano/23569
 | `s34.mjs` | Keyboard-only and mobile control audit |
 | `s35.mjs`, `bk.mjs`, `bk2.mjs` | Backups from the UI and API |
 
-Compose commands used, all with `-p ripiano-j1 --env-file …/jstacks/j1/stack.env`: `ps`, `kill worker`, `start worker`, `restart api`, `stop api`, `start api`, `logs maintenance_worker`, `exec -T api …` (list the media folder; delete the one leftover work folder).
+Compose commands used, all with `-p kairos-j1 --env-file …/jstacks/j1/stack.env`: `ps`, `kill worker`, `start worker`, `restart api`, `stop api`, `start api`, `logs maintenance_worker`, `exec -T api …` (list the media folder; delete the one leftover work folder).
 
 ## State left behind
 
-- Stack `ripiano-j1` is running; all nine services are up.
+- Stack `kairos-j1` is running; all nine services are up.
 - Both agent grants I created are revoked (both tokens answer 401); the token file is deleted.
 - Accounts: owner `nonna-anna` and family member `figlio-marco`; passwords are only in the scratch folder (`creds.txt`).
 - Screenshots: `qa-artifacts/20261119-r10-judge-1/` (39 files; the token is blurred in `60-agents-two-grants-token-masked.png`).

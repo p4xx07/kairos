@@ -60,7 +60,7 @@ export default function DocumentHistory({ documentId, refreshKey }: { documentId
   function sourceLabel(value: string) {
     const labels: Record<string, string> = {
       web: m.sourceWeb, telegram: m.sourceTelegram, android: m.sourceAndroid, folder: m.sourceFolder,
-      email: m.sourceEmail, s3: m.sourceS3, webdav: m.sourceWebdav, ...BRANDS,
+      email: m.sourceEmail, s3: m.sourceS3, agent: m.sourceAgent, webdav: m.sourceWebdav, ...BRANDS,
     };
     return labels[value] ?? value;
   }
@@ -72,19 +72,30 @@ export default function DocumentHistory({ documentId, refreshKey }: { documentId
     };
     if (change.field === "access") return m.fieldAccess(change.name ?? "", change.kind === "group");
     if (change.field === "dismissed_suggestion") return m.fieldDismissedSuggestion;
+    if (change.field === "payment_notice") return m.fieldPaymentNotice(change.name ?? "");
+    if (change.field === "action_status") return m.fieldFollowUp;
+    if (change.field === "action_due_date") return m.fieldDueDate;
+    if (change.field === "action_note") return m.fieldActionNote;
+    if (change.field === "note_added") return m.fieldNoteAdded;
+    if (change.field === "processing") return m.fieldProcessing;
     return change.field === "custom_field" ? change.name ?? "" : labels[change.field] ?? change.field;
   }
 
   function value(change: Change, raw: string | string[] | null) {
     if (raw === null || raw === "" || (Array.isArray(raw) && !raw.length)) return m.noValue(change.field);
     if (Array.isArray(raw)) return raw.join(", ");
-    if (change.field === "document_date") return formatDate(raw);
+    if (change.field === "document_date" || change.field === "action_due_date") return formatDate(raw);
     if (change.field === "source") return sourceLabel(raw);
+    if (change.field === "payment_notice") return ({ found: m.noticeFound, paid: m.noticePaid, unpaid: m.noticeUnpaid } as Record<string, string>)[raw] ?? raw;
+    if (change.field === "action_status") return ({ none: m.followUpNone, open: m.followUpOpen, done: m.followUpDone } as Record<string, string>)[raw] ?? raw;
     if (change.field === "access") return raw === "edit" ? m.accessEdit : raw === "view" ? m.accessView : raw;
     return raw;
   }
 
   function describe(change: Change) {
+    if (change.field === "note_added") return m.noteAdded;
+    if (change.field === "action_note") return m.actionNoteUpdated;
+    if (change.field === "processing") return m.processingRetried;
     if (change.field === "tags") {
       const before = (change.from as string[] | null) ?? [];
       const after = (change.to as string[] | null) ?? [];
@@ -94,6 +105,7 @@ export default function DocumentHistory({ documentId, refreshKey }: { documentId
     }
     if (change.field === "source") return value(change, change.to);
     if (change.field === "dismissed_suggestion") return m.dismissedSuggestion(change.kind ?? "", change.name ?? "");
+    if (change.field === "payment_notice" && change.from === null) return value(change, change.to);
     return `${value(change, change.from)} → ${value(change, change.to)}`;
   }
 

@@ -10,7 +10,7 @@ None.
 
 ## Original intent
 
-Continue implementing Ripiano toward the Paperless parity plan. This slice closes the remaining Trash-retention gap after manual permanent deletion: automatic cleanup must be optional, understandable before activation, scoped to each owner, and must preserve the existing backup-safe cleanup and retry behavior.
+Continue implementing Kairos toward the Paperless parity plan. This slice closes the remaining Trash-retention gap after manual permanent deletion: automatic cleanup must be optional, understandable before activation, scoped to each owner, and must preserve the existing backup-safe cleanup and retry behavior.
 
 ## Desired outcome
 
@@ -29,7 +29,7 @@ No full-project completion or 9.5 release claim is made. The evidence document e
 
 ## Checked artifacts
 
-- Production diff: `services/api/archive/{models.py,purge.py,purge_views.py,tasks.py}`, `services/api/ripiano/{celery.py,settings.py,urls.py}`, `apps/web/src/{TrashPanel.tsx,style.css}`.
+- Production diff: `services/api/archive/{models.py,purge.py,purge_views.py,tasks.py}`, `services/api/kairos/{celery.py,settings.py,urls.py}`, `apps/web/src/{TrashPanel.tsx,style.css}`.
 - Migration: `services/api/archive/migrations/0024_trashretentionpolicy.py`.
 - API tests: `services/api/archive/test_retention.py` and existing `test_purge.py`.
 - Browser journey: `apps/web/e2e/trash-retention.spec.ts`.
@@ -39,9 +39,9 @@ No full-project completion or 9.5 release claim is made. The evidence document e
 
 ## Independent verification
 
-- `RIPIANO_DEBUG=1 uv run pytest -q archive/test_retention.py archive/test_purge.py` — 6 passed.
-- `RIPIANO_DEBUG=1 uv run python manage.py makemigrations --check --dry-run` — no changes detected.
-- `RIPIANO_DEBUG=1 uv run python manage.py check` — no issues.
+- `KAIROS_DEBUG=1 uv run pytest -q archive/test_retention.py archive/test_purge.py` — 6 passed.
+- `KAIROS_DEBUG=1 uv run python manage.py makemigrations --check --dry-run` — no changes detected.
+- `KAIROS_DEBUG=1 uv run python manage.py check` — no issues.
 - `git diff --check` — clean.
 - Visually inspected desktop/mobile confirmation and mobile off-state captures. The dialog remains readable on the narrow viewport, has a clear cancel route, and uses the shared danger action.
 - Confirmed the code and UX reports independently inspect the relevant skill perspectives and cite their own reproduced checks.

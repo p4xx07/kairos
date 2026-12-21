@@ -11,7 +11,7 @@
 ## Scope inspected
 
 - `services/api/archive/export_views.py`
-- `services/api/ripiano/urls.py`
+- `services/api/kairos/urls.py`
 - `services/api/archive/test_collection_export.py`
 - `apps/web/src/App.tsx`
 - `apps/web/src/style.css`
@@ -21,7 +21,7 @@ The route is ordered before the UUID document detail route, validates one to twe
 
 ## Verification inspected
 
-- Independent focused run: `RIPIANO_DEBUG=1 .venv/bin/pytest -q archive/test_collection_export.py archive/test_export.py` — **3 passed**.
+- Independent focused run: `KAIROS_DEBUG=1 .venv/bin/pytest -q archive/test_collection_export.py archive/test_export.py` — **3 passed**.
 - `git diff --check` — clean.
 - The new API test verifies ZIP manifest and bytes, preserved request order, metadata, duplicate/malformed/empty/over-limit selection rejection, Trash and owner isolation, and changed-original rejection.
 - The browser journey exercises selection, the download affordance, and a successful ZIP download in both configured desktop and mobile profiles. Its full artifact screenshots are in `qa-artifacts/20261112-collection-export`.

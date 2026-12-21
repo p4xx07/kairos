@@ -6,4 +6,4 @@ Evidence: full API baseline: `242 passed, 9 skipped`; inspected `storage_sources
 
 No high/medium finding in the inspected authorization and import path. Operational limits: provider APIs were exercised with fakes, not the owner's real accounts; S3 and WebDAV tests do not prove every provider variant. R4 needs real-account and NAS validation.
 
-Final full API verification after the review fixes: `243 passed, 9 skipped` (`RIPIANO_DEBUG=1 .venv/bin/pytest -q`).
+Final full API verification after the review fixes: `243 passed, 9 skipped` (`KAIROS_DEBUG=1 .venv/bin/pytest -q`).

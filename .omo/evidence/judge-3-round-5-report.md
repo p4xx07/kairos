@@ -3,7 +3,7 @@
 - **Candidate SHA:** `95e6f6d4d0893157ae63cb33541e6b5d53636dd7` (branch `codex/initial-implementation`); file:line references verified with `git show HEAD:<path>`.
 - **Date:** 2026-11-18
 - **Reviewer:** Judge 3 (account `judge3`, an admin on the shared stack). Emphasis: security and reliability.
-- **Stack:** http://localhost:18080 (nginx 1.27.5 → gunicorn API, MCP at `/mcp`, OCR worker, maintenance worker, scheduler). The local stack runs with `RIPIANO_DEBUG=1` (needed for plain HTTP; Django's debug CSRF page is visible). Production settings turn this off (`settings.py:8,91-92`), so I did not count it against the product.
+- **Stack:** http://localhost:18080 (nginx 1.27.5 → gunicorn API, MCP at `/mcp`, OCR worker, maintenance worker, scheduler). The local stack runs with `KAIROS_DEBUG=1` (needed for plain HTTP; Django's debug CSRF page is visible). Production settings turn this off (`settings.py:8,91-92`), so I did not count it against the product.
 - **Browser:** Playwright `Version 1.64.1`, Google Chrome `157.0.8103.79` (channel `chrome`). Desktop 1440×900; mobile emulation 390×844 (`iPhone 13` descriptor, `isMobile`, `hasTouch`), `it-IT` and `en-US` locales; keyboard-only run on desktop.
 - **Artifacts:** `qa-artifacts/20261118-r5-judge-3/` (12 PNGs; agent token field masked in `05-…`). The scripts are in my scratch folder outside the repo (`…/scratchpad/j3r5/`). The token files were deleted after the run.
 
@@ -17,7 +17,7 @@ All scripts were run with `node <script>` from the scratch folder. HTTP calls us
 | `agents.mjs` | Creates tags `j3r5-filterA-*` and `j3r5-ord-*` and puts the filter tag on one document. Creates grants A (search+text, filter tag), B (search+tag, no filter) and C (search only), and tries a wrong password. Runs `tools/list` for each grant. Then: A reads a document inside and outside its filter; A calls a tool it lacks; B tries to add/remove A's filter tag and adds an ordinary tag; B reads text without the scope; C runs a title-only search. Tries to delete and rename the filter tag. Sends no token, a bogus token, and a foreign Origin. Revokes B, checks the next call, and reads the activity log. |
 | `iso.mjs`, `iso2.mjs`, `iso3.mjs`, `iso4.mjs` | Creates one disposable user via `POST /api/people`. Runs 16 GET and 10 mutation probes against another account's document. Shares one document view-only and probes it. The new user's agent reaches for the shared document; the user tries another account's tag as a filter. Tests API-token scopes, CSRF without a token and with a foreign Origin, a self password change (second device, token, agent), an admin password reset, and account off/on. Tests the workflow `share_with` action with run-now, its validation (self, missing person), history, and cleanup. |
 | `up.mjs`, `poll.mjs` | Upload validation with 12 generated cases (see below), then polls processing status and `/api/jobs`. |
-| `idem.mjs` | Three concurrent uploads with the same `X-Ripiano-Scan-ID`, a retry, a re-upload without a scan ID (duplicate detection), and an invalid scan ID. |
+| `idem.mjs` | Three concurrent uploads with the same `X-Kairos-Scan-ID`, a retry, a re-upload without a scan ID (duplicate detection), and an invalid scan ID. |
 | `cr.mjs` | Queues 4 Office/email fixtures, then cancel-processing, a second cancel, retry, and a second retry. Tries credential confusion (agent token on the REST API, API token on MCP, revoked API token), a 5 MB MCP body, malformed JSON, and agent expiry/scope bounds. |
 | `sh.mjs` | Public share link: anonymous fetch, tampered token, link after Trash and after restore. Agent visibility after Trash/restore, after untagging, and with only a child of the filter tag. |
 | `bk.mjs` | Backup as non-admin, two concurrent manual backups, backup completion, and API/original response headers. |
@@ -122,7 +122,7 @@ Fully synthetic inputs: PNG headers of 100000×100000, and real 8000×8000 and 7
 | 1. Parity: every capability has a scenario or an accepted deviation | Partially | I checked only the security-related rows (agents, tokens, sharing, workflows share action, upload validation). I did not audit the matrix row by row. |
 | 2. Fresh install, upload/OCR/search, backup, clean-stack restore | Partially | Upload/OCR/search and backup creation passed live. Restore was not demonstrated: `.omo/evidence/restore-drill-round5.md` was absent at report time, and I cannot restart the stack. |
 | 3. Installed iOS/Android PWA and native Android on real devices | Out of scope by owner decision | Not exercised; no score lowered for it. Synology DS923+ checks and real Telegram/Google/Microsoft/Dropbox accounts are likewise out of scope by owner decision. |
-| 4. Security review: isolation, token revocation, CSRF, upload validation, external input boundaries, no default model transfer | Yes, with findings M2 and L1 | Account and agent isolation, revocation, CSRF, upload validation, MCP Origin and size limits, and API-token boundaries all passed. Ripiano makes no outbound model call in anything I exercised. |
+| 4. Security review: isolation, token revocation, CSRF, upload validation, external input boundaries, no default model transfer | Yes, with findings M2 and L1 | Account and agent isolation, revocation, CSRF, upload validation, MCP Origin and size limits, and API-token boundaries all passed. Kairos makes no outbound model call in anything I exercised. |
 | 5. Unit/API tests, builds, browser journeys, migrations, deployment checks on the candidate | Not demonstrated by me | I did not run the test suites; my own Playwright journeys passed against the running build. |
 
 ## Findings
@@ -183,8 +183,8 @@ None.
 - "Avviso condominio …" and "Avviso TARI 2026 la…" are cut even though the row has room for the full title.
 - Screenshot `09-mobile-it-damaged-batch.png`.
 
-**L6. (Environment, not scored) The judging stack runs with `RIPIANO_DEBUG=1`, so Django's debug CSRF page is served.**
-- Production settings turn this off (`services/api/ripiano/settings.py:8`).
+**L6. (Environment, not scored) The judging stack runs with `KAIROS_DEBUG=1`, so Django's debug CSRF page is served.**
+- Production settings turn this off (`services/api/kairos/settings.py:8`).
 
 ## Most serious finding
 

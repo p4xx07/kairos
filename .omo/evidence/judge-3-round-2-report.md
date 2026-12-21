@@ -85,7 +85,7 @@ None found.
 **H2. Retrying after a lost response stores the document twice. The web upload queue has no idempotency key.**
 
 - Repro (`scripts/e7-upload.mjs`): in the PWA, add `three-pages.pdf` while a route lets the POST reach the server and then resets the connection. The file shows "1 file is waiting to upload". After the `online` event it is re-sent, and the Library then holds **2** documents with the same name.
-- The server already supports idempotent retries for Android (`X-Ripiano-Scan-ID`, `services/api/archive/views.py:594-604`, honored only as source `android`). The PWA retry loop (`apps/web/src/App.tsx:1190-1197`) does not send its stable queue id.
+- The server already supports idempotent retries for Android (`X-Kairos-Scan-ID`, `services/api/archive/views.py:594-604`, honored only as source `android`). The PWA retry loop (`apps/web/src/App.tsx:1190-1197`) does not send its stable queue id.
 - This is documented as a limitation in `apps/web/src/uploadQueue.ts:1-5`. Still, on flaky mobile connections, the exact scenario the queue exists for, every lost answer becomes a duplicate that needs review in Inbox. That contradicts the "no mandatory TODO screen" capture goal.
 
 ### Medium
@@ -120,7 +120,7 @@ None found.
 
 - `GET /` has no `Content-Security-Policy`, `X-Frame-Options`/`frame-ancestors`, `X-Content-Type-Options`, or `Referrer-Policy`. `/api` responses do have `DENY`, `nosniff`, and `same-origin`.
 - Cause: `apps/web/nginx.conf` has no `add_header`, and `deploy/gateway` does not add them either.
-- With the planned gateway, sibling services on the same registrable domain are same-site, so `SameSite=Lax` cookies would be sent to a framed Ripiano. That allows clickjacking of actions such as creating agent tokens or People changes.
+- With the planned gateway, sibling services on the same registrable domain are same-site, so `SameSite=Lax` cookies would be sent to a framed Kairos. That allows clickjacking of actions such as creating agent tokens or People changes.
 
 ### Low
 

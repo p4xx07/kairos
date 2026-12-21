@@ -9,7 +9,7 @@ export default defineMessages({
   loadError: "Could not load shared documents",
   eyebrow: "FROM OTHER PEOPLE HERE",
   heading: "Shared with me",
-  intro: "Documents other people on this Ripiano chose to share with you or your groups.",
+  intro: "Documents other people on this Kairos chose to share with you or your groups.",
   refresh: "Refresh",
   refreshTitle: "Refresh shared documents",
   searchLabel: "Search shared documents",

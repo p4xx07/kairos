@@ -160,7 +160,7 @@ def _verify_published(root, owner_id):
 
 def build_browse_tree(run):
     """Publish one all-or-nothing browse copy and return its folder/count."""
-    root = Path(settings.RIPIANO_BACKUP_ROOT) / "browse" / "owners" / str(run.owner_id)
+    root = Path(settings.KAIROS_BACKUP_ROOT) / "browse" / "owners" / str(run.owner_id)
     staging = root / "staging"
     complete = root / "complete"
     folder_name = run.created_at.astimezone(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ") + "-" + run.id.hex[:8]
@@ -198,9 +198,9 @@ def build_browse_tree(run):
 
 def prune_old_browse_trees(run):
     """Remove only previously tracked successful copies beyond retention."""
-    complete = Path(settings.RIPIANO_BACKUP_ROOT) / "browse" / "owners" / str(run.owner_id) / "complete"
+    complete = Path(settings.KAIROS_BACKUP_ROOT) / "browse" / "owners" / str(run.owner_id) / "complete"
     old_runs = BrowseExportRun.objects.filter(owner_id=run.owner_id, status=BrowseExportRun.Status.COMPLETE).order_by("-created_at", "-id")
-    for old in old_runs[settings.RIPIANO_BROWSE_RETENTION:]:
+    for old in old_runs[settings.KAIROS_BROWSE_RETENTION:]:
         if old.folder_name and Path(old.folder_name).name == old.folder_name:
             try:
                 shutil.rmtree(complete / old.folder_name)

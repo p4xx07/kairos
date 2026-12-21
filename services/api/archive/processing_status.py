@@ -26,7 +26,7 @@ WORKER_STALE_AFTER = timedelta(minutes=2)
 # A document waiting longer than this with nobody to pick it up is reported; shorter waits are normal (start-up).
 WAITING_GRACE = timedelta(minutes=2)
 # Touched at every beat; the Compose health check of the workers only looks at its age (no Python start-up).
-ALIVE_FILE = Path("/tmp/ripiano-worker-alive")
+ALIVE_FILE = Path("/tmp/kairos-worker-alive")
 
 WORKER_NOT_RUNNING = "worker_not_running"
 QUEUE_UNAVAILABLE = "queue_unavailable"
@@ -177,7 +177,7 @@ def document_state(document, worker_running, stalled):
 
 def queue_depths():
     """Messages waiting in each background queue; None if the queue server is unreachable."""
-    from ripiano.celery import app
+    from kairos.celery import app
 
     try:
         with app.connection_for_read() as connection:

@@ -6,8 +6,8 @@ import path from "node:path";
 // Round-5 judge regressions owned by the API slice: rejected suggestions persist (J2 M2), revoked agents
 // collapse and can be removed (J1 L4), exact copies can be trashed from the Inbox (J1 L7 / J2 L1), and
 // paper-copy history shows time and who (J1 L6). Run against a disposable account, not a shared stack.
-const username = process.env.RIPIANO_E2E_USERNAME;
-const password = process.env.RIPIANO_E2E_PASSWORD;
+const username = process.env.KAIROS_E2E_USERNAME;
+const password = process.env.KAIROS_E2E_PASSWORD;
 const image = readFileSync(path.resolve(process.cwd(), "e2e/fixtures/judge.png"));
 
 test.use({ serviceWorkers: "block" });
@@ -74,7 +74,7 @@ async function inTrash(page: Page, id: string) {
 }
 
 test("an exact copy can be moved to Trash from the Inbox, and the note is not cut off", async ({ page }, testInfo) => {
-  test.skip(!username || !password, "Set RIPIANO_E2E_USERNAME and RIPIANO_E2E_PASSWORD");
+  test.skip(!username || !password, "Set KAIROS_E2E_USERNAME and KAIROS_E2E_PASSWORD");
   await signIn(page);
   const name = `r5-copy-${Date.now()}-${testInfo.project.name}`;
   const bytes = uniquePng(name);
@@ -93,7 +93,7 @@ test("an exact copy can be moved to Trash from the Inbox, and the note is not cu
 });
 
 test("resolving all exact copies asks first, then keeps originals and trashes copies", async ({ page }, testInfo) => {
-  test.skip(!username || !password, "Set RIPIANO_E2E_USERNAME and RIPIANO_E2E_PASSWORD");
+  test.skip(!username || !password, "Set KAIROS_E2E_USERNAME and KAIROS_E2E_PASSWORD");
   // "Resolve all" acts on every exact copy in the one account both projects share, so the desktop and mobile runs
   // of this test resolved each other's copies. The dialog and the request are the same at every width: run it once.
   test.skip(testInfo.project.name !== "desktop", "Acts on the whole shared account; runs in the desktop project only");
@@ -130,7 +130,7 @@ test("resolving all exact copies asks first, then keeps originals and trashes co
 });
 
 test("revoked agents are grouped under a closed disclosure and can be removed", async ({ page }, testInfo) => {
-  test.skip(!username || !password, "Set RIPIANO_E2E_USERNAME and RIPIANO_E2E_PASSWORD");
+  test.skip(!username || !password, "Set KAIROS_E2E_USERNAME and KAIROS_E2E_PASSWORD");
   await signIn(page);
   const name = `R5 agent ${Date.now()} ${testInfo.project.name}`;
   const created = await page.request.post("/api/agents", {
@@ -160,7 +160,7 @@ test("revoked agents are grouped under a closed disclosure and can be removed", 
 });
 
 test("a rejected suggestion stays rejected in a new session and appears in the history", async ({ page, browser }, testInfo) => {
-  test.skip(!username || !password, "Set RIPIANO_E2E_USERNAME and RIPIANO_E2E_PASSWORD");
+  test.skip(!username || !password, "Set KAIROS_E2E_USERNAME and KAIROS_E2E_PASSWORD");
   await signIn(page);
   const name = `r5-suggest-${Date.now()}-${testInfo.project.name}`;
   const headers = await csrf(page);
@@ -187,7 +187,7 @@ test("a rejected suggestion stays rejected in a new session and appears in the h
 });
 
 test("paper-copy history shows the time and who moved it", async ({ page }, testInfo) => {
-  test.skip(!username || !password, "Set RIPIANO_E2E_USERNAME and RIPIANO_E2E_PASSWORD");
+  test.skip(!username || !password, "Set KAIROS_E2E_USERNAME and KAIROS_E2E_PASSWORD");
   await signIn(page);
   const name = `r5-paper-${Date.now()}-${testInfo.project.name}`;
   const id = await uploadReady(page, name);

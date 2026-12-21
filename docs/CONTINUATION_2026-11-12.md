@@ -1,6 +1,6 @@
-# Ripiano continuation — 12 November 2026
+# Kairos continuation — 12 November 2026
 
-Work in `/Users/debotta/dbrepos/ripiano` on `codex/initial-implementation`, draft PR [#1](https://github.com/p4xx07/ripiano/pull/1). The user authorized periodic commits/pushes and merging into `main` only when the app is actually complete and its release gates pass. Keep the draft separate until then.
+Work in `/Users/debotta/dbrepos/ripiano` on `codex/initial-implementation`, draft PR [#1](https://github.com/p4xx07/kairos/pull/1). The user authorized periodic commits/pushes and merging into `main` only when the app is actually complete and its release gates pass. Keep the draft separate until then.
 
 ## Current state
 
@@ -20,17 +20,17 @@ Work in `/Users/debotta/dbrepos/ripiano` on `codex/initial-implementation`, draf
   - Deep links: `/?document=<id>` opens a document.
 - Two-step sign-in:
   - Code: `archive/two_factor.py`, `security_views.py`, and `SecurityPanel.tsx`.
-  - Admin access needs a session from Ripiano's sign-in.
+  - Admin access needs a session from Kairos's sign-in.
   - Sign-in is throttled using the Valkey cache.
   - `reset_two_factor` is the operator escape hatch.
-  - Browser test `e2e/two-factor.spec.ts` needs its own disposable non-admin account via `RIPIANO_E2E_2FA_USERNAME/PASSWORD`.
+  - Browser test `e2e/two-factor.spec.ts` needs its own disposable non-admin account via `KAIROS_E2E_2FA_USERNAME/PASSWORD`.
 - Portable export/import:
   - Commands: `export_archive <dir>` and `import_archive <dir> --yes` (`archive/portable.py`).
   - A live check exported the local stack (2,850 documents, 5,713 checksum-verified files, 143 MB).
   - Importing it into a fresh PostgreSQL 17 reproduced the same document, tag-link, paper-copy, and account counts, and new rows got fresh sequence IDs.
 - Sharing:
   - Bundles and emails live in `archive/bundle_views.py` (`ShareBundle`, `DocumentEmailSend`, task `send_document_email`). The UI is `BundlePanel.tsx` and `EmailDocumentPanel.tsx`.
-  - For browser tests, the local stack sends mail through GreenMail: set `RIPIANO_SMTP_HOST=mailtest`, `PORT=3025`, `SECURITY=none` in the stack env.
+  - For browser tests, the local stack sends mail through GreenMail: set `KAIROS_SMTP_HOST=mailtest`, `PORT=3025`, `SECURITY=none` in the stack env.
 - API tokens: `archive/api_tokens.py` (middleware after AuthenticationMiddleware; blocked prefixes; password-change revocation via a signal in `apps.py`). `/api/schema.json` is generated from URL patterns and `require_http_methods` closures.
 - Overview: `archive/stats_views.py` (`/api/overview`) and `OverviewPanel.tsx`.
 - `archive/conftest.py` clears the cache before each test, because sign-in throttling uses it.
@@ -39,7 +39,7 @@ Work in `/Users/debotta/dbrepos/ripiano` on `codex/initial-implementation`, draf
 - Storage paths: `archive/storage_paths.py`, `storage_path_views.py`, and `StoragePathsPanel.tsx`. `Document.storage_path` shapes the NAS browse copy. Names are byte-capped and Windows-safe.
 - Backup and NAS browse task controls: owner-only cancellation while queued and retry after failure/cancellation, with a linked new run to preserve history. Workers lock and check status before starting; a reconciler requeues stranded pending backups and marks runs past the worker limit as failed. Controls for OCR and other background jobs remain open.
 - The next session should start from `docs/HANDOFF_2026-11-13.md`.
-- The local Compose test stack is on port 18080. Set both `RIPIANO_PORT=18080` and `RIPIANO_PUBLIC_ORIGIN=http://localhost:18080` for local browser tests; otherwise CSRF origin checking rejects sign-in. The test archives contain synthetic documents. Do not use the former temporary checkout.
+- The local Compose test stack is on port 18080. Set both `KAIROS_PORT=18080` and `KAIROS_PUBLIC_ORIGIN=http://localhost:18080` for local browser tests; otherwise CSRF origin checking rejects sign-in. The test archives contain synthetic documents. Do not use the former temporary checkout.
 
 - Selected-document collection export packages up to 20 documents with original checksums, available searchable PDFs, OCR text, and metadata in a stable ZIP layout. Owner/Trash isolation and changed-file rejection are tested; desktop/mobile download journeys and screenshots are in `qa-artifacts/20261112-collection-export`.
 

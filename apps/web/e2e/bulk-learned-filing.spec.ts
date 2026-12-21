@@ -1,8 +1,8 @@
 import { expect, test } from "@playwright/test";
 
-const username = process.env.RIPIANO_E2E_USERNAME;
-const password = process.env.RIPIANO_E2E_PASSWORD;
-const targetPrefix = process.env.RIPIANO_E2E_BACKFILL_PREFIX;
+const username = process.env.KAIROS_E2E_USERNAME;
+const password = process.env.KAIROS_E2E_PASSWORD;
+const targetPrefix = process.env.KAIROS_E2E_BACKFILL_PREFIX;
 
 test("selected existing documents can use the local model without enabling automatic intake", async ({ page }, testInfo) => {
   test.skip(!username || !password || !targetPrefix, "Set disposable account and backfill fixture variables");

@@ -1,7 +1,7 @@
 import { Client, password } from "./api.mjs";
 import fs from "node:fs";
 const c = new Client(); await c.login("judge3", password());
-const FX = "/Users/debotta/dbrepos/ripiano/apps/web/e2e/fixtures/";
+const FX = "apps/web/e2e/fixtures/";
 async function up(path, name) {
   const fd = new FormData();
   fd.append("document", new Blob([fs.readFileSync(path)]), name);

@@ -1,6 +1,5 @@
-import os
+"""Legacy name: ``ripiano.wsgi:application`` serves the Kairos WSGI application."""
 
-from django.core.wsgi import get_wsgi_application
+from kairos.wsgi import application  # legacy name
 
-os.environ.setdefault("DJANGO_SETTINGS_MODULE", "ripiano.settings")
-application = get_wsgi_application()
+__all__ = ("application",)

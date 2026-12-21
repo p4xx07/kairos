@@ -23,7 +23,7 @@ def image_upload(name="receipt.png"):
 
 @pytest.mark.django_db
 def test_setup_requires_key_and_session_csrf(tmp_path):
-    with override_settings(MEDIA_ROOT=tmp_path, RIPIANO_SETUP_KEY="known-setup-key"):
+    with override_settings(MEDIA_ROOT=tmp_path, KAIROS_SETUP_KEY="known-setup-key"):
         client = Client(enforce_csrf_checks=True)
         csrf = client.get("/api/session").cookies["csrftoken"].value
         body = '{"username":"owner","password":"long-enough-password","setup_key":"known-setup-key"}'
@@ -112,7 +112,7 @@ def test_correspondents_and_document_types_are_owner_scoped_and_searchable():
 @pytest.mark.django_db
 def test_invalid_upload_does_not_leave_original(tmp_path):
     user = get_user_model().objects.create_user("alice", password="secure-password-1")
-    with override_settings(MEDIA_ROOT=tmp_path, RIPIANO_MAX_UPLOAD_BYTES=4):
+    with override_settings(MEDIA_ROOT=tmp_path, KAIROS_MAX_UPLOAD_BYTES=4):
         client = Client()
         client.force_login(user)
         response = client.post("/api/documents", {"document": image_upload()})
@@ -150,21 +150,21 @@ def test_android_scan_retry_is_idempotent_and_owner_scoped(tmp_path):
         client = Client()
         client.force_login(first_owner)
         with patch("archive.ingestion.process_document.delay"):
-            first = client.post("/api/documents", {"document": image_upload()}, HTTP_X_RIPIANO_SCAN_ID=scan_id)
-            again = client.post("/api/documents", {"document": image_upload()}, HTTP_X_RIPIANO_SCAN_ID=scan_id)
+            first = client.post("/api/documents", {"document": image_upload()}, HTTP_X_KAIROS_SCAN_ID=scan_id)
+            again = client.post("/api/documents", {"document": image_upload()}, HTTP_X_KAIROS_SCAN_ID=scan_id)
             client.force_login(second_owner)
-            second = client.post("/api/documents", {"document": image_upload()}, HTTP_X_RIPIANO_SCAN_ID=scan_id)
+            second = client.post("/api/documents", {"document": image_upload()}, HTTP_X_KAIROS_SCAN_ID=scan_id)
         assert first.status_code == 202
         assert again.status_code == 200 and again.json()["id"] == first.json()["id"]
         assert second.status_code == 202 and second.json()["id"] != first.json()["id"]
         assert Document.objects.count() == 2
         assert Document.objects.filter(source=Document.Source.ANDROID).count() == 2
-        assert client.post("/api/documents", {"document": image_upload()}, HTTP_X_RIPIANO_SCAN_ID="bad").status_code == 400
+        assert client.post("/api/documents", {"document": image_upload()}, HTTP_X_KAIROS_SCAN_ID="bad").status_code == 400
         # The web app's retried uploads are recognised too, and stay recorded as web uploads (judge 3 round 2, H2).
         web_id = str(uuid4())
         with patch("archive.ingestion.process_document.delay"):
-            web = client.post("/api/documents", {"document": image_upload()}, HTTP_X_RIPIANO_SCAN_ID=web_id, HTTP_X_RIPIANO_CLIENT="web")
-            retry = client.post("/api/documents", {"document": image_upload()}, HTTP_X_RIPIANO_SCAN_ID=web_id, HTTP_X_RIPIANO_CLIENT="web")
+            web = client.post("/api/documents", {"document": image_upload()}, HTTP_X_KAIROS_SCAN_ID=web_id, HTTP_X_KAIROS_CLIENT="web")
+            retry = client.post("/api/documents", {"document": image_upload()}, HTTP_X_KAIROS_SCAN_ID=web_id, HTTP_X_KAIROS_CLIENT="web")
         assert web.status_code == 202 and retry.status_code == 200 and retry.json()["id"] == web.json()["id"]
         assert Document.objects.get(pk=web.json()["id"]).source == Document.Source.WEB
 

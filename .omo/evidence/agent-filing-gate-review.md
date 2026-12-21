@@ -38,7 +38,7 @@ The owner UI presents sender/type filing as a separate unchecked permission and 
 
 ## Independently reproduced evidence
 
-- `RIPIANO_DEBUG=1 .venv/bin/pytest archive/test_agents.py -q`: **3 passed**.
+- `KAIROS_DEBUG=1 .venv/bin/pytest archive/test_agents.py -q`: **3 passed**.
 - Django system check: **passed**.
 - Migration drift check: **No changes detected**.
 - PWA production build: **passed**.

@@ -2,7 +2,7 @@ import { defineMessages } from "../i18n";
 
 export default defineMessages({
   docHeading: "People with access",
-  docIntro: "Share this document with people who sign in to this Ripiano. They see it under Shared with me. Filing, files, links, and Trash stay with you.",
+  docIntro: "Share this document with people who sign in to this Kairos. They see it under Shared with me. Filing, files, links, and Trash stay with you.",
   docEmpty: "Only you can open this document.",
   docEditLabel: "Can edit details",
   docRemoved: "can no longer open this document.",

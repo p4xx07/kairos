@@ -1,6 +1,6 @@
-import { chromium } from "/Users/debotta/dbrepos/ripiano/apps/web/node_modules/@playwright/test/index.mjs";
+import { chromium } from "apps/web/node_modules/@playwright/test/index.mjs";
 import fs from "node:fs";import { PW } from "./lib.mjs";
-const SHOT="/Users/debotta/dbrepos/ripiano/qa-artifacts/20261118-r4-judge-3/";
+const SHOT="qa-artifacts/20261118-r4-judge-3/";
 const G=JSON.parse(fs.readFileSync("grants.json"));
 const browser=await chromium.launch({channel:"chrome"});
 async function session(name,opts){

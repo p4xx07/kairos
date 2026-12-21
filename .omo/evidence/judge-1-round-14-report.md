@@ -8,8 +8,8 @@ I applied `AGENTS.md`, `docs/DECISIONS.md` D7, `docs/QUALITY_JUDGES.md`, `docs/F
 
 ## Environment and evidence boundary
 
-- Isolated project: `ripiano-r14-j1`, environment file `/private/tmp/ripiano-round14/j1/stack.env`, origin `http://localhost:18121`. API image `ripiano-r14-api:8a1ab1a` (`sha256:4a97072adcce48064f41019814c5a4ffb5bbc9bf6bcc33c11c795c654ce3d054`); web image `ripiano-r14-web:8a1ab1a` (`sha256:84138b5ddf412e235145d3a3a6aac1d786f865aa068d2ae0da5383c59770ab18`). Initial production-mode HTTP start was rejected as designed; I set `RIPIANO_DEBUG=1` for localhost HTTP and recreated this isolated stack.
-- Restore project: `ripiano-r14-j1-restore`, separate database/media/backup volumes, same pinned images, origin `http://localhost:18124`. Port 18122 was occupied by another project, so I selected 18124 before its web container started.
+- Isolated project: `kairos-r14-j1`, environment file `/private/tmp/ripiano-round14/j1/stack.env`, origin `http://localhost:18121`. API image `kairos-r14-api:8a1ab1a` (`sha256:4a97072adcce48064f41019814c5a4ffb5bbc9bf6bcc33c11c795c654ce3d054`); web image `kairos-r14-web:8a1ab1a` (`sha256:84138b5ddf412e235145d3a3a6aac1d786f865aa068d2ae0da5383c59770ab18`). Initial production-mode HTTP start was rejected as designed; I set `KAIROS_DEBUG=1` for localhost HTTP and recreated this isolated stack.
+- Restore project: `kairos-r14-j1-restore`, separate database/media/backup volumes, same pinned images, origin `http://localhost:18124`. Port 18122 was occupied by another project, so I selected 18124 before its web container started.
 - Chrome **157.0.8103.79** through Playwright **1.64.1**, desktop 1440×900 and emulated touch mobile 390×844, English locale; Docker Compose **5.5.0**; API virtualenv Python **3.13.5**. Browser scripts blocked service-worker registration to make each fresh context deterministic. This is browser emulation, not an installed PWA or physical scanner.
 - Temporary usernames/passwords, setup key, database password, and MCP tokens stayed in mode-0600 files under `/private/tmp/ripiano-round14/j1`; this report and QA artifacts contain none of them. All screenshots are under [`qa-artifacts/20261122-r14-judge-1`](../../qa-artifacts/20261122-r14-judge-1/).
 
@@ -57,8 +57,8 @@ I uploaded **all 15** files in `apps/web/e2e/fixtures` through the live upload A
 
 ### Reliability and recovery — 9.1/10
 
-- I stopped only `ripiano-r14-j1`'s OCR worker and uploaded `derived-worker.eml`. `/api/jobs` eventually reported `pending: 1`, `worker.running: false`, `problem: worker_not_running`; desktop/mobile Library and the owner's document dialog explained the stopped recognition worker and that waiting files resume on restart. See `*-worker-stopped-library.png` and `*-worker-stopped-document.png` in the assigned QA directory. Restarting the worker took the pending document through `processing` to `ready` without reupload.
-- A snapshot requested **while that document was pending** completed as `20261122T155742910192Z-4a01c748` in the isolated local named volume `ripiano-r14-j1_ripiano_backup`. I confirmed `/backup` was that project volume, not an external destination. I copied it only to the restore project's separate local Docker volume, restored into an empty database/media stack with the same pinned image, then started the services. Restored login succeeded; all 15 originals matched their source SHA-256; the manual tag, nested paper-copy location, and revoked agent state survived; the pending derived document reached `ready` after worker startup (about 36 seconds of polling). No restore data was sent to a NAS or cloud destination.
+- I stopped only `kairos-r14-j1`'s OCR worker and uploaded `derived-worker.eml`. `/api/jobs` eventually reported `pending: 1`, `worker.running: false`, `problem: worker_not_running`; desktop/mobile Library and the owner's document dialog explained the stopped recognition worker and that waiting files resume on restart. See `*-worker-stopped-library.png` and `*-worker-stopped-document.png` in the assigned QA directory. Restarting the worker took the pending document through `processing` to `ready` without reupload.
+- A snapshot requested **while that document was pending** completed as `20261122T155742910192Z-4a01c748` in the isolated local named volume `kairos-r14-j1_kairos_backup`. I confirmed `/backup` was that project volume, not an external destination. I copied it only to the restore project's separate local Docker volume, restored into an empty database/media stack with the same pinned image, then started the services. Restored login succeeded; all 15 originals matched their source SHA-256; the manual tag, nested paper-copy location, and revoked agent state survived; the pending derived document reached `ready` after worker startup (about 36 seconds of polling). No restore data was sent to a NAS or cloud destination.
 - Targeted desktop/mobile offline-upload tests passed, including the queued-on-device message and automatic send after reconnect. My separate exploratory mobile script observed a 202 after reconnect but sampled the queue message too early; I rely on the targeted test's awaited assertion for that claim.
 - **L1 below:** the worker failure was not surfaced immediately, because the heartbeat had to become stale after about two minutes. The restarted worker then processed the waiting file promptly.
 
@@ -105,16 +105,16 @@ Commands used from `/Users/debotta/dbrepos/ripiano`; values inside `stack.env`, 
 
 ```sh
 git rev-parse HEAD
-docker image inspect ripiano-r14-api:8a1ab1a ripiano-r14-web:8a1ab1a --format '{{.RepoTags}} {{.Id}}'
-docker compose -p ripiano-r14-j1 --env-file /private/tmp/ripiano-round14/j1/stack.env -f deploy/docker-compose.yaml up -d
+docker image inspect kairos-r14-api:8a1ab1a kairos-r14-web:8a1ab1a --format '{{.RepoTags}} {{.Id}}'
+docker compose -p kairos-r14-j1 --env-file /private/tmp/ripiano-round14/j1/stack.env -f deploy/docker-compose.yaml up -d
 python3 /private/tmp/ripiano-round14/j1/live.py
 services/api/.venv/bin/python /private/tmp/ripiano-round14/j1/mcp_probe.py
 python3 /private/tmp/ripiano-round14/j1/revoke.py
-docker compose -p ripiano-r14-j1 --env-file /private/tmp/ripiano-round14/j1/stack.env -f deploy/docker-compose.yaml stop worker
+docker compose -p kairos-r14-j1 --env-file /private/tmp/ripiano-round14/j1/stack.env -f deploy/docker-compose.yaml stop worker
 python3 /private/tmp/ripiano-round14/j1/upload_derived.py
 node /private/tmp/ripiano-round14/j1/worker_ui.cjs
 python3 /private/tmp/ripiano-round14/j1/backup.py
-docker compose -p ripiano-r14-j1 --env-file /private/tmp/ripiano-round14/j1/stack.env -f deploy/docker-compose.yaml start worker
+docker compose -p kairos-r14-j1 --env-file /private/tmp/ripiano-round14/j1/stack.env -f deploy/docker-compose.yaml start worker
 python3 /private/tmp/ripiano-round14/j1/suggestions.py
 node /private/tmp/ripiano-round14/j1/mobile_suggestion_ui.cjs
 node /private/tmp/ripiano-round14/j1/ui.cjs
@@ -122,13 +122,13 @@ node /private/tmp/ripiano-round14/j1/ux.cjs
 node /private/tmp/ripiano-round14/j1/upload_ui.cjs
 # targeted Playwright run: accessibility.spec.ts and offline-upload.spec.ts,
 # --workers=1 --output=qa-artifacts/20261122-r14-judge-1/targeted-playwright
-# with RIPIANO_E2E_ORIGIN and test credentials passed via the Python subprocess environment
+# with KAIROS_E2E_ORIGIN and test credentials passed via the Python subprocess environment
 
-docker compose -p ripiano-r14-j1-restore --env-file /private/tmp/ripiano-round14/j1/restore.env -f deploy/docker-compose.yaml up -d db broker api
-docker compose -p ripiano-r14-j1-restore --env-file /private/tmp/ripiano-round14/j1/restore.env -f deploy/docker-compose.yaml stop api
-docker run --rm --entrypoint sh --user 0 -v ripiano-r14-j1_ripiano_backup:/src:ro -v ripiano-r14-j1-restore_ripiano_backup:/dst ripiano-r14-api:8a1ab1a -c 'mkdir -p /dst/complete && cp -a /src/complete/. /dst/complete/'
-docker compose -p ripiano-r14-j1-restore --env-file /private/tmp/ripiano-round14/j1/restore.env -f deploy/docker-compose.yaml run --rm --no-deps api .venv/bin/python manage.py restore_snapshot 20261122T155742910192Z-4a01c748 --yes
-docker compose -p ripiano-r14-j1-restore --env-file /private/tmp/ripiano-round14/j1/restore.env -f deploy/docker-compose.yaml up -d
+docker compose -p kairos-r14-j1-restore --env-file /private/tmp/ripiano-round14/j1/restore.env -f deploy/docker-compose.yaml up -d db broker api
+docker compose -p kairos-r14-j1-restore --env-file /private/tmp/ripiano-round14/j1/restore.env -f deploy/docker-compose.yaml stop api
+docker run --rm --entrypoint sh --user 0 -v kairos-r14-j1_kairos_backup:/src:ro -v kairos-r14-j1-restore_kairos_backup:/dst kairos-r14-api:8a1ab1a -c 'mkdir -p /dst/complete && cp -a /src/complete/. /dst/complete/'
+docker compose -p kairos-r14-j1-restore --env-file /private/tmp/ripiano-round14/j1/restore.env -f deploy/docker-compose.yaml run --rm --no-deps api .venv/bin/python manage.py restore_snapshot 20261122T155742910192Z-4a01c748 --yes
+docker compose -p kairos-r14-j1-restore --env-file /private/tmp/ripiano-round14/j1/restore.env -f deploy/docker-compose.yaml up -d
 python3 /private/tmp/ripiano-round14/j1/restore_verify.py
 ```
 

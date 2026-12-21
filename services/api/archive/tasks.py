@@ -36,10 +36,10 @@ PROCESSING_ERRORS = {
     # After a retry failed too, repeating it will not help (judge 1 round 7, L4).
     "generic_again": "Text recognition failed again, so the file is probably damaged. Download the original and open it on your computer, then re-scan it or save it again as PDF and upload the new copy.",
     "backup": "The backup failed. Details are in the maintenance worker log.",
-    "backup_permission": "Ripiano cannot write to the backup folder. Check the permissions of the mounted backup folder on the server.",
+    "backup_permission": "Kairos cannot write to the backup folder. Check the permissions of the mounted backup folder on the server.",
     # A worker stopped (restart, out of memory) while processing this document, three times in a row.
     "interrupted": "Processing stopped unexpectedly several times (the worker restarted or ran out of memory). Choose Retry OCR to try again; if it keeps stopping, the file may be too large for the server.",
-    "damaged_pdf": "This PDF is damaged, so some of its pages may be missing. Ripiano kept the original and made the pages it could read searchable. Compare it with the paper, then re-scan it or upload an undamaged copy.",
+    "damaged_pdf": "This PDF is damaged, so some of its pages may be missing. Kairos kept the original and made the pages it could read searchable. Compare it with the paper, then re-scan it or upload an undamaged copy.",
 }
 
 
@@ -270,13 +270,13 @@ def _process_claimed(document, token):
                     if unlocked_by is None:
                         raise LockedPdfError(
                             "This PDF is password-protected. Add its password to a workflow’s “Unlock PDFs” action, then retry.")
-            if settings.RIPIANO_BARCODES and (document.original_mime == "application/pdf" or document.original_mime.startswith("image/")):
+            if settings.KAIROS_BARCODES and (document.original_mime == "application/pdf" or document.original_mime.startswith("image/")):
                 apply_barcodes(document, original, input_file, work_dir, token=token)
             output_file = work_dir / "archive.pdf"
             subprocess.run(
                 [
                     str(Path(sys.executable).parent / "ocrmypdf"), "--skip-text", "--output-type", output_type,
-                    "--language", settings.RIPIANO_OCR_LANGUAGES,
+                    "--language", settings.KAIROS_OCR_LANGUAGES,
                     "--skip-big", "50", str(input_file), str(output_file),
                 ],
                 check=True,
@@ -311,6 +311,8 @@ def _finish(document, token, text, damaged, page_count, output_file, archive, me
     """Record a finished run: the archive PDF moves into place and the document becomes ready, or neither happens."""
     document.archive_path = str(archive.relative_to(media_root))
     document.extracted_text = text
+    from .collections_local import extract
+    document.collection_facts = extract(text)
     if damaged:
         # Keep the original and the readable pages, and file the document like any other, but flag it so the
         # owner checks it against the paper (Needs attention) instead of offering a retry that cannot help
@@ -326,7 +328,7 @@ def _finish(document, token, text, damaged, page_count, output_file, archive, me
     document.error = ""
     document.processing_failures = document.processing_interruptions = 0
     document.processed_at = timezone.now()
-    return _save_result(document, token, ["archive_path", "extracted_text", "status", "error", "processed_at", "processing_failures",
+    return _save_result(document, token, ["archive_path", "extracted_text", "collection_facts", "status", "error", "processed_at", "processing_failures",
                                           "processing_interruptions", "processing_warning", "processing_warning_reviewed_at"],
                         publish=lambda: os.replace(output_file, archive))
 
@@ -367,6 +369,14 @@ def _after_processing(document, first_run, unlocked_by):
             apply_document_details(document, first_run=first_run)
         except Exception:
             logger.exception("Date and sender detection failed for document %s", document.id)
+    if not document.is_split_source:
+        try:
+            from .payment_notices import apply_payment_due_date
+
+            # A follow-up opened for a pagoPA notice takes an explicit due date from the text.
+            apply_payment_due_date(document)
+        except Exception:
+            logger.exception("Payment due date detection failed for document %s", document.id)
     if first_run and not document.is_split_source:
         try:
             from .auto_filing import apply_learned_filing
@@ -864,9 +874,10 @@ def _split(document, pdf, ranges, journal=None, token=None):
                         log.write(part.original_path + "\n")
                 # Parts keep what an input rule or the owner already decided about the scan.
                 part.split_parent = locked
+                part.agent_managed = locked.agent_managed
                 part.correspondent_id, part.correspondent_origin = locked.correspondent_id, locked.correspondent_origin
                 part.document_type_id, part.document_type_origin = locked.document_type_id, locked.document_type_origin
-                part.save(update_fields=["split_parent", "correspondent", "correspondent_origin", "document_type", "document_type_origin"])
+                part.save(update_fields=["split_parent", "agent_managed", "correspondent", "correspondent_origin", "document_type", "document_type_origin"])
                 DocumentTag.objects.bulk_create([DocumentTag(document=part, tag_id=link.tag_id, origin=link.origin) for link in links], ignore_conflicts=True)
                 if origin:
                     DocumentEmail.objects.create(document=part, account=origin.account, account_name=origin.account_name, sender=origin.sender,
@@ -878,7 +889,7 @@ def _split(document, pdf, ranges, journal=None, token=None):
         for path in written:
             (Path(settings.MEDIA_ROOT) / path).unlink(missing_ok=True)
         logger.warning("Splitting document %s failed", document.id, exc_info=True)
-        _note(document, "This scan has document barcodes, but Ripiano could not split it. It was kept as one document.")
+        _note(document, "This scan has document barcodes, but Kairos could not split it. It was kept as one document.")
         return False
     document.is_split_source = True
     return True
@@ -917,7 +928,10 @@ def apply_barcodes(document, original, pdf, work_dir, token=None):
     with transaction.atomic():
         # Under the row lock Cancel and the requeue take: a run that lost its document adds no barcode tags, archive
         # number, or notes to it (round-10 review, L1).
-        Document.objects.select_for_update().filter(pk=document.pk).first()
+        locked = Document.objects.select_for_update().filter(pk=document.pk).first()
+        if locked is None:
+            return
+        document.agent_managed = locked.agent_managed
         if token is not None and not _holds_claim(document, token):
             return
         _apply_barcode_filing(document, scan, history)
@@ -931,6 +945,8 @@ def _apply_barcode_filing(document, scan, history):
 
     before = history.snapshot(document)
     suppressed = set(TagOverride.objects.filter(document=document).values_list("tag_id", flat=True))
+    from .workflows import guarded_document_tags
+    suppressed |= guarded_document_tags(document)
     for name in scan.tags:
         tag = Tag.objects.filter(owner_id=document.owner_id, name__iexact=name).order_by("created_at").first()
         if tag and tag.id not in suppressed:
@@ -945,6 +961,12 @@ def _apply_barcode_filing(document, scan, history):
             tag = mapped_tags.get(code.lower())
             if tag and tag.id not in suppressed:
                 DocumentTag.objects.get_or_create(document=document, tag=tag, defaults={"origin": DocumentTag.Origin.SOURCE})
+    payment_changes = []
+    if scan.codes:
+        from .payment_notices import record_scanned_notices
+
+        # pagoPA payment notices: recorded on the document, and a "to do" follow-up when it has none.
+        payment_changes = record_scanned_notices(document, scan.codes)
     # An incomplete or unsplit batch must not be labelled with one of its document numbers.
     if scan.asn and not scan.truncated and not asn_split_ranges(scan) and document.asn is None:
         try:
@@ -952,7 +974,7 @@ def _apply_barcode_filing(document, scan, history):
                 Document.objects.filter(pk=document.pk, asn__isnull=True).update(asn=scan.asn)
         except IntegrityError:
             _note(document, f"Barcode ASN {scan.asn} is already used by another document, so it was not assigned here.")
-    history.record(document, before, action=history.Action.FILED_AUTOMATICALLY, actor_kind=history.Kind.BARCODES)
+    history.record(document, before, action=history.Action.FILED_AUTOMATICALLY, actor_kind=history.Kind.BARCODES, extra=payment_changes)
 
 
 @shared_task(name="archive.tasks.send_workflow_notifications", soft_time_limit=40, time_limit=60)
@@ -1018,7 +1040,7 @@ def send_document_email(self, send_id):
     if expected and hashlib.sha256(data).hexdigest() != expected:
         return fail("Not sent: the original no longer matches its checksum.")
     sender = send.owner.get_full_name() or send.owner.get_username()
-    body = (send.message + "\n\n" if send.message else "") + f"{sender} sent you “{document.title}” from Ripiano.\n"
+    body = (send.message + "\n\n" if send.message else "") + f"{sender} sent you “{document.title}” from Kairos.\n"
     message = EmailMessage(subject=" ".join(document.title.split())[:200], body=body, to=[item.strip() for item in send.recipients.split(",")],
                            reply_to=[send.owner.email] if send.owner.email else None)
     message.attach(name, data, mime)
@@ -1085,6 +1107,12 @@ def poll_storage_source(source_id):
 def poll_storage_sources():
     """Every minute: queue each enabled storage source whose check interval has passed."""
     from .storage_sources import due_sources, ensure_consume_source
+    from .agent_upload import cleanup_expired_uploads
+
+    try:
+        cleanup_expired_uploads()
+    except Exception:
+        logger.exception("Could not clean up expired agent uploads")
 
     try:
         ensure_consume_source()
@@ -1096,3 +1124,8 @@ def poll_storage_sources():
         except Exception:
             logger.exception("Queue unavailable for storage source %s", source_id)
             return
+
+@shared_task(name="archive.tasks.index_collections")
+def index_collections():
+    from .collections_local import backfill
+    return backfill()

@@ -11,7 +11,7 @@ Current uncommitted changes after `8620632`: Library browsing, search, filters, 
 - The semantic labels and dialog name in the browser journey.
 - Independent checks:
   - `npm run build` in `apps/web` — passed.
-  - `RIPIANO_DEBUG=1 ./.venv/bin/pytest archive/test_api_language.py -q` — **3 passed**.
+  - `KAIROS_DEBUG=1 ./.venv/bin/pytest archive/test_api_language.py -q` — **3 passed**.
   - `git diff --check` — passed.
 
 An initial concurrent mobile browser run exposed a test sequencing issue: the mobile sidebar stayed open while the scenario tried to use Library controls. The executor corrected that sequence to open the sidebar, choose the language, close it with its live close button, and only then operate the Library. Per coordination, this reviewer did not re-run shared Playwright output after that correction; the executor is responsible for the final non-concurrent desktop/mobile result.

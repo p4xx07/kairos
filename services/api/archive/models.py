@@ -24,6 +24,7 @@ class Document(models.Model):
         GDRIVE = "gdrive", "Google Drive"
         ONEDRIVE = "onedrive", "OneDrive"
         DROPBOX = "dropbox", "Dropbox"
+        AGENT = "agent", "MCP agent"
 
     class Status(models.TextChoices):
         PENDING = "pending", "Pending"
@@ -54,6 +55,8 @@ class Document(models.Model):
     owner = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="documents")
     source = models.CharField(max_length=30, choices=Source.choices, default=Source.WEB)
     source_ref = models.CharField(max_length=100, blank=True)
+    # Persistent even after a grant is removed: agent input must not later disclose a document via a workflow.
+    agent_managed = models.BooleanField(default=False)
     title = models.CharField(max_length=300)
     original_name = models.CharField(max_length=500)
     original_path = models.CharField(max_length=500)
@@ -64,6 +67,7 @@ class Document(models.Model):
     duplicate_reviewed_at = models.DateTimeField(null=True, blank=True)
     archive_path = models.CharField(max_length=500, blank=True)
     extracted_text = models.TextField(blank=True)
+    collection_facts = models.JSONField(null=True, editable=False)
     status = models.CharField(max_length=20, choices=Status.choices, default=Status.PENDING, db_index=True)
     processing_started_at = models.DateTimeField(null=True, blank=True)
     # When a "pending" document was last handed to the queue server (database clock); empty while it has not been
@@ -127,8 +131,11 @@ class ShareLink(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
     expires_at = models.DateTimeField()
     revoked_at = models.DateTimeField(null=True, blank=True)
-    # Why the link ended when Ripiano ended it, not the owner: "account_off" (the owner's account was turned off, D9) or "password_changed" (the owner's password was changed or reset, D11).
+    # Why the link ended when Kairos ended it, not the owner: "account_off" (the owner's account was turned off, D9) or "password_changed" (the owner's password was changed or reset, D11).
     revoked_reason = models.CharField(max_length=20, blank=True, default="")
+    # The signed-in phone (D16) that created the link, if any: removing that phone or signing it out ends the link
+    # too ("device_removed" / "device_signed_out"), so a lost phone does not leave public links behind.
+    device = models.ForeignKey("DeviceCredential", on_delete=models.SET_NULL, null=True, blank=True, related_name="share_links")
 
     class Meta:
         ordering = ["-created_at", "-id"]
@@ -160,6 +167,28 @@ class DocumentLink(models.Model):
             models.UniqueConstraint(fields=["left", "right"], name="unique_document_link_pair"),
             models.CheckConstraint(condition=~Q(left=models.F("right")), name="document_link_no_self"),
         ]
+
+
+class PaymentNotice(models.Model):
+    """An Italian pagoPA payment notice found on a document's QR code or entered from one (archive/pagopa.py)."""
+
+    class Source(models.TextChoices):
+        BARCODE = "barcode", "Read from the scan"
+        MANUAL_QR = "manual_qr", "Created from a QR code"
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    document = models.ForeignKey(Document, on_delete=models.CASCADE, related_name="payment_notices")
+    notice_code = models.CharField(max_length=18)
+    creditor_fiscal_code = models.CharField(max_length=11)
+    amount_cents = models.PositiveBigIntegerField(null=True, blank=True)
+    source = models.CharField(max_length=10, choices=Source.choices, default=Source.BARCODE)
+    paid_at = models.DateTimeField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["created_at", "id"]
+        constraints = [models.UniqueConstraint(fields=["document", "notice_code"], name="unique_payment_notice_per_document")]
+        indexes = [models.Index(fields=["notice_code"], name="payment_notice_code_idx")]
 
 
 class CustomField(models.Model):
@@ -889,6 +918,7 @@ class ShareBundle(models.Model):
     expires_at = models.DateTimeField()
     revoked_at = models.DateTimeField(null=True, blank=True)
     revoked_reason = models.CharField(max_length=20, blank=True, default="")  # as ShareLink.revoked_reason
+    device = models.ForeignKey("DeviceCredential", on_delete=models.SET_NULL, null=True, blank=True, related_name="share_bundles")  # as ShareLink.device
     downloads = models.PositiveIntegerField(default=0)
     # The ZIP is built once, verified, and served as a file; it is deleted when the link ends.
     zip_status = models.CharField(max_length=10, default="building")
@@ -933,6 +963,39 @@ class ApiToken(models.Model):
     expires_at = models.DateTimeField()
     last_used_at = models.DateTimeField(null=True, blank=True)
     revoked_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["-created_at", "-id"]
+
+
+class AppAuthorizationCode(models.Model):
+    """A single-use code from the browser sign-in for the native app (D16). Only its hash is stored."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="app_authorization_codes")
+    code_hash = models.CharField(max_length=64, unique=True)
+    code_challenge = models.CharField(max_length=64)
+    device_name = models.CharField(max_length=100)
+    # The app the code was approved for; the exchange must come from the same app. Empty on codes from before this field.
+    client_id = models.CharField(max_length=40, blank=True, default="")
+    created_at = models.DateTimeField(auto_now_add=True)
+    expires_at = models.DateTimeField()
+    used_at = models.DateTimeField(null=True, blank=True)
+
+
+class DeviceCredential(models.Model):
+    """A signed-in phone (D16): acts like the person's session through `Authorization: Token kaid_…`. Only its hash is stored."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="device_credentials")
+    name = models.CharField(max_length=100)
+    token_hash = models.CharField(max_length=64, unique=True)
+    prefix = models.CharField(max_length=12)
+    created_at = models.DateTimeField(auto_now_add=True)
+    expires_at = models.DateTimeField()
+    last_used_at = models.DateTimeField(null=True, blank=True)
+    revoked_at = models.DateTimeField(null=True, blank=True)
+    revoked_reason = models.CharField(max_length=32, blank=True)
 
     class Meta:
         ordering = ["-created_at", "-id"]
@@ -1038,7 +1101,7 @@ class SemanticDocument(models.Model):
 class StorageSource(models.Model):
     """An external storage the owner connected as a document input (like a Hyper Backup destination, in reverse).
 
-    Credentials are encrypted at rest and never returned. Ripiano polls enabled sources in the background.
+    Credentials are encrypted at rest and never returned. Kairos polls enabled sources in the background.
     """
 
     class Kind(models.TextChoices):
@@ -1064,7 +1127,7 @@ class StorageSource(models.Model):
     name = models.CharField(max_length=100)
     kind = models.CharField(max_length=10, choices=Kind.choices, default=Kind.S3)
     enabled = models.BooleanField(default=True)
-    # The built-in consume folder (mounted at RIPIANO_CONSUME_ROOT); created automatically, cannot be removed.
+    # The built-in consume folder (mounted at KAIROS_CONSUME_ROOT); created automatically, cannot be removed.
     builtin = models.BooleanField(default=False)
     # Connection
     endpoint = models.CharField(max_length=300, blank=True)

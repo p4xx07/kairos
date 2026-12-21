@@ -1,7 +1,7 @@
 """IMAP intake: fetch matching attachments into the shared ingestion pipeline.
 
 Messages are read with BODY.PEEK, imported idempotently, and only then marked,
-flagged, or moved. Ripiano never deletes mail. One unreadable message is
+flagged, or moved. Kairos never deletes mail. One unreadable message is
 recorded as failed and never blocks the rest of a mailbox.
 """
 
@@ -48,15 +48,15 @@ class MailError(Exception):
 
 
 def _fernet():
-    configured = [key.strip() for key in settings.RIPIANO_MAIL_KEY.split(",") if key.strip()]
+    configured = [key.strip() for key in settings.KAIROS_MAIL_KEY.split(",") if key.strip()]
     if not configured:
-        derived = HKDF(algorithm=hashes.SHA256(), length=32, salt=None, info=b"ripiano-mail-secret").derive(settings.SECRET_KEY.encode())
+        derived = HKDF(algorithm=hashes.SHA256(), length=32, salt=None, info=b"ripiano-mail-secret").derive(settings.SECRET_KEY.encode())  # legacy name: keeps saved mail secrets readable
         configured = [base64.urlsafe_b64encode(derived)]
     try:
         # The first key encrypts; older keys listed after it still decrypt.
         return MultiFernet([Fernet(key) for key in configured])
     except (ValueError, TypeError) as exc:
-        raise MailError("RIPIANO_MAIL_KEY is not a valid key. Ask the server administrator to fix it.", "key") from exc
+        raise MailError("KAIROS_MAIL_KEY is not a valid key. Ask the server administrator to fix it.", "key") from exc
 
 
 def encrypt_secret(value):
@@ -380,7 +380,7 @@ def run_rule(connection, rule, capabilities):
     done = set(ProcessedMail.objects.filter(rule=rule, folder=rule.folder, uid_validity=uid_validity, uid__in=uids).values_list("uid", flat=True))
     pending = [uid for uid in uids if uid not in done][:MESSAGES_PER_POLL]
     imported, problem = 0, ""
-    limit = settings.RIPIANO_MAX_UPLOAD_BYTES * 2
+    limit = settings.KAIROS_MAX_UPLOAD_BYTES * 2
     for uid in pending:
         base = {"rule": rule, "folder": rule.folder, "uid_validity": uid_validity, "uid": uid}
         status, sized = connection.uid("FETCH", str(uid), "(RFC822.SIZE)")
@@ -400,10 +400,10 @@ def run_rule(connection, rule, capabilities):
             continue  # Already recorded by a concurrent poll.
         except OSError:
             logger.exception("Mail rule %s could not store message uid %s", rule.id, uid)
-            raise MailError("Ripiano could not save an attachment. Check free space on the server.", "storage")
+            raise MailError("Kairos could not save an attachment. Check free space on the server.", "storage")
         except Exception:
             logger.exception("Mail rule %s could not read message uid %s", rule.id, uid)
-            ProcessedMail.objects.get_or_create(**base, defaults={"status": ProcessedMail.Status.FAILED, "detail": "Ripiano could not read this message"})
+            ProcessedMail.objects.get_or_create(**base, defaults={"status": ProcessedMail.Status.FAILED, "detail": "Kairos could not read this message"})
             problem = "Some messages could not be read. See Recent mail."
             continue
         if ProcessedMail.objects.filter(**base, status=ProcessedMail.Status.IMPORTED).exists():
@@ -449,10 +449,10 @@ def poll_account(account_id):
         error = str(exc)
     except (imaplib.IMAP4.error, OSError):
         logger.exception("Mail account %s failed during polling", account_id)
-        error = "The mail server stopped responding. Ripiano will try again."
+        error = "The mail server stopped responding. Kairos will try again."
     except Exception:
         logger.exception("Mail account %s failed unexpectedly", account_id)
-        error = "Checking this mailbox failed. Ripiano will try again."
+        error = "Checking this mailbox failed. Kairos will try again."
     finally:
         # Release only our own claim, even after an unexpected error.
         MailAccount.objects.filter(pk=account_id, polling_until=claim).update(

@@ -13,7 +13,7 @@ const lk = await c.req("GET", `/api/stickers/${code}`); console.log("lookup", lk
 const mv = await c.req("PATCH", `/api/copies/${cp.data.id}`, { location_id: box2.data.id }); console.log("move", mv.status, mv.data.error || "");
 const hist = await c.req("GET", `/api/copies/${cp.data.id}/history`); console.log("history", JSON.stringify(hist.data).slice(0, 250));
 const lbl = await c.req("GET", `/api/copies/${cp.data.id}/label`, null, { raw: true }); console.log("label", lbl.status, lbl.headers.get("content-type"), lbl.data.length);
-fs.writeFileSync("/Users/debotta/dbrepos/ripiano/qa-artifacts/20261118-r2-judge-3/20-copy-label" + (lbl.headers.get("content-type").includes("pdf") ? ".pdf" : ".html"), lbl.data);
+fs.writeFileSync("qa-artifacts/20261118-r2-judge-3/20-copy-label" + (lbl.headers.get("content-type").includes("pdf") ? ".pdf" : ".html"), lbl.data);
 const s = await c.req("GET", "/api/documents?q=" + encodeURIComponent("sticker:" + code)); console.log("sticker search", s.data.documents?.map(d => d.title));
 // isolation of sticker: iso (off) — use fresh member? check lookup of unknown code
 console.log("unknown sticker", (await c.req("GET", `/api/stickers/ZZZZ-0000`)).status);

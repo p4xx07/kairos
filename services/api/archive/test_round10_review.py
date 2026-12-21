@@ -322,7 +322,7 @@ def test_restore_removes_files_the_restored_database_does_not_know(tmp_path):
 @pytest.mark.django_db
 def test_restore_survives_a_failed_requeue_and_cleanup(tmp_path, caplog):
     media = _media(tmp_path, "originals/ab/example.pdf")
-    with override_settings(MEDIA_ROOT=media, RIPIANO_BACKUP_ROOT=tmp_path / "backups"), \
+    with override_settings(MEDIA_ROOT=media, KAIROS_BACKUP_ROOT=tmp_path / "backups"), \
             patch("archive.backup._database_command", side_effect=fake_database_command):
         snapshot = create_snapshot()
         with override_settings(MEDIA_ROOT=tmp_path / "restored"), \
@@ -350,7 +350,7 @@ def test_backup_fails_when_a_documents_file_disappears_or_keeps_changing(tmp_pat
             source.write_bytes(uuid.uuid4().bytes)  # different after every read
         return real_copy(source, destination, **kwargs)
 
-    with override_settings(MEDIA_ROOT=media, RIPIANO_BACKUP_ROOT=tmp_path / "backups"), \
+    with override_settings(MEDIA_ROOT=media, KAIROS_BACKUP_ROOT=tmp_path / "backups"), \
             patch("archive.backup._database_command", side_effect=fake_database_command):
         with patch("archive.backup.shutil.copy2", side_effect=churn), pytest.raises(BackupError, match="Media changed during backup"):
             create_snapshot()

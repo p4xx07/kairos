@@ -103,7 +103,7 @@ def semantic_test(request):
         return JsonResponse({"error": "Semantic search is off"}, status=409)
     try:
         # A NAS model may need to download and load first, so this can take a minute on first use.
-        vector = embed(config, ["Ripiano connection test"], timeout=300)[0]
+        vector = embed(config, ["Kairos connection test"], timeout=300)[0]
     except SemanticError as exc:
         return JsonResponse({"ok": False, "error": str(exc)}, status=502)
     clear_error()

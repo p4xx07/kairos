@@ -7,8 +7,8 @@ import { deflateSync } from "node:zlib";
 // cheap low findings (beforeunload, named focus target, alertdialog, focus on entry points, 44px icon links).
 // Every test works on its own new documents, locations and agents; nothing shared is changed. Wrong-password
 // answers are simulated in the browser where possible so the shared account's sign-in throttle is not used up.
-const username = process.env.RIPIANO_E2E_USERNAME;
-const password = process.env.RIPIANO_E2E_PASSWORD;
+const username = process.env.KAIROS_E2E_USERNAME;
+const password = process.env.KAIROS_E2E_PASSWORD;
 
 test.use({ serviceWorkers: "block" });
 
@@ -73,7 +73,7 @@ const focusedName = (page: Page) => page.evaluate(() => {
 });
 
 test("Find a sticker accepts what a scanner types: a full QR address, whitespace, lowercase; unknown codes say not found", async ({ page }, testInfo) => {
-  test.skip(!username || !password, "Set RIPIANO_E2E_USERNAME and RIPIANO_E2E_PASSWORD");
+  test.skip(!username || !password, "Set KAIROS_E2E_USERNAME and KAIROS_E2E_PASSWORD");
   await signIn(page);
   const name = `r7-scan-${Date.now()}-${testInfo.project.name}`;
   const { sticker } = await paperCopy(page, name);
@@ -102,7 +102,7 @@ test("Find a sticker accepts what a scanner types: a full QR address, whitespace
 });
 
 test("a refused agent token or password change keeps focus on the field it is about", async ({ page }) => {
-  test.skip(!username || !password, "Set RIPIANO_E2E_USERNAME and RIPIANO_E2E_PASSWORD");
+  test.skip(!username || !password, "Set KAIROS_E2E_USERNAME and KAIROS_E2E_PASSWORD");
   await signIn(page);
   // The server's answer to a wrong password, simulated so the shared account's sign-in throttle is not used.
   const wrong = { status: 400, contentType: "application/json", body: JSON.stringify({ error: "Your password is not correct" }) };
@@ -143,7 +143,7 @@ test("a refused agent token or password change keeps focus on the field it is ab
 });
 
 test("an upload made after the session and CSRF cookie are gone waits, the sign-in screen says so, and it is sent after sign-in", async ({ page, context }, testInfo) => {
-  test.skip(!username || !password, "Set RIPIANO_E2E_USERNAME and RIPIANO_E2E_PASSWORD");
+  test.skip(!username || !password, "Set KAIROS_E2E_USERNAME and KAIROS_E2E_PASSWORD");
   await signIn(page);
   const name = `r7-csrf-${Date.now()}-${testInfo.project.name}`;
   const add = page.getByRole("button", { name: "Add document", exact: true });
@@ -173,7 +173,7 @@ test("an upload made after the session and CSRF cookie are gone waits, the sign-
 });
 
 test("a real permission 403 is not retried as a CSRF failure", async ({ page }) => {
-  test.skip(!username || !password, "Set RIPIANO_E2E_USERNAME and RIPIANO_E2E_PASSWORD");
+  test.skip(!username || !password, "Set KAIROS_E2E_USERNAME and KAIROS_E2E_PASSWORD");
   await signIn(page);
   let calls = 0;
   await page.route("**/api/locations", (route) => {
@@ -190,7 +190,7 @@ test("a real permission 403 is not retried as a CSRF failure", async ({ page }) 
 });
 
 test("opening a sticker QR address focuses the Paper archive heading", async ({ page }, testInfo) => {
-  test.skip(!username || !password, "Set RIPIANO_E2E_USERNAME and RIPIANO_E2E_PASSWORD");
+  test.skip(!username || !password, "Set KAIROS_E2E_USERNAME and KAIROS_E2E_PASSWORD");
   await signIn(page);
   const { sticker } = await paperCopy(page, `r7-qr-${Date.now()}-${testInfo.project.name}`);
   await page.goto(`/?sticker=${sticker}`);
@@ -199,7 +199,7 @@ test("opening a sticker QR address focuses the Paper archive heading", async ({ 
 });
 
 test("Workflows Recent runs is a list whose rows are laid out and not clipped", async ({ page }, testInfo) => {
-  test.skip(!username || !password, "Set RIPIANO_E2E_USERNAME and RIPIANO_E2E_PASSWORD");
+  test.skip(!username || !password, "Set KAIROS_E2E_USERNAME and KAIROS_E2E_PASSWORD");
   await signIn(page);
   const loaded = page.waitForResponse((item) => new URL(item.url()).pathname === "/api/workflows" && item.request().method() === "GET");
   await page.goto("/workflows");
@@ -232,7 +232,7 @@ test("Workflows Recent runs is a list whose rows are laid out and not clipped", 
 });
 
 test("the unsaved-changes step is an alert dialog, Keep editing returns to a named field, and a reload asks first", async ({ page }, testInfo) => {
-  test.skip(!username || !password, "Set RIPIANO_E2E_USERNAME and RIPIANO_E2E_PASSWORD");
+  test.skip(!username || !password, "Set KAIROS_E2E_USERNAME and KAIROS_E2E_PASSWORD");
   await signIn(page);
   const name = `r7-unsaved-${Date.now()}-${testInfo.project.name}`;
   const id = await uploadReady(page, name);
@@ -269,7 +269,7 @@ test("the unsaved-changes step is an alert dialog, Keep editing returns to a nam
 });
 
 test("card icon links are 44x44 on touch screens", async ({ page }, testInfo) => {
-  test.skip(!username || !password, "Set RIPIANO_E2E_USERNAME and RIPIANO_E2E_PASSWORD");
+  test.skip(!username || !password, "Set KAIROS_E2E_USERNAME and KAIROS_E2E_PASSWORD");
   test.skip(testInfo.project.name !== "mobile", "Touch layout only");
   await signIn(page);
   const name = `r7-touch-${Date.now()}-${testInfo.project.name}`;
@@ -286,7 +286,7 @@ test("card icon links are 44x44 on touch screens", async ({ page }, testInfo) =>
 // Needs the API with docs/DECISIONS.md D10 (DELETE /api/agents/<id>?forget=1 asks for {"password"}). On an older
 // API build the probe below skips this test with "needs the D10 API"; it is expected to pass after the API rebuild.
 test("removing a revoked agent with its activity log asks for the password (D10)", async ({ page }, testInfo) => {
-  test.skip(!username || !password, "Set RIPIANO_E2E_USERNAME and RIPIANO_E2E_PASSWORD");
+  test.skip(!username || !password, "Set KAIROS_E2E_USERNAME and KAIROS_E2E_PASSWORD");
   await signIn(page);
   const headers = await csrf(page);
   async function revokedGrant(label: string) {

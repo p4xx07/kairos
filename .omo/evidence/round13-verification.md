@@ -4,15 +4,15 @@ Scope: the follow-up to the two medium findings in the three round-12 judge repo
 
 ## Environment
 
-- Isolated Compose project `ripiano-r13`, fresh PostgreSQL and media volumes for the final browser run; built API image `ripiano-r13-api:local` (`sha256:252a94df69dae12779a070771593c9f25d7ed2bec1d6507237795ef9bc0ae71a`) and current PWA `dist` mounted read-only into Nginx. Converter, OCR worker, maintenance worker, scheduler and MCP service were running.
-- HTTP only on `localhost:18113` with `RIPIANO_DEBUG=1`, an ephemeral owner account and random setup/database secrets stored outside the repository under `/private/tmp/ripiano-round13`. The existing fake GreenMail server was temporarily attached to this project's network as `mailtest`; outbound document email used it with SMTP `none` security on port 3025. No real accounts or documents were used.
+- Isolated Compose project `kairos-r13`, fresh PostgreSQL and media volumes for the final browser run; built API image `kairos-r13-api:local` (`sha256:252a94df69dae12779a070771593c9f25d7ed2bec1d6507237795ef9bc0ae71a`) and current PWA `dist` mounted read-only into Nginx. Converter, OCR worker, maintenance worker, scheduler and MCP service were running.
+- HTTP only on `localhost:18113` with `KAIROS_DEBUG=1`, an ephemeral owner account and random setup/database secrets stored outside the repository under `/private/tmp/ripiano-round13`. The existing fake GreenMail server was temporarily attached to this project's network as `mailtest`; outbound document email used it with SMTP `none` security on port 3025. No real accounts or documents were used.
 - Playwright 1.64.1, Google Chrome 157.0.8103.79, desktop 1440×900 and mobile emulation 390×844, two browser workers, one OCR worker.
 
 ## Results on the final candidate
 
 | Check | Command / scenario | Result |
 | --- | --- | --- |
-| API | `cd services/api && RIPIANO_DEBUG=1 .venv/bin/pytest -q` | **458 passed, 17 skipped**, 73.95 s. Includes the API v1 contract suite. |
+| API | `cd services/api && KAIROS_DEBUG=1 .venv/bin/pytest -q` | **458 passed, 17 skipped**, 73.95 s. Includes the API v1 contract suite. |
 | Email suggestion regression | `pytest -q archive/test_classification.py` | **19 passed**. The new test shows that disabling the email filter brings back the wrong tag, sender and type, while the fix removes them and preserves a genuinely related suggestion. |
 | Django | `manage.py makemigrations --check --dry-run`; `manage.py check` | No model changes; no system-check issues. |
 | Web | `cd apps/web && npx tsc --noEmit -p . && npm run build` | Passed; PWA assets generated. |

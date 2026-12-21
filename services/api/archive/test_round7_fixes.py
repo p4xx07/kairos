@@ -235,7 +235,7 @@ def test_a_second_ocr_failure_suggests_rescanning_instead_of_retrying(tmp_path):
     owner = User.objects.create_user("owner", password=PASSWORD)
     client = client_for(owner)
     failure = subprocess.CalledProcessError(1, "ocrmypdf", stderr="ValueError: broken xref")
-    with override_settings(MEDIA_ROOT=tmp_path, RIPIANO_BARCODES=False), patch("archive.ingestion.process_document.delay"), \
+    with override_settings(MEDIA_ROOT=tmp_path, KAIROS_BARCODES=False), patch("archive.ingestion.process_document.delay"), \
             patch("archive.tasks.process_document.delay"), patch("archive.tasks.subprocess.run", side_effect=failure):
         upload_response = client.post("/api/documents", {"document": SimpleUploadedFile(
             "letter.pdf", b"%PDF-1.4\nbroken", content_type="application/pdf")})

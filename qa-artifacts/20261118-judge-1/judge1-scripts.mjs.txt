@@ -1,9 +1,9 @@
 // ===== lib.mjs =====
-import { chromium, devices } from "/Users/debotta/dbrepos/ripiano/apps/web/node_modules/@playwright/test/index.mjs";
+import { chromium, devices } from "apps/web/node_modules/@playwright/test/index.mjs";
 import { readFileSync } from "node:fs";
 export const BASE = "http://localhost:18080";
-export const OUT = "/Users/debotta/dbrepos/ripiano/qa-artifacts/20261118-judge-1";
-export const FIX = "/Users/debotta/dbrepos/ripiano/apps/web/e2e/fixtures";
+export const OUT = "qa-artifacts/20261118-judge-1";
+export const FIX = "apps/web/e2e/fixtures";
 const env = readFileSync("/private/tmp/claude-501/-Users-debotta-dbrepos-ripiano/23569b07-51e7-4ab9-89ce-c4e342f5998a/scratchpad/judges.env","utf8");
 export const PASSWORD = (env.match(/^JUDGE1_PASSWORD=(.*)$/m)||[])[1]?.trim().replace(/^['"]|['"]$/g,"");
 export const USER = "judge1";
@@ -129,7 +129,7 @@ import { launch, login, shot, BASE } from "./lib.mjs";
 const { browser, page } = await launch();
 await login(page);
 const box = page.getByRole("textbox", { name: "Search documents" });
-for (const q of ["9473", "lampone", "mirtillo", "Ripiano", "fattura", "condominio", "TARI"]) {
+for (const q of ["9473", "lampone", "mirtillo", "Kairos", "fattura", "condominio", "TARI"]) {
   await box.fill(q); await page.waitForTimeout(1800);
   const rows = await page.locator(".document-row").allInnerTexts();
   console.log("Q", q, "=>", rows.length, JSON.stringify(rows.map(r=>r.replace(/\n+/g," | ").slice(0,220))));
@@ -251,7 +251,7 @@ await card.scrollIntoViewIfNeeded(); await shot(page, "d20-sticker-created");
 const links = await card.getByRole("link").all();
 for (const l of links) console.log("link:", await l.innerText(), await l.getAttribute("href"));
 const [labelPage] = await Promise.all([ctx.waitForEvent("page").catch(()=>null), card.getByRole("link", { name: /label/i }).first().click()]);
-if (labelPage) { await labelPage.waitForLoadState(); await labelPage.waitForTimeout(1000); await labelPage.screenshot({ path: "/Users/debotta/dbrepos/ripiano/qa-artifacts/20261118-judge-1/d21-label.png" }); console.log("label url", labelPage.url(), (await labelPage.locator("body").innerText()).slice(0,300)); await labelPage.close(); }
+if (labelPage) { await labelPage.waitForLoadState(); await labelPage.waitForTimeout(1000); await labelPage.screenshot({ path: "qa-artifacts/20261118-judge-1/d21-label.png" }); console.log("label url", labelPage.url(), (await labelPage.locator("body").innerText()).slice(0,300)); await labelPage.close(); }
 // Move
 await card.getByRole("button", { name: "Move" }).click(); await page.waitForTimeout(600);
 console.log("move UI:", await card.innerText());
@@ -289,7 +289,7 @@ const code = (await card.locator("strong").textContent()).trim();
 const [labelPage] = await Promise.all([ctx.waitForEvent("page", {timeout:5000}).catch(()=>null), card.getByRole("link", { name: "Print sticker" }).click()]);
 const lp = labelPage || page;
 await lp.waitForTimeout(1500);
-await lp.screenshot({ path: "/Users/debotta/dbrepos/ripiano/qa-artifacts/20261118-judge-1/d21-label.png" });
+await lp.screenshot({ path: "qa-artifacts/20261118-judge-1/d21-label.png" });
 console.log("label page:", lp.url().replace(/\/api\/copies\/[^/]+/,"/api/copies/ID"), (await lp.locator("body").innerText()).slice(0,300));
 const svg = await lp.content(); const m = svg.match(/https?:\/\/[^"<\s]*(sticker|location)=[A-Z0-9-]+/); console.log("QR url hint:", m && m[0]);
 if (labelPage) await labelPage.close(); else { await page.goBack(); await login(page); }
@@ -344,7 +344,7 @@ writeFileSync("agent-tokens.json", JSON.stringify(tokens));
 const masks = [page.locator("code, .agent-token, input[readonly]")];
 await shot(page, "d25-agents-masked-pre"); // check below whether token visible
 console.log((await page.locator("main").innerText()).replace(/rpa_[A-Za-z0-9_\-]+/g,"rpa_***").slice(0,2500));
-await page.screenshot({ path: "/Users/debotta/dbrepos/ripiano/qa-artifacts/20261118-judge-1/d25-agents.png", mask: masks, fullPage: true });
+await page.screenshot({ path: "qa-artifacts/20261118-judge-1/d25-agents.png", mask: masks, fullPage: true });
 await browser.close();
 
 // ===== s15.mjs =====
@@ -415,7 +415,7 @@ const a = await rpc("Local A (judge1)","tools/list",{}); console.log("A still:",
 await page.reload(); await login(page).catch(()=>{});
 await page.getByRole("button", { name: "Agents", exact: true }).click(); await page.waitForTimeout(1200);
 console.log((await page.locator("main").innerText()).split("Connect an agent")[0]);
-await page.screenshot({ path: "/Users/debotta/dbrepos/ripiano/qa-artifacts/20261118-judge-1/d26-agents-revoked-audit.png", fullPage: true });
+await page.screenshot({ path: "qa-artifacts/20261118-judge-1/d26-agents-revoked-audit.png", fullPage: true });
 await browser.close();
 
 // ===== s18.mjs =====
@@ -486,7 +486,7 @@ const els = await row.locator("a, button").evaluateAll(es=>es.map(e=>({tag:e.tag
 console.log(JSON.stringify(els));
 const [pg] = await Promise.all([ctx.waitForEvent("page",{timeout:5000}).catch(()=>null), row.locator("a, button").nth(els.length-2).click()]);
 await page.waitForTimeout(2000);
-if (pg) { await pg.waitForTimeout(1500); console.log("opened", pg.url()); await pg.screenshot({path:"/Users/debotta/dbrepos/ripiano/qa-artifacts/20261118-judge-1/d30-preview.png"}); }
+if (pg) { await pg.waitForTimeout(1500); console.log("opened", pg.url()); await pg.screenshot({path:"qa-artifacts/20261118-judge-1/d30-preview.png"}); }
 else { await shot(page, "d30-preview"); console.log("dialog:", (await page.getByRole("dialog").innerText().catch(()=>"none")).slice(0,300)); }
 await browser.close();
 
@@ -508,7 +508,7 @@ await page.keyboard.press("Enter"); await page.waitForTimeout(300); console.log(
 await page.keyboard.press("Escape");
 await page.locator("body").click({position:{x:700,y:50}});
 await page.keyboard.press("/"); console.log("after /:", await f());
-await page.keyboard.type("Ripiano"); await page.waitForTimeout(1500);
+await page.keyboard.type("Kairos"); await page.waitForTimeout(1500);
 await page.keyboard.press("Escape"); await page.locator("body").click({position:{x:700,y:50}});
 await page.keyboard.press("j"); await page.keyboard.press("j"); await page.waitForTimeout(200); console.log("after jj:", await f());
 await shot(page, "d33-keyboard-jk");
@@ -595,7 +595,7 @@ for (const nav of navs.slice(0,15)) {
   await page.locator(".sidebar .nav-link").filter({ hasText: nav }).first().tap(); await page.waitForTimeout(1200);
   const t = await page.locator("main").innerText();
   // English leftovers heuristic
-  const eng = t.split("\n").filter(l=>/\b(the|and|your|with|this|document|add|find|only|when|from|save|choose|none|yet)\b/i.test(l) && !/@|http|\.pdf|\.png|\.eml|\.msg|\.doc|judge|Ripiano|office|lampone|mirtillo|barcode|asn-/i.test(l));
+  const eng = t.split("\n").filter(l=>/\b(the|and|your|with|this|document|add|find|only|when|from|save|choose|none|yet)\b/i.test(l) && !/@|http|\.pdf|\.png|\.eml|\.msg|\.doc|judge|Kairos|office|lampone|mirtillo|barcode|asn-/i.test(l));
   console.log("==", nav, "english-ish lines:", JSON.stringify(eng.slice(0,8)));
 }
 await page.locator(".sidebar .nav-link").first().tap().catch(()=>{});
@@ -628,7 +628,7 @@ const ENG = /\b(the|and|your|with|this|documents?|add|find|only|when|from|save|c
 for (const nav of navs) {
   await page.locator(".sidebar .nav-link").filter({ hasText: nav }).first().evaluate(b=>b.click()); await page.waitForTimeout(1300);
   const t = await page.locator("main").innerText();
-  const eng = t.split("\n").filter(l=>ENG.test(l) && !/@|http|\.pdf|\.png|\.eml|\.msg|\.docx?|\.odt|\.xlsx|\.pptx|judge|Ripiano|office|lampone|mirtillo|barcode|asn-|three-pages|pgvector|Compose|README|\(judge1\)|S3|WebDAV|OAuth|Dropbox|Drive|OneDrive|Telegram|Nextcloud|Ollama|NAS/i.test(l));
+  const eng = t.split("\n").filter(l=>ENG.test(l) && !/@|http|\.pdf|\.png|\.eml|\.msg|\.docx?|\.odt|\.xlsx|\.pptx|judge|Kairos|office|lampone|mirtillo|barcode|asn-|three-pages|pgvector|Compose|README|\(judge1\)|S3|WebDAV|OAuth|Dropbox|Drive|OneDrive|Telegram|Nextcloud|Ollama|NAS/i.test(l));
   console.log("==", nav, JSON.stringify(eng.slice(0,10)));
 }
 // doc dialog in Italian

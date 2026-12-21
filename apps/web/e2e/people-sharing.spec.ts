@@ -2,9 +2,9 @@ import { expect, test, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 
-const owner = { username: process.env.RIPIANO_E2E_USERNAME, password: process.env.RIPIANO_E2E_PASSWORD };
+const owner = { username: process.env.KAIROS_E2E_USERNAME, password: process.env.KAIROS_E2E_PASSWORD };
 // The second disposable account (also used by the two-step sign-in journey, which leaves it with 2FA off).
-const reader = { username: process.env.RIPIANO_E2E_2FA_USERNAME, password: process.env.RIPIANO_E2E_2FA_PASSWORD };
+const reader = { username: process.env.KAIROS_E2E_2FA_USERNAME, password: process.env.KAIROS_E2E_2FA_PASSWORD };
 const fixture = path.resolve(process.cwd(), "e2e/fixtures/judge.png");
 
 async function signIn(page: Page, account: { username?: string; password?: string }) {
@@ -21,7 +21,7 @@ async function openNav(page: Page, name: string) {
 }
 
 test("share one document with another person, who can edit its details but nothing else", async ({ page }, testInfo) => {
-  test.skip(!owner.username || !owner.password || !reader.username || !reader.password, "Set the RIPIANO_E2E_* and RIPIANO_E2E_2FA_* accounts");
+  test.skip(!owner.username || !owner.password || !reader.username || !reader.password, "Set the KAIROS_E2E_* and KAIROS_E2E_2FA_* accounts");
   test.skip(testInfo.project.name !== "desktop", "The second account is shared, so this runs once");
   test.setTimeout(120000);
   await page.goto("/");
@@ -92,7 +92,7 @@ test("share one document with another person, who can edit its details but nothi
 // Round-9 review M2: two people with edit access. The shared editor's save carries the version it was loaded with
 // and only the details that person changed, so the owner's newer changes are never overwritten silently.
 test("a shared editor's save keeps the owner's newer changes and asks about a detail both changed", async ({ page, browser }, testInfo) => {
-  test.skip(!owner.username || !owner.password || !reader.username || !reader.password, "Set the RIPIANO_E2E_* and RIPIANO_E2E_2FA_* accounts");
+  test.skip(!owner.username || !owner.password || !reader.username || !reader.password, "Set the KAIROS_E2E_* and KAIROS_E2E_2FA_* accounts");
   test.skip(testInfo.project.name !== "desktop", "The second account is shared, so this runs once");
   test.setTimeout(180000);
   await page.goto("/");

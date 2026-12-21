@@ -1,6 +1,6 @@
 import { chromium } from "@playwright/test";
 import { password } from "./api.mjs";
-export const OUT = "/Users/debotta/dbrepos/ripiano/qa-artifacts/20261118-r2-judge-3/";
+export const OUT = "qa-artifacts/20261118-r2-judge-3/";
 export async function start({ mobile = false, locale = "en-US", user = "judge3", pw = password() } = {}) {
   const browser = await chromium.launch({ channel: "chrome", headless: true });
   const context = await browser.newContext(mobile ? { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2, locale, baseURL: "http://localhost:18080" } : { viewport: { width: 1440, height: 900 }, locale, baseURL: "http://localhost:18080" });

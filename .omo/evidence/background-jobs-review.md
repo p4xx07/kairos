@@ -6,4 +6,4 @@ Evidence: full API baseline: `242 passed, 9 skipped`; inspected `job_views.py`, 
 
 No high/medium finding in the inspected path. Active OCR is intentionally not interrupted. The Overview list is bounded to 25 per category, so it is a status/control view rather than a complete audit log.
 
-Final full API verification after the review fixes: `243 passed, 9 skipped` (`RIPIANO_DEBUG=1 .venv/bin/pytest -q`).
+Final full API verification after the review fixes: `243 passed, 9 skipped` (`KAIROS_DEBUG=1 .venv/bin/pytest -q`).

@@ -2,8 +2,8 @@ import { expect, test, type Page } from "@playwright/test";
 import { mkdirSync } from "node:fs";
 import path from "node:path";
 
-const username = process.env.RIPIANO_E2E_USERNAME;
-const password = process.env.RIPIANO_E2E_PASSWORD;
+const username = process.env.KAIROS_E2E_USERNAME;
+const password = process.env.KAIROS_E2E_PASSWORD;
 
 async function navigate(page: Page, name: string) {
   const menu = page.getByRole("button", { name: "Toggle menu" });
@@ -14,7 +14,7 @@ async function navigate(page: Page, name: string) {
 }
 
 test("review the main archive surfaces", async ({ page }, testInfo) => {
-  test.skip(!username || !password, "Set RIPIANO_E2E_USERNAME and RIPIANO_E2E_PASSWORD");
+  test.skip(!username || !password, "Set KAIROS_E2E_USERNAME and KAIROS_E2E_PASSWORD");
   const output = path.resolve(process.cwd(), "../../qa-artifacts/65d544b/visual", testInfo.project.name);
   mkdirSync(output, { recursive: true });
   async function shot(name: string) { await page.screenshot({ path: path.join(output, `${name}.png`) }); }

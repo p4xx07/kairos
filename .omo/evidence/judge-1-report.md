@@ -1,4 +1,4 @@
-# Judge 1 report: Ripiano quality gate
+# Judge 1 report: Kairos quality gate
 
 - **Candidate SHA:** 901d491828b1eb9df5d674a23e6115c0dd7bc3be (branch `codex/initial-implementation`)
 - **Date:** 2026-11-18, 09:15–09:40 Europe/Rome

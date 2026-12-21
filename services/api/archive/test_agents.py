@@ -31,12 +31,12 @@ def test_named_grants_are_hashed_scoped_and_revocable():
     body = response.json()
     token = body["token"]
     grant = AgentGrant.objects.get(pk=body["id"])
-    assert token.startswith("rpa_") and token not in grant.token_hash
+    assert token.startswith("kaia_") and token not in grant.token_hash
     assert "token" not in client.get("/api/agents").content.decode()
     verified = async_to_sync(GrantVerifier().verify_token)(token)
     assert verified and verified.client_id == str(grant.id)
     assert verified.scopes == ["documents:search", "documents:tag"]
-    assert async_to_sync(GrantVerifier().verify_token)("rpa_wrong") is None
+    assert async_to_sync(GrantVerifier().verify_token)("kaia_wrong") is None
     assert client.delete(f"/api/agents/{grant.id}").status_code == 200
     assert async_to_sync(GrantVerifier().verify_token)(token) is None
 

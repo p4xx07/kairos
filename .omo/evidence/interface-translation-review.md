@@ -6,4 +6,4 @@ Evidence: `npx tsc --noEmit -p . && npm run build` passed, including the PWA bui
 
 No high/medium code finding from this pass. A few raw-field API errors and Telegram replies remain English by design and are listed as next work in `DECISIONS.md`. Browser language review and native phrasing are not claimed here.
 
-Final full API verification after the review fixes: `243 passed, 9 skipped` (`RIPIANO_DEBUG=1 .venv/bin/pytest -q`).
+Final full API verification after the review fixes: `243 passed, 9 skipped` (`KAIROS_DEBUG=1 .venv/bin/pytest -q`).

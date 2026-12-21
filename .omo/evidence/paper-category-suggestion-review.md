@@ -13,7 +13,7 @@ Scope: browser-side suggestion when registering a paper copy from an already tag
 
 - `npm run build`: passed (existing Vite large-chunk advisory).
 - Pure suggestion cases run in Playwright: parent tag, conflicting topics, unknown bill tag, ambiguous duplicate category name, ambiguous `Auto`, and category of an existing copy.
-- Isolated `ripiano-r14-j2` stack: **10 Playwright checks passed** across desktop/mobile against the final build. The full flow created a custom category and matching tag, uploaded a document, confirmed the suggested prefix, printed/located the copy, replaced its label, and found its old QR. Archive, missing-paper, and document-essentials regressions also passed.
+- Isolated `kairos-r14-j2` stack: **10 Playwright checks passed** across desktop/mobile against the final build. The full flow created a custom category and matching tag, uploaded a document, confirmed the suggested prefix, printed/located the copy, replaced its label, and found its old QR. Archive, missing-paper, and document-essentials regressions also passed.
 - `git diff --check`: passed. Backend code did not change in this slice; the preceding backend checkpoint passed **467 API tests, 17 skipped**.
 
 No high or medium finding remains in this slice.

@@ -8,8 +8,8 @@ import { deflateSync } from "node:zlib";
 // one, a save refused with 409 shows the same conflict choice (J2 M1, prepared before the API check lands), the
 // semantic-search warning is one sentence, and a revoked agent says why (J3 L2, L3). States that are hard to reach on
 // a shared stack are simulated with page.route.
-const username = process.env.RIPIANO_E2E_USERNAME;
-const password = process.env.RIPIANO_E2E_PASSWORD;
+const username = process.env.KAIROS_E2E_USERNAME;
+const password = process.env.KAIROS_E2E_PASSWORD;
 
 test.use({ serviceWorkers: "block" });
 
@@ -75,7 +75,7 @@ async function uploadReady(page: Page, name: string): Promise<string> {
 }
 
 test("Back up now keeps focus on the button and announces the start and the outcome", async ({ page }) => {
-  test.skip(!username || !password, "Set RIPIANO_E2E_USERNAME and RIPIANO_E2E_PASSWORD");
+  test.skip(!username || !password, "Set KAIROS_E2E_USERNAME and KAIROS_E2E_PASSWORD");
   await signIn(page);
   let state: "none" | "running" | "complete" = "none";
   const run = (status: string) => ({ id: "r9-backup", status, trigger: "manual", snapshot_name: status === "complete" ? "snapshot-r9" : "", error: "", created_at: new Date().toISOString(), can_cancel: false, can_retry: false, retry_of: null });
@@ -103,7 +103,7 @@ test("Back up now keeps focus on the button and announces the start and the outc
 });
 
 test("Inbox: a retried OCR keeps its card as retrying and announces a new failure", async ({ page }) => {
-  test.skip(!username || !password, "Set RIPIANO_E2E_USERNAME and RIPIANO_E2E_PASSWORD");
+  test.skip(!username || !password, "Set KAIROS_E2E_USERNAME and KAIROS_E2E_PASSWORD");
   await signIn(page);
   let phase: "failed" | "retrying" | "failed-again" = "failed";
   let checks = 0;
@@ -131,7 +131,7 @@ test("Inbox: a retried OCR keeps its card as retrying and announces a new failur
 });
 
 test("field hints describe the field instead of joining its accessible name", async ({ page }) => {
-  test.skip(!username || !password, "Set RIPIANO_E2E_USERNAME and RIPIANO_E2E_PASSWORD");
+  test.skip(!username || !password, "Set KAIROS_E2E_USERNAME and KAIROS_E2E_PASSWORD");
   await signIn(page);
   await page.goto("/people");
   const name = page.getByRole("textbox", { name: "Name", exact: true });
@@ -146,7 +146,7 @@ test("field hints describe the field instead of joining its accessible name", as
 });
 
 test("a found sticker is announced, not only a missing one", async ({ page }) => {
-  test.skip(!username || !password, "Set RIPIANO_E2E_USERNAME and RIPIANO_E2E_PASSWORD");
+  test.skip(!username || !password, "Set KAIROS_E2E_USERNAME and KAIROS_E2E_PASSWORD");
   await signIn(page);
   await page.route("**/api/stickers/R-ROUND9", (route: Route) => route.fulfill({ json: {
     copy: { id: "c1", sticker_code: "R-ROUND9", location_id: "l1", location_path: ["Study", "Blue box"], missing_at: null, created_at: "2026-11-19T09:00:00Z" },
@@ -177,8 +177,8 @@ test("a wrong setup key marks the setup key field, not the username and password
 test.describe("Italian", () => {
   test.use({ locale: "it-IT" });
   test("the Inbox eyebrow is natural Italian", async ({ page }) => {
-    test.skip(!username || !password, "Set RIPIANO_E2E_USERNAME and RIPIANO_E2E_PASSWORD");
-    await page.addInitScript(() => { try { localStorage.setItem("ripiano.language", "it"); } catch { /* ignore */ } });
+    test.skip(!username || !password, "Set KAIROS_E2E_USERNAME and KAIROS_E2E_PASSWORD");
+    await page.addInitScript(() => { try { localStorage.setItem("kairos.language", "it"); } catch { /* ignore */ } });
     await page.goto("/");
     await page.getByLabel("Nome utente").fill(username!);
     await page.getByLabel("Password").fill(password!);
@@ -193,7 +193,7 @@ test.describe("Italian", () => {
 });
 
 test("the agent form starts from safe defaults again after an agent is created", async ({ page }) => {
-  test.skip(!username || !password, "Set RIPIANO_E2E_USERNAME and RIPIANO_E2E_PASSWORD");
+  test.skip(!username || !password, "Set KAIROS_E2E_USERNAME and KAIROS_E2E_PASSWORD");
   await signIn(page);
   const grants: Record<string, unknown>[] = [];
   await page.route("**/api/agents", (route: Route) => {
@@ -201,7 +201,7 @@ test("the agent form starts from safe defaults again after an agent is created",
       const body = route.request().postDataJSON() as { name: string; scopes: string[] };
       const grant = { id: "g-r9", name: body.name, scopes: body.scopes, filter_tag_id: null, filter_tag_name: null, expires_at: new Date(Date.now() + 86400000 * 30).toISOString(), revoked_at: null, last_used_at: null, created_at: new Date().toISOString() };
       grants.push(grant);
-      return route.fulfill({ status: 201, json: { ...grant, token: "rpa_round9_token" } });
+      return route.fulfill({ status: 201, json: { ...grant, token: "kaia_round9_token" } });
     }
     return route.fulfill({ json: { grants } });
   });
@@ -211,14 +211,14 @@ test("the agent form starts from safe defaults again after an agent is created",
   await page.getByRole("checkbox", { name: "Read OCR text" }).check();
   await page.getByLabel("Your password (to create an agent token)").fill("anything-r9");
   await page.getByRole("button", { name: "Create agent token" }).click();
-  await expect(page.getByLabel("New agent token")).toHaveValue("rpa_round9_token");
+  await expect(page.getByLabel("New agent token")).toHaveValue("kaia_round9_token");
   await expect(page.getByRole("checkbox", { name: "Read OCR text" })).not.toBeChecked();
   await expect(page.getByRole("checkbox", { name: "Find document titles and tags" })).toBeChecked();
   await expect(page.getByLabel("Document access")).toHaveValue("");
 });
 
 test("a revoked agent says why", async ({ page }) => {
-  test.skip(!username || !password, "Set RIPIANO_E2E_USERNAME and RIPIANO_E2E_PASSWORD");
+  test.skip(!username || !password, "Set KAIROS_E2E_USERNAME and KAIROS_E2E_PASSWORD");
   await signIn(page);
   const now = new Date().toISOString();
   const later = new Date(Date.now() + 86400000 * 30).toISOString();
@@ -236,7 +236,7 @@ test("a revoked agent says why", async ({ page }) => {
 });
 
 test("the semantic-search database requirement is calm help, shown only when an option other than Off is chosen", async ({ page }) => {
-  test.skip(!username || !password, "Set RIPIANO_E2E_USERNAME and RIPIANO_E2E_PASSWORD");
+  test.skip(!username || !password, "Set KAIROS_E2E_USERNAME and KAIROS_E2E_PASSWORD");
   await signIn(page);
   await page.route("**/api/semantic-settings", (route: Route) => route.request().method() === "GET" ? route.fulfill({ json: {
     mode: "off", ollama_url: "", model_name: "", keep_loaded: false, effective_model: null, defaults: { ollama: "", nas: "" },
@@ -266,9 +266,9 @@ test("the semantic-search database requirement is calm help, shown only when an 
 });
 
 test("a kept draft stays for its person when someone else signs in, and nothing about it is shown", async ({ page, context }) => {
-  test.skip(!username || !password, "Set RIPIANO_E2E_USERNAME and RIPIANO_E2E_PASSWORD");
+  test.skip(!username || !password, "Set KAIROS_E2E_USERNAME and KAIROS_E2E_PASSWORD");
   await page.goto("/");
-  await page.evaluate((id) => sessionStorage.setItem("ripiano.keptDraft", JSON.stringify([{ username: "someone-else-r9", draft: {
+  await page.evaluate((id) => sessionStorage.setItem("kairos.keptDraft", JSON.stringify([{ username: "someone-else-r9", draft: {
     documentId: id, keptAt: Date.now(), changes: { title: { from: "Old", to: "Private title" } }, tagsAdded: [], tagsRemoved: [], note: "",
   } }])), FAKE_ID);
   await page.reload();
@@ -276,25 +276,25 @@ test("a kept draft stays for its person when someone else signs in, and nothing 
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(page.getByText("Private title")).toHaveCount(0);
   // While another person is signed in, the draft is held in memory only: nothing readable in this tab's storage.
-  expect(await page.evaluate(() => sessionStorage.getItem("ripiano.keptDraft"))).toBeNull();
+  expect(await page.evaluate(() => sessionStorage.getItem("kairos.keptDraft"))).toBeNull();
   // That session ends: the draft is kept for its person again, without the username in clear text, and the
   // sign-in screen does not offer to discard someone else's edits (round-9 review L1).
   await context.clearCookies({ name: "sessionid" });
   await page.getByRole("textbox", { name: "Search documents" }).fill("anything");
   await expect(page.getByText("Unsaved changes to a document are kept in this window for 12 hours")).toBeVisible();
   await expect(page.getByRole("button", { name: "Discard them" })).toHaveCount(0);
-  const kept = await page.evaluate(() => sessionStorage.getItem("ripiano.keptDraft"));
+  const kept = await page.evaluate(() => sessionStorage.getItem("kairos.keptDraft"));
   expect(kept).toContain("Private title");
   expect(kept).not.toContain("someone-else-r9");
 });
 
 test("a kept draft that clashes shows the person's own value beside the newer one, and can use it", async ({ page }, testInfo) => {
-  test.skip(!username || !password, "Set RIPIANO_E2E_USERNAME and RIPIANO_E2E_PASSWORD");
+  test.skip(!username || !password, "Set KAIROS_E2E_USERNAME and KAIROS_E2E_PASSWORD");
   await signIn(page);
   const name = `r9-draft-${Date.now()}-${testInfo.project.name}`;
   const id = await uploadReady(page, name);
   // A draft kept when the session ended, whose title edit started from a value the server no longer has.
-  await page.evaluate(([documentId, user]) => sessionStorage.setItem("ripiano.keptDraft", JSON.stringify({ username: user, draft: {
+  await page.evaluate(([documentId, user]) => sessionStorage.setItem("kairos.keptDraft", JSON.stringify({ username: user, draft: {
     documentId, keptAt: Date.now(), changes: { title: { from: "An older title", to: "My typed title" } }, tagsAdded: [], tagsRemoved: [], note: "",
   } })), [id, username!]);
   await page.reload();
@@ -312,7 +312,7 @@ test("a kept draft that clashes shows the person's own value beside the newer on
 });
 
 test("a save refused with 409 keeps the edits, shows the newer document, and offers the person's own value", async ({ page }, testInfo) => {
-  test.skip(!username || !password, "Set RIPIANO_E2E_USERNAME and RIPIANO_E2E_PASSWORD");
+  test.skip(!username || !password, "Set KAIROS_E2E_USERNAME and KAIROS_E2E_PASSWORD");
   await signIn(page);
   const name = `r9-conflict-${Date.now()}-${testInfo.project.name}`;
   const id = await uploadReady(page, name);
@@ -348,7 +348,7 @@ test("a save refused with 409 keeps the edits, shows the newer document, and off
 });
 
 test("with no tags yet the document dialog offers one way to create a tag, inline", async ({ page }, testInfo) => {
-  test.skip(!username || !password, "Set RIPIANO_E2E_USERNAME and RIPIANO_E2E_PASSWORD");
+  test.skip(!username || !password, "Set KAIROS_E2E_USERNAME and KAIROS_E2E_PASSWORD");
   await signIn(page);
   const name = `r9-notags-${Date.now()}-${testInfo.project.name}`;
   const id = await uploadReady(page, name);
@@ -365,7 +365,7 @@ test("with no tags yet the document dialog offers one way to create a tag, inlin
 // J2 M1 against the real API: two tabs of one person edit the same document. The second save is refused instead of
 // overwriting, shows the newer value beside this tab's value, and saves only after the person chose.
 test("two tabs: the second save shows the conflict and the choice instead of overwriting", async ({ page, context }, testInfo) => {
-  test.skip(!username || !password, "Set RIPIANO_E2E_USERNAME and RIPIANO_E2E_PASSWORD");
+  test.skip(!username || !password, "Set KAIROS_E2E_USERNAME and KAIROS_E2E_PASSWORD");
   await signIn(page);
   const name = `r9-twotab-${Date.now()}-${testInfo.project.name}`;
   const id = await uploadReady(page, name);
@@ -419,7 +419,7 @@ test("two tabs: the second save shows the conflict and the choice instead of ove
 
 // Edits to different details do not clash: the second tab's save goes through and both changes are kept.
 test("two tabs: changes to different details are both kept without a conflict", async ({ page, context }, testInfo) => {
-  test.skip(!username || !password, "Set RIPIANO_E2E_USERNAME and RIPIANO_E2E_PASSWORD");
+  test.skip(!username || !password, "Set KAIROS_E2E_USERNAME and KAIROS_E2E_PASSWORD");
   await signIn(page);
   const name = `r9-twotab-merge-${Date.now()}-${testInfo.project.name}`;
   const id = await uploadReady(page, name);
@@ -446,7 +446,7 @@ test("two tabs: changes to different details are both kept without a conflict", 
 // J3 M1: a document whose worker stopped is flagged `stalled` by /api/jobs (simulated here). The Library row says so
 // calmly, announces it politely, and offers Retry and Cancel.
 test("Library: an interrupted document says it will be tried again and offers Retry and Cancel", async ({ page }, testInfo) => {
-  test.skip(!username || !password, "Set RIPIANO_E2E_USERNAME and RIPIANO_E2E_PASSWORD");
+  test.skip(!username || !password, "Set KAIROS_E2E_USERNAME and KAIROS_E2E_PASSWORD");
   await signIn(page);
   const title = `r9-stalled-${Date.now()}-${testInfo.project.name}`;
   let status = "processing";
@@ -509,7 +509,7 @@ test("Library: an interrupted document says it will be tried again and offers Re
 });
 
 test("Background jobs: an interrupted document is shown calmly with Retry and Cancel", async ({ page }, testInfo) => {
-  test.skip(!username || !password, "Set RIPIANO_E2E_USERNAME and RIPIANO_E2E_PASSWORD");
+  test.skip(!username || !password, "Set KAIROS_E2E_USERNAME and KAIROS_E2E_PASSWORD");
   await signIn(page);
   const title = `r9-stalled-job-${Date.now()}-${testInfo.project.name}`;
   let waiting: Record<string, unknown>[] = [
@@ -548,7 +548,7 @@ test("Background jobs: an interrupted document is shown calmly with Retry and Ca
 // dialog is open) and this tab only renamed the document, so the save is not refused and does not send the date
 // (which would mark a detected date the person never saw as set by hand; round-9 review L2).
 test("a save of details this person changed is not refused for a date changed elsewhere, and does not send the date", async ({ page }, testInfo) => {
-  test.skip(!username || !password, "Set RIPIANO_E2E_USERNAME and RIPIANO_E2E_PASSWORD");
+  test.skip(!username || !password, "Set KAIROS_E2E_USERNAME and KAIROS_E2E_PASSWORD");
   await signIn(page);
   const name = `r9-cleanmerge-${Date.now()}-${testInfo.project.name}`;
   const id = await uploadReady(page, name);
@@ -579,7 +579,7 @@ test("a save of details this person changed is not refused for a date changed el
 // A refused save that merges cleanly is saved without asking: both tabs set the same date, and this tab also renamed
 // the document. The second request no longer sends the date, which is not this person's change any more.
 test("a save refused for a detail both set to the same value is merged and saved without a question", async ({ page }, testInfo) => {
-  test.skip(!username || !password, "Set RIPIANO_E2E_USERNAME and RIPIANO_E2E_PASSWORD");
+  test.skip(!username || !password, "Set KAIROS_E2E_USERNAME and KAIROS_E2E_PASSWORD");
   await signIn(page);
   const name = `r9-samemerge-${Date.now()}-${testInfo.project.name}`;
   const id = await uploadReady(page, name);
@@ -610,7 +610,7 @@ test("a save refused for a detail both set to the same value is merged and saved
 
 // Judge 1 round 9, H1 (dialog part): Retry OCR works again once /api/jobs flags the document as interrupted.
 test("document dialog: Retry OCR is available for an interrupted document and says what is going on", async ({ page }, testInfo) => {
-  test.skip(!username || !password, "Set RIPIANO_E2E_USERNAME and RIPIANO_E2E_PASSWORD");
+  test.skip(!username || !password, "Set KAIROS_E2E_USERNAME and KAIROS_E2E_PASSWORD");
   await signIn(page);
   const title = `r9-stalled-dialog-${Date.now()}-${testInfo.project.name}`;
   let stalled = false;
@@ -651,8 +651,8 @@ test("document dialog: Retry OCR is available for an interrupted document and sa
 });
 
 // Judge 1 round 9, M1: an upload that hangs while the server is away says so within seconds, and still completes.
-test("an upload that hangs while Ripiano is unreachable says so, then completes by itself", async ({ page }, testInfo) => {
-  test.skip(!username || !password, "Set RIPIANO_E2E_USERNAME and RIPIANO_E2E_PASSWORD");
+test("an upload that hangs while Kairos is unreachable says so, then completes by itself", async ({ page }, testInfo) => {
+  test.skip(!username || !password, "Set KAIROS_E2E_USERNAME and KAIROS_E2E_PASSWORD");
   await signIn(page);
   const name = `r9-hang-${Date.now()}-${testInfo.project.name}`;
   let down = true;
@@ -672,12 +672,12 @@ test("an upload that hangs while Ripiano is unreachable says so, then completes 
   await (await chooser).setFiles({ name: `${name}.png`, mimeType: "image/png", buffer: uniquePng(name) });
   const banner = page.locator(".upload-progress[role='status']");
   await expect(banner).toContainText("Adding 1 of 1…");
-  await expect(banner).toContainText("Ripiano can't be reached; trying again…", { timeout: 20000 });
+  await expect(banner).toContainText("Kairos can't be reached; trying again…", { timeout: 20000 });
   await expect(banner).toHaveAttribute("aria-live", "polite");
   down = false;
   release();
   await expect(page.getByText("Added 1 document.")).toBeVisible({ timeout: 30000 });
-  await expect(page.getByText("Ripiano can't be reached; trying again…")).toHaveCount(0);
+  await expect(page.getByText("Kairos can't be reached; trying again…")).toHaveCount(0);
 });
 
 // Judge 1 round 9, L4: a too-short password gets the app's message in the app's language, not the browser's.
@@ -686,9 +686,9 @@ for (const [language, message, field, userField] of [
   ["it", "Usa almeno 12 caratteri per la password.", "Password", "Nome utente"],
 ] as const) {
   test(`a too-short password shows the app's own message (${language})`, async ({ page }) => {
-    test.skip(!username || !password, "Set RIPIANO_E2E_USERNAME and RIPIANO_E2E_PASSWORD");
+    test.skip(!username || !password, "Set KAIROS_E2E_USERNAME and KAIROS_E2E_PASSWORD");
     await signIn(page);
-    await page.evaluate((value) => localStorage.setItem("ripiano.language", value), language);
+    await page.evaluate((value) => localStorage.setItem("kairos.language", value), language);
     await page.goto("/people");
     const form = page.locator("form.people-form");
     await form.getByRole("textbox", { name: userField, exact: true }).fill("someone-new");

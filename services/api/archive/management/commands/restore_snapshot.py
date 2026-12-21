@@ -4,7 +4,7 @@ from archive.backup import BackupError, restore_snapshot
 
 
 class Command(BaseCommand):
-    help = "Restore a verified snapshot into an empty Ripiano stack"
+    help = "Restore a verified snapshot into an empty Kairos stack"
 
     def add_arguments(self, parser):
         parser.add_argument("snapshot_name")

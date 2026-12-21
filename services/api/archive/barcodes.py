@@ -43,9 +43,9 @@ def _read(image):
 
 
 def _classify(scan, page, texts):
-    asn = re.compile(rf"^{re.escape(settings.RIPIANO_BARCODE_ASN_PREFIX)}\s*0*(\d{{1,9}})$", re.IGNORECASE)
+    asn = re.compile(rf"^{re.escape(settings.KAIROS_BARCODE_ASN_PREFIX)}\s*0*(\d{{1,9}})$", re.IGNORECASE)
     for text in texts:
-        if text.casefold() == settings.RIPIANO_BARCODE_SEPARATOR.casefold():
+        if text.casefold() == settings.KAIROS_BARCODE_SEPARATOR.casefold():
             if page not in scan.separators:
                 scan.separators.append(page)
         elif match := asn.match(text):
@@ -55,8 +55,8 @@ def _classify(scan, page, texts):
                     scan.asn = value
                 if not any(index == page for index, _ in scan.asn_pages):
                     scan.asn_pages.append((page, value))
-        elif text.casefold().startswith(settings.RIPIANO_BARCODE_TAG_PREFIX.casefold()):
-            name = text[len(settings.RIPIANO_BARCODE_TAG_PREFIX):].strip()
+        elif text.casefold().startswith(settings.KAIROS_BARCODE_TAG_PREFIX.casefold()):
+            name = text[len(settings.KAIROS_BARCODE_TAG_PREFIX):].strip()
             if name and name.casefold() not in {item.casefold() for item in scan.tags}:
                 scan.tags.append(name[:100])
         elif text and len(text) <= 100 and text.casefold() not in {item.casefold() for item in scan.codes} and len(scan.codes) < MAX_MAPPED_CODES:
@@ -64,14 +64,14 @@ def _classify(scan, page, texts):
 
 
 def scan_pdf(pdf, work_dir):
-    """Read barcodes from up to RIPIANO_BARCODE_MAX_PAGES pages of a PDF."""
+    """Read barcodes from up to KAIROS_BARCODE_MAX_PAGES pages of a PDF."""
     from pypdf import PdfReader
 
     reader = PdfReader(pdf)
     scan = BarcodeScan(pages=len(reader.pages))
-    last = min(scan.pages, settings.RIPIANO_BARCODE_MAX_PAGES)
+    last = min(scan.pages, settings.KAIROS_BARCODE_MAX_PAGES)
     # Refuse absurd page sizes (e.g. hostile mail attachments) instead of rendering gigapixel images.
-    limit = MAX_PAGE_PIXELS / (settings.RIPIANO_BARCODE_DPI / 72) ** 2
+    limit = MAX_PAGE_PIXELS / (settings.KAIROS_BARCODE_DPI / 72) ** 2
     if any(float(item.mediabox.width) * float(item.mediabox.height) > limit for item in reader.pages[:last]):
         logger.warning("Barcode scan skipped: a page is larger than the safe rendering size")
         return scan
@@ -80,7 +80,7 @@ def scan_pdf(pdf, work_dir):
         return scan
     pattern = Path(work_dir) / "barcode-%04d.png"
     subprocess.run(
-        ["gs", "-q", "-dNOPAUSE", "-dBATCH", "-dSAFER", "-sDEVICE=pnggray", f"-r{settings.RIPIANO_BARCODE_DPI}",
+        ["gs", "-q", "-dNOPAUSE", "-dBATCH", "-dSAFER", "-sDEVICE=pnggray", f"-r{settings.KAIROS_BARCODE_DPI}",
          "-dFirstPage=1", f"-dLastPage={last}", f"-sOutputFile={pattern}", str(pdf)],
         check=True, capture_output=True, timeout=600,
     )

@@ -23,7 +23,7 @@ def png():
 
 
 class FakeTelegram:
-    """The Bot API calls Ripiano makes: getMe, getUpdates, getFile, file download, sendMessage."""
+    """The Bot API calls Kairos makes: getMe, getUpdates, getFile, file download, sendMessage."""
 
     def __init__(self, updates):
         self.updates, self.sent, self.downloads = updates, [], 0
@@ -38,7 +38,7 @@ class FakeTelegram:
             return httpx.Response(200, content=png())
         body = json.loads(request.content or b"{}")
         if method == "getMe":
-            return httpx.Response(200, json={"ok": True, "result": {"username": "ripiano_test_bot"}})
+            return httpx.Response(200, json={"ok": True, "result": {"username": "kairos_test_bot"}})
         if method == "getUpdates":
             assert body["timeout"] == 0  # never blocks a worker
             return httpx.Response(200, json={"ok": True, "result": [item for item in self.updates if item["update_id"] >= body["offset"]][:body["limit"]]})
@@ -103,7 +103,7 @@ def test_unknown_chats_wait_for_approval_and_allowed_chats_import_once(owner, tm
     imported = Document.objects.get()
     assert imported.source == Document.Source.TELEGRAM and imported.original_name == "invoice.png" and telegram.downloads == 1
     assert DocumentTag.objects.filter(document=imported, tag=bills).exists()
-    assert telegram.sent[-1] == (42, "Saved to Ripiano.")
+    assert telegram.sent[-1] == (42, "Saved to Kairos.")
 
     removed = client.post(f"/api/sources/{source.id}/chats", {"remove": 42}, content_type="application/json").json()
     assert removed["allowed_chats"] == []
@@ -123,7 +123,7 @@ def test_groups_impersonation_filters_and_size_limits(owner, tmp_path):
         assert run(source, telegram.client()) == 0
     source.refresh_from_db()
     assert telegram.downloads == 0 and Document.objects.count() == 0 and source.pending_chats == [] and source.cursor == 6
-    assert telegram.sent == [(42, "Not imported: file type not selected."), (42, "This file is larger than 1 MB. Use the Ripiano app instead.")]
+    assert telegram.sent == [(42, "Not imported: file type not selected."), (42, "This file is larger than 1 MB. Use the Kairos app instead.")]
 
 
 @pytest.mark.django_db
@@ -139,7 +139,7 @@ def test_token_is_checked_validated_and_never_returned(owner, monkeypatch):
     assert data["max_size_mb"] == 20
     assert TOKEN not in client.get("/api/sources").content.decode()
     source = StorageSource.objects.get()
-    assert preview(source, FakeTelegram([]).client())["bot"] == "ripiano_test_bot"
+    assert preview(source, FakeTelegram([]).client())["bot"] == "kairos_test_bot"
     wrong = TelegramClient("999:wrong", transport=httpx.MockTransport(FakeTelegram([]).handler))
     with pytest.raises(SourceError, match="did not accept the bot token"):
         preview(source, wrong)
@@ -165,7 +165,7 @@ def test_bot_replies_in_the_language_chosen_on_the_source(owner, tmp_path):
     with override_settings(MEDIA_ROOT=tmp_path):
         run(source, telegram.client())
     texts = [text for _, text in telegram.sent]
-    assert texts[0].startswith("Ripiano ha ricevuto la tua richiesta") and texts[1].startswith("Pronto.")
+    assert texts[0].startswith("Kairos ha ricevuto la tua richiesta") and texts[1].startswith("Pronto.")
     assert texts[2] == "Non importato: tipo di file non selezionato."
     client = Client()
     client.force_login(owner)

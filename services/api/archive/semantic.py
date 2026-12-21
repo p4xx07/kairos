@@ -1,8 +1,8 @@
 """Optional semantic search: passages, embeddings, and nearest-passage lookup.
 
-Off by default. Ripiano never loads a model itself; it calls an embedding endpoint with Ollama's
+Off by default. Kairos never loads a model itself; it calls an embedding endpoint with Ollama's
 `/api/embed` contract — either Ollama on another computer, or the optional `embedder` service on the NAS
-(`manage.py semantic_embedder`). Ripiano only finds passages; the MCP client's own model writes answers.
+(`manage.py semantic_embedder`). Kairos only finds passages; the MCP client's own model writes answers.
 
 Passages live in a table created when the feature is first enabled. On PostgreSQL it uses the pgvector
 extension (exact cosine search, fine for a personal archive). SQLite (development and tests) stores
@@ -23,7 +23,7 @@ from .models import Document, SemanticDocument, SemanticSettings
 
 logger = logging.getLogger(__name__)
 
-TABLE = "ripiano_semantic_passage"
+TABLE = "ripiano_semantic_passage"  # legacy name: existing table of stored passages
 DEFAULT_NAS_MODEL = "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2"
 DEFAULT_OLLAMA_MODEL = "bge-m3"
 PASSAGE_CHARS = 1000
@@ -43,7 +43,7 @@ def endpoint(config):
     if config.mode == SemanticSettings.Mode.OLLAMA:
         return config.ollama_url.rstrip("/")
     if config.mode == SemanticSettings.Mode.NAS:
-        return settings.RIPIANO_EMBEDDER_URL.rstrip("/")
+        return settings.KAIROS_EMBEDDER_URL.rstrip("/")
     return ""
 
 

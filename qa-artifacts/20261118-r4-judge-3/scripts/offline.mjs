@@ -1,9 +1,9 @@
-import { chromium } from "/Users/debotta/dbrepos/ripiano/apps/web/node_modules/@playwright/test/index.mjs";
+import { chromium } from "apps/web/node_modules/@playwright/test/index.mjs";
 import fs from "node:fs";
 import { Client, PW } from "/private/tmp/claude-501/-Users-debotta-dbrepos-ripiano/23569b07-51e7-4ab9-89ce-c4e342f5998a/scratchpad/j3r4/lib.mjs";
-const SHOT="/Users/debotta/dbrepos/ripiano/qa-artifacts/20261118-r4-judge-3/";
+const SHOT="qa-artifacts/20261118-r4-judge-3/";
 const stamp=Date.now()%1000000;
-const png=fs.readFileSync("/Users/debotta/dbrepos/ripiano/apps/web/e2e/fixtures/judge.png");
+const png=fs.readFileSync("apps/web/e2e/fixtures/judge.png");
 const browser=await chromium.launch({channel:"chrome"});
 console.log("chrome",browser.version());
 const ctx=await browser.newContext({viewport:{width:1440,height:900},locale:"en-US"});
@@ -40,6 +40,6 @@ await ctx.setOffline(true);await page.waitForTimeout(500);await ctx.setOffline(f
 await page.waitForTimeout(8000);
 const c=new Client();await c.login("judge3",PW.JUDGE3_PASSWORD);
 for(const n of ["offline","lost"]){const r=await c.req("GET","/api/documents?q="+encodeURIComponent(`j3r4-${n}-${stamp}`));console.log(n,"copies:",(r.body.documents||[]).filter(d=>d.title.includes(`${stamp}`)).map(d=>d.title+"/"+d.status));}
-const waitingLeft=await page.evaluate(()=>new Promise(res=>{const q=indexedDB.open("ripiano-uploads",1);q.onsuccess=()=>{const t=q.result.transaction("pending").objectStore("pending").getAll();t.onsuccess=()=>res(t.result.length)};q.onerror=()=>res(-1);}));
+const waitingLeft=await page.evaluate(()=>new Promise(res=>{const q=indexedDB.open("kairos-uploads",1);q.onsuccess=()=>{const t=q.result.transaction("pending").objectStore("pending").getAll();t.onsuccess=()=>res(t.result.length)};q.onerror=()=>res(-1);}));
 console.log("idb pending left",waitingLeft,"pageerrors",errs);
 await browser.close();

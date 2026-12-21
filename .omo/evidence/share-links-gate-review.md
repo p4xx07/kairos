@@ -10,7 +10,7 @@ This approval is scoped to expiring, revocable original-file share links. It is 
 
 ## Original intent
 
-Continue Ripiano toward the requested Paperless replacement while keeping the simpler NAS-first workflow and judge-reviewed checkpoints. For this slice, let a document owner give someone temporary access without creating an account, make the recipient reach and expiry clear, and allow access to be revoked.
+Continue Kairos toward the requested Paperless replacement while keeping the simpler NAS-first workflow and judge-reviewed checkpoints. For this slice, let a document owner give someone temporary access without creating an account, make the recipient reach and expiry clear, and allow access to be revoked.
 
 ## Desired outcome and criteria
 
@@ -32,7 +32,7 @@ The README and parity matrix accurately state the recipient network requirement 
 
 ## Artifacts checked
 
-- Production: `services/api/archive/models.py`, `services/api/archive/share_views.py`, `services/api/archive/views.py`, `services/api/ripiano/urls.py`, `services/api/archive/migrations/0025_sharelink.py`.
+- Production: `services/api/archive/models.py`, `services/api/archive/share_views.py`, `services/api/archive/views.py`, `services/api/kairos/urls.py`, `services/api/archive/migrations/0025_sharelink.py`.
 - PWA: `apps/web/src/ShareLinksPanel.tsx`, `apps/web/src/DocumentPanel.tsx`, `apps/web/src/style.css`.
 - Tests: `services/api/archive/test_share_links.py`, `services/api/archive/test_trash.py`, `apps/web/e2e/share-links.spec.ts`.
 - Reviews/evidence: `.omo/evidence/share-links-code-review.md`, `.omo/evidence/share-links-clone-fidelity.md`, `.omo/evidence/share-links-live-check.md`.
@@ -41,9 +41,9 @@ The README and parity matrix accurately state the recipient network requirement 
 
 ## Independent verification
 
-- `RIPIANO_DEBUG=1 .venv/bin/pytest -q archive/test_share_links.py archive/test_trash.py` — **7 passed, 1 PostgreSQL-only case skipped**.
-- `RIPIANO_DEBUG=1 .venv/bin/python manage.py makemigrations --check --dry-run` — **no changes detected**.
-- `RIPIANO_DEBUG=1 .venv/bin/python manage.py check` — **no issues**.
+- `KAIROS_DEBUG=1 .venv/bin/pytest -q archive/test_share_links.py archive/test_trash.py` — **7 passed, 1 PostgreSQL-only case skipped**.
+- `KAIROS_DEBUG=1 .venv/bin/python manage.py makemigrations --check --dry-run` — **no changes detected**.
+- `KAIROS_DEBUG=1 .venv/bin/python manage.py check` — **no issues**.
 - `docker compose --env-file .env.example exec -T api ... .venv/bin/pytest -q archive/test_share_links.py` — **3 passed on PostgreSQL**, including the concurrent revoke/authorization case.
 - Final rebuilt-stack journey: `npm run test:e2e -- e2e/share-links.spec.ts` — **2 passed**, desktop and mobile. The first attempt occurred while the parent was recreating the stack and received connection-refused; the rerun after API/web health was green.
 - `git diff --check` — clean.
