@@ -92,3 +92,7 @@ First-pass OCR can replace timestamp titles and use existing, unsuppressed tags 
 ### Automatic collections (build 16)
 
 Six owner-only groups in the web and Android Overview combine local OCR facts with live filing labels, tasks and pagoPA notices. The optional overview query returns counts, one page of documents and up to twelve bill months. The derived field stores group keys, cents, quantities with units and dates, never an extra copy of OCR text. OCR completion replaces derived facts. Maintenance processes older ready documents in batches of 100 per minute. Manual collections remain independent. No MCP calls or new model dependencies.
+
+### MCP import and daily document work (2026-12-21)
+
+Opt-in agent scopes now cover bounded, resumable original uploads; detail/processing reads; title/date/custom-field edits with expected-value conflict checks; idempotent notes; filing-option creation; follow-up/deadline management; and failed/stalled OCR retries. Existing grants are unchanged. Web and native Android expose the new permission choices and activity labels. No original downloads, payment-paid changes, paper management, version/page tools, Trash/sharing/admin tools or OAuth were added to MCP. D12 disclosure holds extend to persisted agent-managed input and survive grant deletion. See [Agent access](AGENT_ACCESS.md#import-and-daily-document-work-2026-12-21) and `.omo/evidence/mcp-agent-operations-2026-12-21.md` for the contract and verification.

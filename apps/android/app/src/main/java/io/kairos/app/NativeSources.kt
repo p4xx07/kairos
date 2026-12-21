@@ -316,7 +316,8 @@ internal fun nativeSourceAppRequest(app: NativeSourceApp, clientId: String, clie
 
 internal object NativeAgentChoices {
     /** Kept in step with archive/agent_views.py SCOPES. */
-    val SCOPES = listOf("documents:search", "documents:text", "documents:tag", "documents:filing")
+    val SCOPES = listOf("documents:search", "documents:text", "documents:tag", "documents:filing",
+        "documents:upload", "documents:details", "documents:edit", "documents:tasks", "filing:create", "documents:process")
     const val DEFAULT_DAYS = 30
 }
 
@@ -618,6 +619,12 @@ internal class NativeSourcesText(private val res: Resources) {
         "documents:text" -> s(R.string.agent_scope_text)
         "documents:tag" -> s(R.string.agent_scope_tag)
         "documents:filing" -> s(R.string.agent_scope_filing)
+        "documents:upload" -> s(R.string.agent_scope_upload)
+        "documents:details" -> s(R.string.agent_scope_details)
+        "documents:edit" -> s(R.string.agent_scope_edit)
+        "documents:tasks" -> s(R.string.agent_scope_tasks)
+        "filing:create" -> s(R.string.agent_scope_create)
+        "documents:process" -> s(R.string.agent_scope_process)
         else -> server[scope]?.takeIf { it.isNotBlank() } ?: scope
     }
 
@@ -632,6 +639,15 @@ internal class NativeSourcesText(private val res: Resources) {
     }
 
     fun tool(action: String) = when (action) {
+        "upload_document" -> s(R.string.agent_tool_upload)
+        "receive_upload_chunk" -> s(R.string.agent_tool_receive_chunk)
+        "get_document" -> s(R.string.agent_tool_details)
+        "update_document_details" -> s(R.string.agent_tool_edit)
+        "set_document_follow_up" -> s(R.string.agent_tool_tasks)
+        "add_document_note" -> s(R.string.agent_tool_note)
+        "list_custom_fields" -> s(R.string.agent_tool_fields)
+        "create_filing_option" -> s(R.string.agent_tool_create)
+        "retry_document_processing" -> s(R.string.agent_tool_process)
         "search_documents" -> s(R.string.agent_tool_search)
         "get_document_text" -> s(R.string.agent_tool_text)
         "semantic_search" -> s(R.string.agent_tool_semantic)

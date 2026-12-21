@@ -24,6 +24,7 @@ from . import history
 from .cache_headers import DATABASE_DOWN, database_unavailable
 from .field_labels import label
 from .models import AgentAudit, AgentGrant, Correspondent, Document, DocumentTag, DocumentType, Tag, TagOverride
+from . import agent_operations
 
 TOOLS = {
     "search_documents": (
@@ -90,6 +91,8 @@ TOOLS = {
     ),
 }
 
+
+TOOLS.update(agent_operations.TOOLS)
 
 GUARDED_TAG_ERROR = "This tag limits another agent's access; only a person can add or remove it"
 PROTECTED_FIELD_ERROR = "A human or input rule already chose this field"
@@ -210,6 +213,11 @@ def _run_updated_workflows(grant, document):
 def _execute(grant, name, args):
     if not isinstance(args, dict):
         return None, {"error": "Invalid arguments"}
+    if name in agent_operations.TOOLS:
+        try:
+            return agent_operations.execute(grant, name, args, _documents)
+        except ValueError as exc:
+            return None, {"error": str(exc)}
     if name == "search_documents":
         query = args.get("query", "")
         status = args.get("status")

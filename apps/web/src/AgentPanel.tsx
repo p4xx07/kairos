@@ -37,10 +37,25 @@ export default function AgentPanel() {
     "documents:text": m.scopeText,
     "documents:tag": m.scopeTag,
     "documents:filing": m.scopeFiling,
+    "documents:upload": m.scopeUpload,
+    "documents:details": m.scopeDetails,
+    "documents:edit": m.scopeEdit,
+    "documents:tasks": m.scopeTasks,
+    "filing:create": m.scopeCreate,
+    "documents:process": m.scopeProcess,
   };
   // Tool names and outcomes come from the MCP audit log; a tool Kairos does not offer (an agent asked for a wrong
   // name) is described in plain words with the name it used (round-8 judge 2 L3).
   const toolNames: Record<string, string> = {
+    upload_document: m.toolUpload,
+    receive_upload_chunk: m.toolReceiveChunk,
+    get_document: m.toolDetails,
+    update_document_details: m.toolEdit,
+    set_document_follow_up: m.toolTasks,
+    add_document_note: m.toolNote,
+    list_custom_fields: m.toolFields,
+    create_filing_option: m.toolCreate,
+    retry_document_processing: m.toolProcess,
     search_documents: m.toolSearchDocuments,
     get_document_text: m.toolGetDocumentText,
     semantic_search: m.toolSemanticSearch,

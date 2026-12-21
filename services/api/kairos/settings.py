@@ -155,6 +155,7 @@ if not 0 <= KAIROS_BACKUP_HOUR <= 23 or not 0 <= KAIROS_BACKUP_MINUTE <= 59:
     raise RuntimeError("Backup hour and minute must be valid local times")
 
 KAIROS_MAX_UPLOAD_BYTES = int(env("MAX_UPLOAD_BYTES", str(25 * 1024 * 1024)))
+KAIROS_INTERNAL_API_ORIGIN = env("INTERNAL_API_ORIGIN", "http://api:8000").rstrip("/")
 # Optional Fernet key for stored mailbox secrets; otherwise derived from KAIROS_SECRET_KEY.
 KAIROS_MAIL_KEY = env("MAIL_KEY", "")
 KAIROS_MAIL_OAUTH = {

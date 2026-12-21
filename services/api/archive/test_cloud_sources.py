@@ -113,7 +113,7 @@ def test_google_drive_recursive_import_exports_docs_and_moves(owner, tmp_path):
     assert sorted(item["path"] for item in result["matching"]) == ["2026/Contract.pdf", "bill.pdf"]
     with override_settings(MEDIA_ROOT=tmp_path):
         assert run(source, GoogleDriveBackend(source, transport), now=datetime(2026, 11, 17, tzinfo=timezone.utc)) == 2
-        assert run(source, GoogleDriveBackend(source, transport)) == 0
+        assert run(source, GoogleDriveBackend(source, transport), now=datetime(2026, 11, 17, tzinfo=timezone.utc)) == 0
     assert google.visible_files() == ["Processed/2026-11-17/2026/Contract", "Processed/2026-11-17/bill.pdf", "Scans/form"]  # the form stays
     assert sorted(Document.objects.values_list("original_name", flat=True)) == ["Contract.pdf", "bill.pdf"]
     assert set(Document.objects.values_list("source", flat=True)) == {Document.Source.GDRIVE}

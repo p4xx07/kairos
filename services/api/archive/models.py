@@ -24,6 +24,7 @@ class Document(models.Model):
         GDRIVE = "gdrive", "Google Drive"
         ONEDRIVE = "onedrive", "OneDrive"
         DROPBOX = "dropbox", "Dropbox"
+        AGENT = "agent", "MCP agent"
 
     class Status(models.TextChoices):
         PENDING = "pending", "Pending"
@@ -54,6 +55,8 @@ class Document(models.Model):
     owner = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="documents")
     source = models.CharField(max_length=30, choices=Source.choices, default=Source.WEB)
     source_ref = models.CharField(max_length=100, blank=True)
+    # Persistent even after a grant is removed: agent input must not later disclose a document via a workflow.
+    agent_managed = models.BooleanField(default=False)
     title = models.CharField(max_length=300)
     original_name = models.CharField(max_length=500)
     original_path = models.CharField(max_length=500)

@@ -2032,4 +2032,27 @@
     <string name="automatic_next">Next</string>
     <string name="automatic_months">Monthly bill totals · dated documents only, identical files counted once</string>
     <string name="automatic_indexing">Classifying earlier documents…</string>
+    <string name="agent_scope_upload">Add documents</string>
+    <string name="agent_scope_details">Read document details, notes and custom fields</string>
+    <string name="agent_scope_edit">Edit titles, dates, notes and custom fields</string>
+    <string name="agent_scope_tasks">Manage follow-ups and deadlines</string>
+    <string name="agent_scope_create">Create tags, senders, types and custom fields</string>
+    <string name="agent_scope_process">Retry failed processing</string>
+    <string name="agent_tool_upload">Uploaded a document</string>
+    <string name="agent_tool_receive_chunk">Received an upload chunk</string>
+    <string name="agent_tool_details">Read document details</string>
+    <string name="agent_tool_edit">Updated document details</string>
+    <string name="agent_tool_tasks">Updated a follow-up</string>
+    <string name="agent_tool_note">Added a note</string>
+    <string name="agent_tool_fields">Listed custom fields</string>
+    <string name="agent_tool_create">Created a filing option</string>
+    <string name="agent_tool_process">Retried document processing</string>
+    <string name="agent_source">MCP agent</string>
+    <string name="agent_history_due_date">Due date</string>
+    <string name="agent_history_action_note">Follow-up note</string>
+    <string name="agent_history_note_added">Note</string>
+    <string name="agent_history_processing">Processing</string>
+    <string name="agent_history_note_added_description">Added a note</string>
+    <string name="agent_history_action_note_description">Updated the follow-up note</string>
+    <string name="agent_history_processing_description">Queued processing again</string>
 </resources>

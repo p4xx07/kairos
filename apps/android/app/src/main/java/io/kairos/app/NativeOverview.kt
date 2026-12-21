@@ -236,7 +236,7 @@ internal fun OverviewScreen(
             val sourceNames = mapOf("web" to "Web", "android" to "Android", "telegram" to "Telegram",
                 "folder" to stringResource(R.string.overview_source_folder), "email" to stringResource(R.string.overview_source_email),
                 "s3" to stringResource(R.string.overview_source_s3), "webdav" to "WebDAV", "gdrive" to "Google Drive",
-                "onedrive" to "OneDrive", "dropbox" to "Dropbox")
+                "onedrive" to "OneDrive", "dropbox" to "Dropbox", "agent" to stringResource(R.string.agent_source))
             Ranked(stringResource(R.string.overview_sources), data.bySource.map { it.copy(name = sourceNames[it.name] ?: it.name) })
         }
     }

@@ -123,7 +123,9 @@ jobs:
           context: ./services/api
           platforms: linux/amd64
           push: true
-          tags: ghcr.io/${{ github.repository_owner }}/kairos-api:${{ github.ref_name }}
+          tags: |
+            ghcr.io/${{ github.repository_owner }}/kairos-api:${{ github.ref_name }}
+            ghcr.io/${{ github.repository_owner }}/kairos-api:latest
           provenance: true
       - name: Build and publish web image
         id: web-image
@@ -132,7 +134,9 @@ jobs:
           context: ./apps/web
           platforms: linux/amd64
           push: true
-          tags: ghcr.io/${{ github.repository_owner }}/kairos-web:${{ github.ref_name }}
+          tags: |
+            ghcr.io/${{ github.repository_owner }}/kairos-web:${{ github.ref_name }}
+            ghcr.io/${{ github.repository_owner }}/kairos-web:latest
           provenance: true
       - name: Record immutable image references
         run: |

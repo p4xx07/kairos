@@ -375,6 +375,9 @@ def apply_rules(document):
         # Change only the links that differ: a recheck of thousands of documents mostly finds nothing to do.
         wanted = set(matching) - suppressed
         linked = dict(DocumentTag.objects.filter(document=locked).values_list("tag_id", "origin"))
+        from .workflows import guarded_document_tags
+        guarded = guarded_document_tags(locked)
+        wanted = (wanted - guarded) | {tag_id for tag_id, origin in linked.items() if tag_id in guarded and origin == DocumentTag.Origin.RULE}
         stale = [tag_id for tag_id, origin in linked.items() if origin == DocumentTag.Origin.RULE and tag_id not in wanted]
         if stale:
             DocumentTag.objects.filter(document=locked, origin=DocumentTag.Origin.RULE, tag_id__in=stale).delete()

@@ -15,6 +15,12 @@ SCOPES = {
     "documents:text": "Read extracted document text",
     "documents:tag": "Change document tags",
     "documents:filing": "Set sender and document type",
+    "documents:upload": "Add documents",
+    "documents:details": "Read document details, notes and custom fields",
+    "documents:edit": "Edit titles, dates, notes and custom fields",
+    "documents:tasks": "Manage follow-ups and deadlines",
+    "filing:create": "Create tags, senders, document types and custom fields",
+    "documents:process": "Retry failed document processing",
 }
 
 

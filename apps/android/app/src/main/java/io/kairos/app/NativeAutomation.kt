@@ -50,7 +50,7 @@ internal object NativeWorkflowChoices {
     val TRIGGERS = listOf("added", "updated", "scheduled")
     val DATE_FIELDS = listOf("created", "document_date", "action_due_date")
     /** Document.Source values, in the PWA's order. */
-    val SOURCES = listOf("web", "android", "telegram", "folder", "email", "s3", "webdav", "gdrive", "onedrive", "dropbox")
+    val SOURCES = listOf("web", "android", "telegram", "folder", "email", "s3", "webdav", "gdrive", "onedrive", "dropbox", "agent")
     /** Kept in step with archive/storage_paths.py TITLE_PLACEHOLDERS. */
     val TITLE_PLACEHOLDERS = listOf("correspondent", "document_type", "date", "year", "month", "day", "added_date", "added_year",
         "added_month", "added_day", "original_filename", "title", "asn", "tag", "source")
@@ -341,6 +341,7 @@ internal class NativeAutomationText(private val res: Resources) {
         "webdav" -> "WebDAV"
         "gdrive" -> "Google Drive"
         "onedrive" -> "OneDrive"
+        "agent" -> s(R.string.agent_source)
         "dropbox" -> "Dropbox"
         else -> value
     }

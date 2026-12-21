@@ -35,7 +35,7 @@ Kairos can name timestamped scans and match existing tags from local OCR text, i
 - **Automatic imports**: optionally pull in files from email, a mounted folder, cloud storage, or a Telegram bot.
 - **Readable workflows**: choose a recipe, then configure it in a full-width editor with a live plain-language summary; optional conditions and specialist actions remain available.
 - **Private and backed up**: everything stays on your server, with two-step sign-in and scheduled, checked backups. Security has separate, clearly labelled fields for changing your password; a change signs out other devices and revokes tokens, agents, and sharing links. The Android app can sign in through the phone's browser (also behind a sign-in gateway), and **Security → Signed-in devices** lists and signs out each phone. Optional folder templates shape the readable browse copy without moving originals.
-- **AI if you want it**: give an AI assistant limited, revocable access; Kairos never sends your files to a paid AI service.
+- **AI if you want it**: give an AI assistant limited, revocable MCP access to import documents, read and organize them, manage follow-ups, or retry failed processing. Each capability has its own permission; Kairos never sends your files to a paid AI service. See [agent access](docs/AGENT_ACCESS.md#import-and-daily-document-work-2026-12-21).
 
 Original file bytes are synced before an upload completes. If a mounted filesystem rejects directory sync, Kairos retries, completes the upload, and records a durability warning in server logs. Other storage I/O errors still fail the upload.
 

@@ -874,9 +874,10 @@ def _split(document, pdf, ranges, journal=None, token=None):
                         log.write(part.original_path + "\n")
                 # Parts keep what an input rule or the owner already decided about the scan.
                 part.split_parent = locked
+                part.agent_managed = locked.agent_managed
                 part.correspondent_id, part.correspondent_origin = locked.correspondent_id, locked.correspondent_origin
                 part.document_type_id, part.document_type_origin = locked.document_type_id, locked.document_type_origin
-                part.save(update_fields=["split_parent", "correspondent", "correspondent_origin", "document_type", "document_type_origin"])
+                part.save(update_fields=["split_parent", "agent_managed", "correspondent", "correspondent_origin", "document_type", "document_type_origin"])
                 DocumentTag.objects.bulk_create([DocumentTag(document=part, tag_id=link.tag_id, origin=link.origin) for link in links], ignore_conflicts=True)
                 if origin:
                     DocumentEmail.objects.create(document=part, account=origin.account, account_name=origin.account_name, sender=origin.sender,
@@ -927,7 +928,10 @@ def apply_barcodes(document, original, pdf, work_dir, token=None):
     with transaction.atomic():
         # Under the row lock Cancel and the requeue take: a run that lost its document adds no barcode tags, archive
         # number, or notes to it (round-10 review, L1).
-        Document.objects.select_for_update().filter(pk=document.pk).first()
+        locked = Document.objects.select_for_update().filter(pk=document.pk).first()
+        if locked is None:
+            return
+        document.agent_managed = locked.agent_managed
         if token is not None and not _holds_claim(document, token):
             return
         _apply_barcode_filing(document, scan, history)
@@ -941,6 +945,8 @@ def _apply_barcode_filing(document, scan, history):
 
     before = history.snapshot(document)
     suppressed = set(TagOverride.objects.filter(document=document).values_list("tag_id", flat=True))
+    from .workflows import guarded_document_tags
+    suppressed |= guarded_document_tags(document)
     for name in scan.tags:
         tag = Tag.objects.filter(owner_id=document.owner_id, name__iexact=name).order_by("created_at").first()
         if tag and tag.id not in suppressed:
@@ -1101,6 +1107,12 @@ def poll_storage_source(source_id):
 def poll_storage_sources():
     """Every minute: queue each enabled storage source whose check interval has passed."""
     from .storage_sources import due_sources, ensure_consume_source
+    from .agent_upload import cleanup_expired_uploads
+
+    try:
+        cleanup_expired_uploads()
+    except Exception:
+        logger.exception("Could not clean up expired agent uploads")
 
     try:
         ensure_consume_source()

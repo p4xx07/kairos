@@ -207,6 +207,10 @@ private fun actionLabel(action: String): String? = when (action) {
 private fun fieldLabel(change: NativeHistoryChange): String = when (change.field) {
     "title" -> stringResource(R.string.history_field_title)
     "document_date" -> stringResource(R.string.history_field_date)
+    "action_due_date" -> stringResource(R.string.agent_history_due_date)
+    "action_note" -> stringResource(R.string.agent_history_action_note)
+    "note_added" -> stringResource(R.string.agent_history_note_added)
+    "processing" -> stringResource(R.string.agent_history_processing)
     "correspondent" -> stringResource(R.string.history_field_sender)
     "document_type" -> stringResource(R.string.history_field_type)
     "storage_path" -> stringResource(R.string.history_field_storage_path)
@@ -232,6 +236,7 @@ private fun sourceLabel(value: String): String = when (value) {
     "webdav" -> "WebDAV"
     "gdrive" -> "Google Drive"
     "onedrive" -> "OneDrive"
+    "agent" -> stringResource(R.string.agent_source)
     "dropbox" -> "Dropbox"
     else -> value
 }
@@ -254,6 +259,9 @@ private fun changeValue(change: NativeHistoryChange, values: List<String>?): Str
 
 @Composable
 private fun describeChange(change: NativeHistoryChange): String = when (change.field) {
+    "note_added" -> stringResource(R.string.agent_history_note_added_description)
+    "action_note" -> stringResource(R.string.agent_history_action_note_description)
+    "processing" -> stringResource(R.string.agent_history_processing_description)
     "tags" -> nativeTagChange(change.from, change.to)
     "source" -> changeValue(change, change.to)
     "dismissed_suggestion" -> stringResource(when (change.kind) {

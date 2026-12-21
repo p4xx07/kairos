@@ -2106,4 +2106,27 @@
     <string name="automatic_next">Avanti</string>
     <string name="automatic_months">Totali mensili delle bollette · solo documenti datati, copie identiche contate una volta</string>
     <string name="automatic_indexing">Classificazione dei documenti precedenti in corso…</string>
+    <string name="agent_scope_upload">Aggiungere documenti</string>
+    <string name="agent_scope_details">Leggere dettagli, note e campi personalizzati</string>
+    <string name="agent_scope_edit">Modificare titoli, date, note e campi personalizzati</string>
+    <string name="agent_scope_tasks">Gestire attività e scadenze</string>
+    <string name="agent_scope_create">Creare etichette, mittenti, tipi e campi personalizzati</string>
+    <string name="agent_scope_process">Riprovare l’elaborazione non riuscita</string>
+    <string name="agent_tool_upload">Caricato un documento</string>
+    <string name="agent_tool_receive_chunk">Ricevuta una parte del documento</string>
+    <string name="agent_tool_details">Letti i dettagli del documento</string>
+    <string name="agent_tool_edit">Aggiornati i dettagli del documento</string>
+    <string name="agent_tool_tasks">Aggiornata un’attività</string>
+    <string name="agent_tool_note">Aggiunta una nota</string>
+    <string name="agent_tool_fields">Elencati i campi personalizzati</string>
+    <string name="agent_tool_create">Creata una voce di archiviazione</string>
+    <string name="agent_tool_process">Riprovata l’elaborazione del documento</string>
+    <string name="agent_source">Agente MCP</string>
+    <string name="agent_history_due_date">Scadenza</string>
+    <string name="agent_history_action_note">Nota del promemoria</string>
+    <string name="agent_history_note_added">Nota</string>
+    <string name="agent_history_processing">Elaborazione</string>
+    <string name="agent_history_note_added_description">Aggiunta una nota</string>
+    <string name="agent_history_action_note_description">Aggiornata la nota del promemoria</string>
+    <string name="agent_history_processing_description">Elaborazione rimessa in coda</string>
 </resources>

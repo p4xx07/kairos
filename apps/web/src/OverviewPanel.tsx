@@ -68,7 +68,7 @@ export default function OverviewPanel({ onNavigate, onSearch, onOpenUntagged, on
 }) {
   const m = useMessages(messages);
   const sources: Record<string, string> = { web: "Web", android: "Android", telegram: "Telegram", folder: m.sourceFolder, email: m.sourceEmail, s3: m.sourceS3,
-    webdav: m.sourceWebdav, gdrive: "Google Drive", onedrive: "OneDrive", dropbox: "Dropbox" };
+    agent: m.sourceAgent, webdav: m.sourceWebdav, gdrive: "Google Drive", onedrive: "OneDrive", dropbox: "Dropbox" };
   const [query, setQuery] = useState("");
   const [data, setData] = useState<Overview | null>(null);
   const [error, setError] = useState("");

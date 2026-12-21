@@ -58,6 +58,9 @@ def intake_hint(doc, text):
 
 def apply_intake_hint(doc):
     hint = intake_hint(doc, doc.extracted_text)
+    from .workflows import guarded_document_tags
+    if "tag" in hint and hint["tag"]["id"] in {str(identifier) for identifier in guarded_document_tags(doc)}:
+        hint.pop("tag")
     if "tag" in hint:
         DocumentTag.objects.get_or_create(document=doc, tag_id=hint["tag"]["id"], defaults={"origin": DocumentTag.Origin.SOURCE})
     if "title" in hint:

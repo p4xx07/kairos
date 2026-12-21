@@ -194,3 +194,11 @@ In the owner's suggested order:
 5. ~~Keyboard shortcuts and an accessibility pass.~~ Done 2026-11-17: `?`, `G`+letter, `J`/`K`/Enter, skip link, heading/label fixes, `e2e/accessibility.spec.ts`. A full axe-core scan needs a new dev dependency the owner has not approved yet.
 
 Not possible without the owner's hardware: real iOS/Android device tests, Synology ACL/restore checks, published digest-pinned images, and the R4 parity verification.
+
+## D18 — MCP import and daily document work (2026-12-21) — Implemented, publication verification pending
+
+The owner wants Codex to upload project documents and operate Kairos through scoped MCP access without a browser. Add separately grantable original uploads, document-detail reads, metadata/note/custom-field edits, filing-option creation, follow-up/deadline management and failed/stalled processing retries. Existing grants do not gain permissions. Original downloads, page/version editing, paper management, payment-paid changes, sharing/admin operations and OAuth setup remain outside this slice.
+
+Uploads use bounded chunks and stable upload IDs, verify the original checksum, preserve the normal ingestion/duplicate behavior and audit the named agent. A local MCP-only import utility avoids putting base64 into the model conversation. The API stores originals; MCP retains its read-only media mount, with no new service or dependency. Detail edits use expected-value conflict checks; notes use stable IDs for retries. D12 disclosure holds extend to persisted agent-managed input and later automatic workflows, surviving grant deletion; the owner's explicit Run now remains the authorization for outbound actions. Automatic filing cannot assign agent access-filter tags from this input.
+
+The owner expects deployment through GitHub Actions → GHCR → the installation's automatic image updater. Successful version-tag releases now also publish API/web `latest` tags; branch pushes still only verify. Publication is not proof that the owner's server pulled/restarted. Track the release and actual verification in `.omo/evidence/mcp-agent-operations-2026-12-21.md`.

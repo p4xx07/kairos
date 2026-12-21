@@ -10,8 +10,10 @@ admin.site.has_permission = admin_has_permission
 from django.urls import path
 
 from archive import app_auth, object_access_views, payment_notices, source_views, semantic_views, agent_views, learning_views, people_views, storage_path_views, similar_views, stats_views, api_tokens, attention_views, bundle_views, mail_views, security_views, version_views, workflow_views, browse_views, custom_field_views, export_views, job_views, link_views, metadata_views, physical_views, purge_views, share_views, views
+from archive import agent_upload
 
 urlpatterns = [
+    path("api/agent-upload", agent_upload.upload),
     path("healthz", views.health),
     path("livez", views.liveness),
     path("api/setup", views.setup_owner),

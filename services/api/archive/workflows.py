@@ -236,6 +236,15 @@ def guarded_tags(agent_grant):
                      .exclude(pk=agent_grant.pk).values_list("filter_tag_id", flat=True))
 
 
+def guarded_document_tags(document):
+    """Agent input must not auto-assign a tag that widens another agent's view."""
+    if not document.agent_managed:
+        return frozenset()
+    from .models import AgentGrant
+    return frozenset(AgentGrant.objects.filter(owner_id=document.owner_id, revoked_at__isnull=True,
+                                              filter_tag__isnull=False).values_list("filter_tag_id", flat=True))
+
+
 # Actions that disclose a document are held back when an agent's change started the run (judge 3 round 10, M1;
 # docs/DECISIONS.md D12): tag permission must not let an agent cause a share, a webhook, or an email.
 HELD_SHARE = "skipped sharing (an agent made the change; share the document yourself if you want to)"
@@ -361,7 +370,10 @@ def run_workflow(workflow, document, trigger, *, agent_grant=None, confirmed=Fal
         return None
     try:
         with transaction.atomic():
-            Document.objects.select_for_update().filter(pk=document.pk).first()
+            locked = Document.objects.select_for_update().filter(pk=document.pk).first()
+            if locked is None:
+                return None
+            document.agent_managed = locked.agent_managed
             # Side effects (note, webhook, email) happen on the first run only, whatever its delivery outcome.
             earlier = WorkflowRun.objects.filter(workflow=workflow, document=document)
             first_time = not earlier.exists()
@@ -369,7 +381,7 @@ def run_workflow(workflow, document, trigger, *, agent_grant=None, confirmed=Fal
             notify = not earlier.filter(held_back=False).exists()
             if agent_grant is not None:
                 document.refresh_from_db(fields=["correspondent_origin", "document_type_origin"])
-            hold = agent_grant is not None or (not confirmed and matched_by_agent(workflow, document))
+            hold = agent_grant is not None or (not confirmed and (document.agent_managed or matched_by_agent(workflow, document)))
             run = None
             if trigger != Workflow.Trigger.UPDATED:
                 run = earlier.filter(trigger=trigger, held_back=True).first()
@@ -386,7 +398,8 @@ def run_workflow(workflow, document, trigger, *, agent_grant=None, confirmed=Fal
             before = history.snapshot(document)
             access_changes = []
             outcome = {}
-            run.detail = _apply(workflow, document, first_time=first_time, access_changes=access_changes, guarded=guarded_tags(agent_grant),
+            guarded = guarded_tags(agent_grant) | (guarded_document_tags(document) if not confirmed else frozenset())
+            run.detail = _apply(workflow, document, first_time=first_time, access_changes=access_changes, guarded=guarded,
                                 outcome=outcome, by_agent=hold, notify=notify)[:500]
             run.status = WorkflowRun.Status.SKIPPED if outcome.get("skipped") else WorkflowRun.Status.APPLIED
             run.held_back = bool(outcome.get("held"))
